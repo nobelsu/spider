@@ -1,0 +1,705 @@
+{
+ "site": "openlibrary.org",
+ "url": "https://openlibrary.org/ json-app",
+ "kind": "",
+ "actions": [
+  {
+   "name": "search_books",
+   "task": "Full-text search of books by title, author, or keyword on /search?q=. Each result shows the title, author(s), year first published, number of editions, cover, and whether it can be borrowed or read.",
+   "url": "https://openlibrary.org/search",
+   "map_inputs": {
+    "q": "the lord of the rings"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "q": "pride and prejudice"
+     },
+     "contains": [
+      "Pride and Prejudice"
+     ],
+     "min_items": 5
+    },
+    {
+     "inputs": {
+      "q": "dune frank herbert"
+     },
+     "contains": [
+      "Dune"
+     ],
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "search_books_filtered",
+   "task": "Search books, then narrow with the facet filters (first publish year, author, subject, language, publisher, has ebook/readable) and change the sort (relevance, most editions, first published, most recent, random). Results show title, author, year, and edition count.",
+   "url": "https://openlibrary.org/search",
+   "map_inputs": {
+    "q": "sherlock holmes",
+    "language": "fre",
+    "sort": "new",
+    "has_fulltext": "true"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "q": "harry potter",
+      "language": "spa",
+      "sort": "old"
+     },
+     "contains": [
+      "Harry Potter"
+     ],
+     "min_items": 2
+    },
+    {
+     "inputs": {
+      "q": "tolkien",
+      "sort": "editions",
+      "has_fulltext": "true"
+     },
+     "contains": [
+      "Tolkien"
+     ],
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "search_books_page",
+   "task": "Go to a later page of book search results with the page parameter. Each result shows title, author, and first-publish year.",
+   "url": "https://openlibrary.org/search",
+   "map_inputs": {
+    "q": "history",
+    "page": "2"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "q": "cooking",
+      "page": "3"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "q": "agatha christie",
+      "page": "2"
+     },
+     "contains": [
+      "Christie"
+     ],
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "advanced_search_books",
+   "task": "Fielded search from Advanced Search: title, author, subject, place, person, publisher, ISBN. Results show the matching works with author and year.",
+   "url": "https://openlibrary.org/advancedsearch",
+   "map_inputs": {
+    "title": "the hobbit",
+    "author": "tolkien"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "title": "emma",
+      "author": "austen"
+     },
+     "contains": [
+      "Emma"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "subject": "whales",
+      "publisher": "penguin"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_authors",
+   "task": "Search authors by name on /search/authors. Each result shows the author name, birth/death dates, top work, number of works, and top subjects.",
+   "url": "https://openlibrary.org/search/authors",
+   "map_inputs": {
+    "q": "mark twain"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "q": "jane austen"
+     },
+     "contains": [
+      "Jane Austen"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "q": "isaac asimov"
+     },
+     "contains": [
+      "Asimov"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_subjects",
+   "task": "Search subjects on /search/subjects. Each result shows the subject name, its type (topic, place, person, time), and the number of works.",
+   "url": "https://openlibrary.org/search/subjects",
+   "map_inputs": {
+    "q": "dragons"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "q": "cooking"
+     },
+     "contains": [
+      "Cooking"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "q": "world war"
+     },
+     "contains": [
+      "War"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_lists",
+   "task": "Search reader-made lists on /search/lists. Each result shows the list name, its owner, and the number of items.",
+   "url": "https://openlibrary.org/search/lists",
+   "map_inputs": {
+    "q": "science fiction"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "q": "mystery"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "q": "poetry"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_inside_books",
+   "task": "Full-text search inside the scanned text of books on /search/inside?q=. Each result shows the book title, author, and a matching text snippet.",
+   "url": "https://openlibrary.org/search/inside",
+   "map_inputs": {
+    "q": "call me ishmael"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "q": "it was the best of times"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "q": "to be or not to be"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "view_work",
+   "task": "Open a book (work) page, e.g. /works/OL27448W. It shows the title, author, description, first publish date, subjects, people, places, ratings, reading-log counts, and the list of editions.",
+   "map_inputs": {
+    "work_id": "OL27448W"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "work_id": "OL66554W"
+     }
+    },
+    {
+     "inputs": {
+      "work_id": "OL893415W"
+     }
+    }
+   ]
+  },
+  {
+   "name": "list_work_editions",
+   "task": "List all editions of a work (editions table on the work page or /works/{id}/editions.json). Each edition shows title, publisher, publish date, language, and ISBN.",
+   "map_inputs": {
+    "work_id": "OL27448W"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "work_id": "OL66554W"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "work_id": "OL893415W"
+     },
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "view_edition",
+   "task": "Open one edition page /books/{OLID}M. It shows title, publisher, publish date, pages, ISBN-10/13, language, physical format, and its work.",
+   "map_inputs": {
+    "edition_id": "OL7353617M"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "edition_id": "OL26331930M"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "edition_id": "OL24364628M"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "lookup_isbn",
+   "task": "Look up a book by ISBN at /isbn/{isbn}, which redirects to the edition page with title, author, publisher, and date.",
+   "map_inputs": {
+    "isbn": "9780140328721"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "isbn": "9780261103573"
+     }
+    },
+    {
+     "inputs": {
+      "isbn": "9780441013593"
+     }
+    }
+   ]
+  },
+  {
+   "name": "view_author",
+   "task": "Open an author page /authors/{id}. It shows name, birth and death dates, bio, alternate names, and links to Wikipedia.",
+   "map_inputs": {
+    "author_id": "OL26320A"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "author_id": "OL21594A"
+     }
+    },
+    {
+     "inputs": {
+      "author_id": "OL18319A"
+     }
+    }
+   ]
+  },
+  {
+   "name": "list_author_works",
+   "task": "List an author's works (author page works list or /authors/{id}/works.json), paged and sortable. Each item shows the title, first publish year, and edition count.",
+   "map_inputs": {
+    "author_id": "OL26320A",
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "author_id": "OL21594A",
+      "page": "1"
+     },
+     "min_items": 5
+    },
+    {
+     "inputs": {
+      "author_id": "OL18319A",
+      "page": "2"
+     },
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "browse_subject",
+   "task": "Browse a subject page /subjects/{slug}. It shows the work count and books in that subject, plus related subjects, prolific authors, and publishing history. Can filter to ebooks only.",
+   "map_inputs": {
+    "subject": "science_fiction"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "subject": "romance"
+     },
+     "contains": [
+      "Romance"
+     ],
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "subject": "place:london"
+     },
+     "contains": [
+      "London"
+     ],
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "list_subjects",
+   "task": "Show the subject directory at /subjects. Subjects are grouped by category (Arts, Animals, Fiction, Science, etc.) with work counts.",
+   "url": "https://openlibrary.org/subjects",
+   "map_inputs": {},
+   "checks": [
+    {
+     "inputs": {},
+     "min_items": 10
+    },
+    {
+     "inputs": {},
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "view_trending",
+   "task": "Show trending books for a time period (now, daily, weekly, monthly, yearly, forever) at /trending/{period}. Each item shows title, author, and how many readers logged it.",
+   "url": "https://openlibrary.org/trending",
+   "map_inputs": {
+    "period": "daily"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "period": "weekly"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "period": "yearly"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "view_list",
+   "task": "Open a reader's list /people/{user}/lists/{id}. It shows the list name, description, owner, and the books and authors it contains.",
+   "map_inputs": {
+    "list_path": "/people/seabelis/lists/OL1L"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "list_path": "/people/openlibrary/lists/OL1L"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "list_path": "/people/mekBot/lists/OL1L"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "browse_lists",
+   "task": "Browse recently active public lists at /lists. Each entry shows the list name, owner, and item count.",
+   "url": "https://openlibrary.org/lists",
+   "map_inputs": {},
+   "checks": [
+    {
+     "inputs": {},
+     "min_items": 5
+    },
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "browse_publisher",
+   "task": "Browse books by one publisher at /publishers/{name}. It shows the book count and works, with related subjects and authors.",
+   "map_inputs": {
+    "publisher": "Penguin_Books"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "publisher": "Bantam"
+     },
+     "min_items": 5
+    },
+    {
+     "inputs": {
+      "publisher": "Harper_Collins"
+     },
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "browse_language",
+   "task": "Browse books in one language at /languages/{code}. Shows the book count and works in that language.",
+   "map_inputs": {
+    "lang": "fre"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "lang": "spa"
+     },
+     "min_items": 5
+    },
+    {
+     "inputs": {
+      "lang": "ger"
+     },
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "library_explorer",
+   "task": "Browse virtual shelves by classification (DDC/LCC) on /explore. Shows shelves of books per class.",
+   "url": "https://openlibrary.org/explore",
+   "map_inputs": {
+    "class": "ddc",
+    "shelf": "500"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "class": "lcc",
+      "shelf": "Q"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "class": "ddc",
+      "shelf": "800"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "browse_collections",
+   "task": "Show curated collections (/collections) and the K-12 student library (/k-12), with grouped book carousels.",
+   "url": "https://openlibrary.org/collections",
+   "map_inputs": {
+    "page": "collections"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "k-12"
+     },
+     "min_items": 5
+    },
+    {
+     "inputs": {
+      "page": "collections"
+     },
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "recent_changes",
+   "task": "Show recent community edits at /recentchanges, which can be filtered by kind (add-book, merge-authors, etc.) and paged. Each row shows the time, the page edited, the editor, and a comment.",
+   "url": "https://openlibrary.org/recentchanges",
+   "map_inputs": {
+    "kind": "add-book"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "kind": "merge-authors"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "kind": ""
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "view_page_history",
+   "task": "Show the revision history of any record (?m=history), e.g. a work or author. Each revision shows the date, editor, and comment.",
+   "map_inputs": {
+    "path": "/works/OL27448W"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "path": "/authors/OL26320A"
+     },
+     "min_items": 2
+    },
+    {
+     "inputs": {
+      "path": "/works/OL66554W"
+     },
+     "min_items": 2
+    }
+   ]
+  },
+  {
+   "name": "random_book",
+   "task": "Open a random book via /random. Shows the detail page of a randomly chosen readable book.",
+   "url": "https://openlibrary.org/random",
+   "map_inputs": {},
+   "checks": [
+    {
+     "inputs": {},
+     "min_items": 1
+    },
+    {
+     "inputs": {},
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "view_book_talks",
+   "task": "List Book Talks at /booktalks, showing talk title, speaker, and book.",
+   "url": "https://openlibrary.org/booktalks",
+   "map_inputs": {},
+   "checks": [
+    {
+     "inputs": {},
+     "min_items": 1
+    },
+    {
+     "inputs": {},
+     "min_items": 1
+    }
+   ]
+  }
+ ],
+ "compound": [
+  {
+   "task": "Search authors for 'J.R.R. Tolkien', open the top author, list his works, and open 'The Hobbit' to report its first publish year.",
+   "expect": [
+    "Hobbit",
+    "1937"
+   ]
+  },
+  {
+   "task": "Search books for 'Pride and Prejudice', open the work, and report its author and the year it was first published.",
+   "expect": [
+    "Jane Austen",
+    "1813"
+   ]
+  },
+  {
+   "task": "Look up ISBN 9780441013593, follow it to its work, and report the title and the author's birth year from the author page.",
+   "expect": [
+    "Dune",
+    "Frank Herbert",
+    "1920"
+   ]
+  },
+  {
+   "task": "Search subjects for 'whales', open the subject page, pick the top book, and report its author.",
+   "expect": [
+    "(?i)whale",
+    "Melville|Herman"
+   ]
+  },
+  {
+   "task": "Search books for 'Adventures of Huckleberry Finn', open the work, then open the author and report their real name.",
+   "expect": [
+    "Mark Twain",
+    "Samuel (Langhorne )?Clemens"
+   ]
+  }
+ ],
+ "search": [
+  {
+   "query": "find books about the french revolution",
+   "expect": "search_books"
+  },
+  {
+   "query": "who wrote dune and when were they born",
+   "expect": "view_author"
+  },
+  {
+   "query": "look up a book from its ISBN number",
+   "expect": "lookup_isbn"
+  },
+  {
+   "query": "what's popular this week",
+   "expect": "view_trending"
+  },
+  {
+   "query": "every edition of Moby Dick",
+   "expect": "list_work_editions"
+  },
+  {
+   "query": "find a quote inside the text of books",
+   "expect": "search_inside_books"
+  },
+  {
+   "query": "spanish-language books sorted newest first",
+   "expect": "search_books_filtered"
+  },
+  {
+   "query": "all books by Agatha Christie",
+   "expect": "list_author_works"
+  },
+  {
+   "query": "browse the fantasy subject",
+   "expect": "browse_subject"
+  },
+  {
+   "query": "reader lists of mystery novels",
+   "expect": "search_lists"
+  },
+  {
+   "query": "buy a hardcover with next-day shipping",
+   "expect": null
+  },
+  {
+   "query": "check today's weather in Boston",
+   "expect": null
+  }
+ ]
+}
