@@ -114,3 +114,27 @@ async def test_a_fixed_value_without_a_working_stand_in_drops_the_action(
     client = Checker({}, fixed=[{"value": "SKU-001", "param": "sku", "replacement": "SKU-404"}])
     out, report = await public_examples(card, {"get_product"}, user="u", executor=executor(), client=client)
     assert "get_product" in report.dropped and "get_product" not in [a["name"] for a in out["actions"]]
+
+
+def test_dates_times_and_small_numbers_are_never_personal() -> None:
+    for value in ("2026-12-04", "2026-12-04T09:30:00Z", "09:30", "25", "1.5", "true"):
+        assert not by_rule(value), value  # a date has a phone number's characters, but it isn't one
+    assert by_rule("+44 20 7946 0958") and by_rule("020 7946 0958")
+
+
+async def test_a_date_input_is_not_checked_or_dropped(fixture_card: dict[str, Any]) -> None:
+    card = card_with(fixture_card, "lamp")
+    search = card["actions"][0]
+    search["examples"][0]["params"]["date"] = "2026-12-04"
+    client = Checker({"date": ""})  # even if Claude called it personal, a date identifies nobody
+    out, report = await public_examples(
+        card, {"search_products"}, user="u", executor=executor(), client=client
+    )
+    assert out == card and not report.dropped and not report.replaced
+    assert "2026-12-04" not in client.calls[0]["messages"][0]["content"]
+
+
+async def test_a_dropped_action_says_which_input_was_personal(fixture_card: dict[str, Any]) -> None:
+    card = card_with(fixture_card, "alice@example.com")
+    _, report = await public_examples(card, {"search_products"}, user="u", executor=executor(), use_llm=False)
+    assert "(query)" in report.dropped["search_products"]

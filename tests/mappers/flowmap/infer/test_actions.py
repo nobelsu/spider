@@ -596,6 +596,21 @@ def test_a_selector_from_the_live_page_is_rebuilt_for_the_html() -> None:
     assert any("rebuilt" in r for r in out.reasons)
 
 
+def test_a_page_where_the_replay_saw_no_results_is_not_mapped() -> None:
+    """Google Flights met by a fresh browser: a cookie banner's page, whose empty divs a selector can match.
+    With no results seen on the page there is nothing to check the selector against, so nothing is saved."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.run.visible = []
+        rows = "".join('<div class="r"></div>' for _ in range(5))
+        b.add(
+            SITE + "/search?q=" + quote(v), rtype="document", ctype="text/html", body=f"<main>{rows}</main>"
+        )
+
+    with pytest.raises(InferError, match="saw no results"):
+        infer(flow(), runs_with(make))
+
+
 def test_a_held_back_tie_goes_against_background_chatter() -> None:
     """LinkedIn's follow: the live-update subscription and a beacon with a random-token path are held back
     too (they're after the click); the follow itself wins the tie, and a write's stand-in response isn't

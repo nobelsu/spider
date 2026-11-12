@@ -610,6 +610,11 @@ def _html_output(ctx: _Ctx, main: dict[str, Exchange]) -> tuple[str, list[dict[s
     from the live page; a site's scripts can restructure the page after it loads, so when that selector
     finds too little in the HTML, one is built from the HTML itself (the same rules)."""
     real = [r for r in ctx.runs if r.kind == "real" and r.visible]
+    if not real:  # nothing to check a selector against: it could match anything (a cookie banner's divs)
+        raise InferError(
+            "the page renders its results on the server, but the replay saw no results on it",
+            ["the replay may have stopped on a cookie banner or a sign-in page"],
+        )
     selector = ctx.flow.results_selector if isinstance(ctx.flow.results_selector, str) else None
     misses = selector is None or any(
         _html_score(main[r.run_id].body, selector, r.visible) < OUTPUT_MATCH for r in real

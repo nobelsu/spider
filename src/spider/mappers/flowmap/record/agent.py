@@ -250,6 +250,18 @@ def url_shortcut(url: str, inputs: dict[str, str], site: str) -> Goto | None:
     return Goto(url=templated) if set(found) == set(inputs) else None
 
 
+def before_inputs(steps: list[Any]) -> list[Any]:
+    """The steps taken before any input was used: opening the site and answering its cookie banner. A
+    shortcut keeps them, since a fresh browser opening the address straight away meets the banner instead
+    of the results (Google sends it to consent.google.com)."""
+    out: list[Any] = []
+    for step in steps:
+        if "{{" in step.model_dump_json():
+            break
+        out.append(step)
+    return out
+
+
 def check_click(el: dict[str, Any], *, write: bool) -> None:
     label = str(el.get("name") or "")
     if DANGER.search(label):
@@ -584,7 +596,7 @@ async def record_with_agent(
                 if direct is not None:
                     note(f"the address holds every input: the flow is just {direct.url}")
                 flow = _build_flow(
-                    [direct] if direct is not None else steps,
+                    [*before_inputs(steps), direct] if direct is not None else steps,
                     inputs=inputs,
                     examples=_with(examples, alternatives),
                     no_marker=no_marker,
@@ -779,7 +791,9 @@ def _build_flow(
             domain=domain,
             action=action,
             description=description,
-            kind="write" if write else None,
+            # The task says which it is, and a read clicks nothing that writes (check_click): a read whose
+            # results come by POST (Google Flights) is still a read, so it's replayed and checked.
+            kind="write" if write else "read",
             auth_provider=auth_provider,
             inputs=built,
             steps=steps,

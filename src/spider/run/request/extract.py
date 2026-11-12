@@ -101,15 +101,19 @@ class ResponseView:
 
 
 def css_items(html: str, selector: str) -> list[dict[str, Any]]:
-    """Each element ``selector`` matches in ``html``: its text (whitespace collapsed) and its link (its own
-    href, else the first link inside it, else null)."""
+    """Each element ``selector`` matches in ``html``: its text (whitespace collapsed; an element with no text
+    gives its aria-label, where some sites put the whole result) and its link (its own href, else the first
+    link inside it, else null)."""
     from selectolax.lexbor import LexborHTMLParser
 
     out: list[dict[str, Any]] = []
     for node in LexborHTMLParser(html).css(selector):
         link = node if node.tag == "a" else node.css_first("a[href]")
         href = link.attributes.get("href") if link is not None else None
-        out.append({"text": " ".join((node.text(separator=" ") or "").split()), "href": href})
+        text = " ".join((node.text(separator=" ") or "").split()) or " ".join(
+            (node.attributes.get("aria-label") or "").split()
+        )
+        out.append({"text": text, "href": href})
     return out
 
 

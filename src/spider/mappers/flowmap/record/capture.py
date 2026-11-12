@@ -38,6 +38,9 @@ from spider.mappers.flowmap.record.holdback import WRITES, HoldBack
 RECORDED_TYPES = {"xhr", "fetch", "document"}
 TEXT_TYPES = re.compile(r"json|text|javascript|xml|html|x-www-form-urlencoded", re.I)
 MAX_BODY = 2_000_000
+# A page rendered on the server holds its results in the HTML itself, and can be big (Google Flights' results
+# page is over 3 MB, its last results past the first 2): a page is kept whole up to this.
+MAX_DOCUMENT = 16_000_000
 # Copied from mappers/harmap/helpers/checks.py (SENSITIVE_NAME, MIN_SECRET_LEN), see DECISIONS M3.
 SENSITIVE_NAME = re.compile(r"cookie|csrf|xsrf|auth|token|session|secret|password|api[-_]?key|bearer", re.I)
 MIN_SECRET_LEN = 8
@@ -223,8 +226,9 @@ class _Recorder:
                 if failure is None and TEXT_TYPES.search(ctype) and not 300 <= response.status < 400:
                     try:
                         data = await response.body()
-                        ex.body_truncated = len(data) > MAX_BODY
-                        ex.body = data[:MAX_BODY].decode("utf-8", "replace")
+                        cap = MAX_DOCUMENT if request.resource_type == "document" else MAX_BODY
+                        ex.body_truncated = len(data) > cap
+                        ex.body = data[:cap].decode("utf-8", "replace")
                     except Exception:  # body gone (navigation), or never sent
                         ex.body = None
         except Exception as e:  # page closed mid-request
@@ -269,7 +273,11 @@ async def _visible(page: Any, flow: Flow, wait_ms: int) -> list[str]:
         await loc.first.wait_for(state="visible", timeout=wait_ms)
     except Exception:
         return []  # nothing shown (a marker search finds nothing)
-    return [t for t in (_normalise(s) for s in await loc.all_inner_texts()) if t]
+    # An element with no text can carry it all in its aria-label (Google Flights' result rows).
+    texts = await loc.evaluate_all(
+        "els => els.map(e => (e.innerText || '').trim() || e.getAttribute('aria-label') || '')"
+    )
+    return [t for t in (_normalise(s) for s in texts) if t]
 
 
 async def capture_run(

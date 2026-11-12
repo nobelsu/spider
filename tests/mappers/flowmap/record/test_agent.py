@@ -288,6 +288,46 @@ def test_an_address_holding_every_input_becomes_the_flow() -> None:
     assert url_shortcut("https://evil.example/?q=robotics", {"query": "robotics"}, "linkedin.com") is None
 
 
+def test_a_shortcut_keeps_the_steps_before_any_input() -> None:
+    """Google Flights: the agent rejected cookies, then opened the search address. The shortcut keeps the
+    cookie click, or every replay stops on consent.google.com."""
+    from spider.mappers.flowmap.record.agent import before_inputs
+    from spider.mappers.flowmap.record.flows import Click, Fill, Goto
+
+    start = Goto(url="https://www.google.com/travel/flights")
+    reject = Click(target="button.reject")
+    typed = Fill(target="input.where", value="{{destination}}")
+    after = Click(target="button.search")
+    assert before_inputs([start, reject, typed, after]) == [start, reject]
+    assert before_inputs([Goto(url="https://x.test/?q={{query}}")]) == []
+
+
+def test_a_recorded_read_is_marked_a_read() -> None:
+    """Google Flights fetches its results by POST: unmarked, inference took that for a write, which is never
+    replayed, and saved it unchecked. The task says read or write, so the flow says it too."""
+    from spider.mappers.flowmap.record.agent import _build_flow
+    from spider.mappers.flowmap.record.flows import Goto
+
+    def build(write: bool) -> str | None:
+        flow = _build_flow(
+            [Goto(url="https://x.test/?q={{query}}")],
+            inputs={"query": "lamp"},
+            examples=None,
+            no_marker=None,
+            domain="x.test",
+            action="a",
+            description=None,
+            auth_provider=None,
+            write=write,
+            results_selector=None,
+            next_page=None,
+            lines=[],
+        )
+        return flow.kind
+
+    assert build(False) == "read" and build(True) == "write"
+
+
 @pytest.mark.browser
 async def test_results_with_badges_after_their_titles_still_get_a_selector() -> None:
     """LinkedIn's results: "Ann Lee Premium 3rd+", "Data Analyst (Verified job)". The titles alone find the

@@ -21,6 +21,16 @@ def test_each_match_is_its_text_and_link() -> None:
     assert css_items(PAGE, ".nothing") == []
 
 
+def test_an_element_with_no_text_gives_its_aria_label() -> None:
+    """Google Flights' result rows are empty divs: the whole flight is in their aria-label."""
+    page = '<div class="row" aria-label="From 15 British pounds. Nonstop flight with Ryanair UK."></div>'
+    assert css_items(page, ".row") == [
+        {"text": "From 15 British pounds. Nonstop flight with Ryanair UK.", "href": None}
+    ]
+    shown = '<div class="row" aria-label="label">Shown text</div>'
+    assert css_items(shown, ".row")[0]["text"] == "Shown text"  # the text wins when there is some
+
+
 def test_css_extracts_are_checked(fixture_card: dict[str, Any]) -> None:
     card = copy.deepcopy(fixture_card)
     step = card["actions"][0]["steps"][0]
