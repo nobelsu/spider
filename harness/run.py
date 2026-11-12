@@ -276,13 +276,18 @@ specific values you found. If the tools can't do it, say so."""
 async def check_compound(t: Tools, task: dict[str, Any]) -> Result:
     import anthropic
 
+    async with anthropic.AsyncAnthropic() as client:  # closed here, before the event loop ends
+        return await _compound(t, task, client)
+
+
+async def _compound(t: Tools, task: dict[str, Any], client: Any) -> Result:
+
     from spider.gateway.tools import FIND_ACTIONS_TOOL, RUN_ACTION_TOOL
 
     specs = [
         {"name": tool.name, "description": tool.description, "input_schema": tool.input_schema}
         for tool in (FIND_ACTIONS_TOOL, RUN_ACTION_TOOL)
     ]
-    client = anthropic.AsyncAnthropic()
     model = os.environ.get("ANTHROPIC_MODEL") or "claude-opus-5-5"
     messages: list[dict[str, Any]] = [{"role": "user", "content": task["task"]}]
     for _ in range(COMPOUND_TURNS):
