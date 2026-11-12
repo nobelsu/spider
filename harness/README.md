@@ -2,7 +2,8 @@
 
 A checklist of real websites and what spider should do on each. `run.py` maps each site's actions on a
 private gateway, runs them and grades the results; `loop.md` is the prompt that fixes what fails, one round
-at a time (`/loop` or a scheduled task).
+at a time (`/loop` or a scheduled task). It works in batches of five sites it chooses itself
+(`batches.md`): fix until a batch passes, then try a fresh five, until a fresh five pass on the first try.
 
 ```bash
 uv run --extra llm python harness/run.py --site news.ycombinator.com --env /Users/nobel/Code/htb/.env

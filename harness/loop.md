@@ -1,10 +1,37 @@
-You keep spider getting better at real websites. The harness checks what it can do; you fix what fails.
-One round per run of this prompt. Read `harness/README.md` and `harness/status.md` first.
+You keep spider getting better at real websites until it maps sites it has never seen, first try. The
+harness checks what it can do; you fix what fails. One round per run of this prompt. Read
+`harness/README.md`, `harness/batches.md` and `harness/status.md` first.
+
+## Batches
+
+Work goes in batches of five sites, recorded in `harness/batches.md` (create it in the first round):
+
+```
+## Batch 1 (started <date>)
+| Site | Kind | First try | Now |
+|---|---|---|---|
+| news.ycombinator.com | server-rendered | 3/13 actions, 0/3 compound | 13/13, 3/3 |
+```
+
+- **Choosing a batch.** Pick five sites at random, one of each kind: server-rendered (wiki, news, forum), JSON
+  app (results fetched as you use it), filters and paging (marketplace, job or property search), list to
+  detail (film, recipe or book database), hard (cookie wall, bot protection, results filled in by scripts).
+  Public, no sign-in. Never a site from an earlier batch, and vary the domains (not five news sites).
+  Batch 1 already has news.ycombinator.com as its server-rendered site; choose the other four.
+- **Drafting.** `harness/new_site.py <url> --kind <kind>` for each, then review every file as the README says.
+- **First try.** Run all five before changing any code, and write each result in the First try column. This
+  is the real measure: how well spider maps a site it has never seen.
+- **Fixing.** Then do rounds (below) until all five pass every action, compound task and search check
+  (or what's left is removed with evidence, see the rules).
+- **Next batch.** When a batch passes, choose a fresh batch of five and run its first try.
+- **Done** when a fresh batch passes everything on its first try, with no fixes in between. Then write a
+  summary at the top of `batches.md` (batches run, first-try scores per batch, the fixes that mattered) and
+  stop the loop. Until then there is always a next round.
 
 ## A round
 
-1. Pick the site with the most failures in `harness/status.md` (a site never run counts as all failing).
-   Run it: `uv run --extra llm python harness/run.py --site <name> --env /Users/nobel/Code/htb/.env`
+1. Pick the site in the current batch with the most failures in `harness/status.md`. Run it:
+   `uv run --extra llm python harness/run.py --site <name> --env /Users/nobel/Code/htb/.env`
    (about a minute per action; run it in the background and wait for it).
 2. Pick one failure. Find its root cause before changing anything (the systematic-debugging skill):
    `harness/work/<site>/gateway.log` has the map job's steps, `harness/work/<site>/flows/` the recordings.
@@ -14,18 +41,16 @@ One round per run of this prompt. Read `harness/README.md` and `harness/status.m
 4. Add a unit test that fails before the fix. `uv run pytest -q` and `uv run ruff check src tests harness`
    must pass.
 5. Re-run the site. Keep the change only if something new passes and nothing that passed now fails;
-   otherwise revert it and try another cause.
-6. Commit what you keep on this branch, one fix per commit, saying what failed and why. No Claude credit
-   lines, no push.
-
-When a site passes everything, add a new one of a kind the harness lacks (server-rendered, JSON app,
-filters and paging, list to detail, a hard one): `harness/new_site.py <url> --kind <kind>`, then review the
-file as the README says before running it.
+   otherwise revert it and try another cause. Every few fixes, re-run the batch's other sites too.
+6. Commit what you keep on this branch, one fix per commit, saying what failed and why. Update
+   `batches.md`. No Claude credit lines, no push.
 
 ## Rules
 
 - Never edit what a site file expects so a failure passes. Change a site file only when the site itself
   changed or the check was wrong, and say so in the commit.
+- Something that truly can't work (a CAPTCHA wall, sign-in only): remove it from the site file with the
+  evidence in the commit message. Keep these rare; a batch where most of a site is removed doesn't pass.
 - Never send, post, buy, follow, delete or create accounts on a live site. Writes are only mapped, and a
   write passes on NEEDS_CONFIRMATION; never confirm one.
 - Never touch `/Users/nobel/Code/htb/runtime.db`, its gateway, or anyone's sign-ins. The harness runs its
@@ -33,5 +58,3 @@ file as the README says before running it.
 - Never commit `harness/work/`, captures, flows of real sites, `.env` or cookies. Never print cookie values
   or auth headers.
 - Go easy on sites: one harness run at a time, and no tight retry loops.
-- Something that truly can't work (a CAPTCHA wall, a sign-in only): remove it from the site file with the
-  evidence in the commit message.
