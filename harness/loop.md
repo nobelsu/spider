@@ -33,11 +33,16 @@ Work goes in batches of five sites, recorded in `harness/batches.md` (create it 
 1. Pick the site in the current batch with the most failures in `harness/status.md`. Run it:
    `uv run --extra llm python harness/run.py --site <name> --env /Users/nobel/Code/htb/.env`
    (about a minute per action; run it in the background and wait for it).
-2. Pick one failure. Find its root cause before changing anything (the systematic-debugging skill):
+2. Group the failures across the batch by cause and pick the cause behind the most of them (several
+   sites if possible), not the easiest one. Find its root cause before changing anything (the
+   systematic-debugging skill):
    `harness/work/<site>/gateway.log` has the map job's steps, `harness/work/<site>/flows/` the recordings.
    Re-run just that action while you work: `--only <action>`.
-3. Fix the general mechanism in `src/spider/` (flowmap, the executor, find_actions). Never code for one
-   site: no domains, selectors or site names in `src/`.
+3. Fix the general mechanism in `src/spider/` (flowmap, the executor, find_actions), as generally as you
+   can: one fix that handles the whole class of problem (every kind of input that isn't typed, every
+   response format that isn't plain JSON) beats several narrow patches. Before writing it, name the other
+   sites and failures it should also fix; if it only fixes this one case, look one level deeper. Never code
+   for one site: no domains, selectors or site names in `src/`.
 4. Add a unit test that fails before the fix. `uv run pytest -q` and `uv run ruff check src tests harness`
    must pass.
 5. Re-run the site. Keep the change only if something new passes and nothing that passed now fails;
