@@ -1,7 +1,7 @@
 {
  "site": "remoteok.com",
- "url": "https://remoteok.com/ filters-and-paging",
- "kind": "",
+ "url": "https://remoteok.com/",
+ "kind": "filters-and-paging",
  "actions": [
   {
    "name": "search_jobs",

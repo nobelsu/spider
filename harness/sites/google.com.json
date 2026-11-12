@@ -1,7 +1,7 @@
 {
  "site": "google.com",
- "url": "https://www.google.com/travel/flights hard",
- "kind": "",
+ "url": "https://www.google.com/travel/flights",
+ "kind": "hard",
  "actions": [
   {
    "name": "search_flights",

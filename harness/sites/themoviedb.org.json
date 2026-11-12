@@ -1,7 +1,7 @@
 {
  "site": "themoviedb.org",
- "url": "https://www.themoviedb.org/ list-to-detail",
- "kind": "",
+ "url": "https://www.themoviedb.org/",
+ "kind": "list-to-detail",
  "actions": [
   {
    "name": "search_all",

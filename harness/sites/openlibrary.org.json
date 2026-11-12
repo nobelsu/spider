@@ -1,7 +1,7 @@
 {
  "site": "openlibrary.org",
- "url": "https://openlibrary.org/ json-app",
- "kind": "",
+ "url": "https://openlibrary.org/",
+ "kind": "json-app",
  "actions": [
   {
    "name": "search_books",
