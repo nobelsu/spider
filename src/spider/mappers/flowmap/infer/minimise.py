@@ -123,6 +123,18 @@ async def minimise(
         return result
 
     current = result.card
+    # Most recorded headers aren't needed: try without any of them first, one request in the common case
+    # instead of one per header (fewer requests to the site keep it from limiting us).
+    bare = copy.deepcopy(current)
+    named = [(s["id"], h) for s in _action(current, action)["steps"] for h in s["request"].get("headers", {})]
+    if named:
+        for bare_step in _action(bare, action)["steps"]:
+            bare_step["request"].pop("headers", None)
+        if await works(bare, result.tier, baseline):
+            result.dropped.extend(f"{sid}: {h}" for sid, h in named)
+            return _finish(result, bare)
+        if stop:
+            return _finish(result, current)
     for step_index, step in enumerate(_action(current, action)["steps"]):
         for header in list(step["request"].get("headers", {})):
             trial = copy.deepcopy(current)

@@ -12,6 +12,7 @@ import pytest
 from spider.card.validate import validate_card
 from spider.mappers.flowmap.infer.actions import (
     InferError,
+    clear_winner,
     infer,
     registrable,
     same_site,
@@ -669,6 +670,22 @@ def test_a_read_whose_request_uses_none_of_its_inputs_is_not_mapped() -> None:
 
     with pytest.raises(InferError, match="doesn't use the inputs"):
         infer(flow(), runs_with(make_real_names))
+
+
+def test_a_clear_winner_needs_no_blocking_test() -> None:
+    """Fewer requests to the site: when one request holds all the results and no other half as much, the
+    blocking test (a browser replay per candidate) is skipped; when two hold them, it still runs."""
+
+    def one(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/api/search?q=" + quote(v), body=results(names(v, kind)))
+        b.add(SITE + "/api/config", body={"theme": "dark"})
+
+    def two(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/api/search?q=" + quote(v), body=results(names(v, kind)))
+        b.add(SITE + "/api/also?q=" + quote(v), body=results(names(v, kind)))
+
+    assert clear_winner(flow(), runs_with(one))
+    assert not clear_winner(flow(), runs_with(two))
 
 
 def test_a_held_back_tie_goes_against_background_chatter() -> None:

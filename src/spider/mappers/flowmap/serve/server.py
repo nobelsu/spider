@@ -37,7 +37,13 @@ from spider.jobs.map import MapError, MapOutcome, MapRequest, SignInNeeded
 from spider.mappers.flowmap.card.assemble import AssembleError, map_action
 from spider.mappers.flowmap.card.privacy import PrivacyReport, public_examples
 from spider.mappers.flowmap.card.signin import SignInCheckError, infer_sign_in, placeholder_provider
-from spider.mappers.flowmap.infer.actions import InferError, candidates, registrable, request_sig
+from spider.mappers.flowmap.infer.actions import (
+    InferError,
+    candidates,
+    clear_winner,
+    registrable,
+    request_sig,
+)
 from spider.mappers.flowmap.infer.minimise import executor_replayer
 from spider.mappers.flowmap.record.agent import AgentError, record_with_agent, settle, snapshot
 from spider.mappers.flowmap.record.browser import BrowserSetup, SignInMissing, new_page
@@ -197,6 +203,9 @@ class FlowMapper:
         never tested, since blocking it empties any page, and never chosen by elimination: if no request
         proves to be the source, scoring decides (None)."""
         if flow.results_selector is None or not any(r.kind == "real" and r.visible for r in runs):
+            return None
+        if clear_winner(flow, runs):
+            step("one request clearly holds the results: no blocking test needed")
             return None
         tops = candidates(flow, runs, limit=8)
         if len(tops) < 2:

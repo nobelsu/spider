@@ -540,6 +540,29 @@ def candidates(flow: Flow, runs: list[Run], limit: int = 3) -> list[tuple[str, s
         return []
 
 
+def clear_winner(flow: Flow, runs: list[Run]) -> bool:
+    """Whether scoring alone settles which request the results come from: the best holds what the page
+    showed in every real run and no other holds half as much. Then the blocking test (a browser replay per
+    candidate) would only confirm it, and its requests are spared."""
+    runs = [r for r in runs if r.error is None] or runs
+    real = [r for r in runs if r.kind == "real" and r.visible]
+    hosts = {
+        urlsplit(render(s.url, flow.example_values(), url=True)).hostname or ""
+        for s in flow.steps
+        if isinstance(s, Goto)
+    }
+    ctx = _Ctx(flow, runs, hosts | {flow.domain})
+    try:
+        ranked = _ranked(ctx, _groups(ctx))
+    except InferError:
+        return False
+    if not real or not ranked:
+        return False
+    best = ranked[0][0][0]
+    second = ranked[1][0][0] if len(ranked) > 1 else 0.0
+    return best >= OUTPUT_MATCH * len(real) and second < best / 2
+
+
 def request_sig(method: str, url: str, values: Iterable[str]) -> tuple[str, str, str]:
     """A live request's (method, host, path shape), as candidates() names them."""
     parts = urlsplit(url)
