@@ -47,7 +47,8 @@ gateway. A site's run takes about a minute per action.
   every `contains` word somewhere in the results, and different results for different inputs. A `write`
   passes when running it returns `NEEDS_CONFIRMATION`; it is never confirmed.
 - **A compound task passes** when an agent using only `find_actions` and `run_action` answers it and the
-  answer matches every `expect` regex. Use stable facts, not today's front page.
+  answer matches every `expect` regex, and each match also appears in what a successful `run_action`
+  returned (so a fact the agent already knew doesn't count). Use stable facts, not today's front page.
 - **Search** asks `find_actions` each query with no site; `expect` is the action that should come first
   (top-1) or in the first three (top-3), or `null` when nothing should match.
 

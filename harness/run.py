@@ -290,6 +290,7 @@ async def _compound(t: Tools, task: dict[str, Any], client: Any) -> Result:
     ]
     model = os.environ.get("ANTHROPIC_MODEL") or "claude-opus-5-5"
     messages: list[dict[str, Any]] = [{"role": "user", "content": task["task"]}]
+    seen = ""  # what successful run_action calls returned: the answer's facts must come from here
     for _ in range(COMPOUND_TURNS):
         reply = await client.messages.create(
             model=model, max_tokens=4000, system=COMPOUND_SYSTEM, tools=specs, messages=messages
@@ -299,15 +300,22 @@ async def _compound(t: Tools, task: dict[str, Any], client: Any) -> Result:
         if not uses:
             answer = " ".join(b.text for b in reply.content if b.type == "text")
             missing = [p for p in task["expect"] if not re.search(p, answer, re.I)]
-            ok = not missing
-            return Result(
-                task["task"][:60], "compound", ok, "" if ok else f"answer lacks {missing}: {answer[:200]}"
+            unseen = [p for p in task["expect"] if p not in missing and not re.search(p, seen, re.I)]
+            why = (
+                f"answer lacks {missing}: {answer[:200]}"
+                if missing
+                else f"the answer has {unseen}, but no run_action returned it (known, not looked up)"
+                if unseen
+                else ""
             )
+            return Result(task["task"][:60], "compound", not why, why)
         results = []
         for use in uses:
             args = dict(use.input)
             args.pop("confirmation_id", None)
             out = await t.call(use.name, args)
+            if use.name == "run_action" and out.get("status") == "SUCCESS":
+                seen += json.dumps(out.get("data"), ensure_ascii=False) + "\n"
             results.append(
                 {"type": "tool_result", "tool_use_id": use.id, "content": json.dumps(out)[:20_000]}
             )

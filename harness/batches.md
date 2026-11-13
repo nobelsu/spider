@@ -1,0 +1,26 @@
+# Batches
+
+## Batch 1 (started 2026-11-12)
+
+First try finished 2026-11-13 00:00, before any spider code changed. Compound scores here were graded before
+the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with 2/38 actions working).
+
+| Site | Kind | First try | Now |
+|---|---|---|---|
+| news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | |
+| openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
+| remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | |
+| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | |
+| google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | |
+
+First try total: 6/76 actions.
+
+### Causes, by failures
+
+1. Number inputs rejected (`"2"` for an integer param): ~33 (HN 8, Remote OK 1, TMDB ~24).
+2. Results not found ("replay saw no results", "response doesn't hold what the page showed"): ~14.
+3. Inputs the agent can't type (a result position, an empty value, sort/scroll controls): ~8.
+4. Google's results format (")]}'" JSON-in-JSON) and its consent wall held back as a write: ~9.
+5. Cookie-consent requests taken for the action or its cookie (TMDB `_OT_sm`, privacy/consent JSON): 2.
+6. Detail pages mapped as a list of links (HN profile): 2.
+7. Search: top-3 8/44 across the four sites.
