@@ -9,9 +9,9 @@ the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with
 |---|---|---|---|
 | news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1) |
 | openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
-| remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | |
+| remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | 3/9, 2/5, 4/10 (fixes 1-6) |
 | themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 25/38, 2/5, 7/11 (fixes 1-2) |
-| google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | |
+| google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | 0/15 (fixes 1-6); Google now answers the headless browser with "Oops, something went wrong"; run at milestones only |
 
 First try total: 6/76 actions.
 
@@ -32,6 +32,14 @@ First try total: 6/76 actions.
    With fix 1: TMDB 2/38 to 25/38.
 3. `2390e24` flowmap: a task is a write only when it starts with a change (six TMDB reads were held as writes).
    Also `95b4fb9`: recorder prompt caching; labels and privacy checks on Sonnet 5.5.
+4. `fc6e945` flowmap: an option chosen by clicking its name is an input (sort menus, chips, tabs); empty
+   inputs are left unset.
+5. `80712d2` flowmap: a value from a cookie the page's scripts set is left out, not a reason to give up.
+6. `460320c` map jobs: a one-letter input name (q) is accepted (every Open Library search was refused).
+7. `7a282e1` flowmap: inputs in an address match whole path segments and query values, short ones by label
+   (TMDB /season/1/episode/1).
+8. `f012cd8` flowmap: cookie-consent managers' requests are background noise and lose ties.
+9. `a8028d5` flowmap: a page about one thing is read as its details, a labelled row with its label.
 
 ### Models
 
