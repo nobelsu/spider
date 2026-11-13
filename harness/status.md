@@ -5,7 +5,7 @@
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
 | openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | $0.00 | 2026-11-12 22:24 8d1f67a |
 | remoteok.com | 2/9 | 3/5 | 4/10 | 4/10 | $1.48 | 2026-11-13 06:48 1e8066e |
-| themoviedb.org | 27/38 | 1/5 | 5/11 | 5/11 | $2.39 | 2026-11-13 06:20 a8028d5 |
+| themoviedb.org | 27/34 | 0/5 | 6/11 | 8/11 | $1.73 | 2026-11-13 08:23 b2a513b |
 | ycombinator.com | 2/13 | 0/3 | 2/11 | 3/11 | $0.55 | 2026-11-13 06:54 1e8066e |
 
 ## google.com
@@ -103,24 +103,24 @@
 ## themoviedb.org
 
 - search_collections: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
-- search_companies: map: path segment 3 changes per run and I can't find where it comes from
 - browse_popular_movies: different inputs gave the same results
 - list_upcoming_movies: check 1 {'page': '2'}: 9 rows, wanted 10
 - browse_popular_tv: different inputs gave the same results
-- get_movie_cast_crew: map: two requests fit equally well (GET www.themoviedb.org/privacy/ef7c82da/consent/secret_ac73c28e39790bd3/secret_ac73c28e39790bd3.json; GET www.themoviedb.org/privacy/ef7c82da/consent/secret_ac73c28e39790bd3/01a02666-8207-7acb-8017-42e1dbfd6bb3/en.json)
-- get_tv_episode_details: map: the agent gave up: The episode page loaded with the right data. Every time I called done, the recorder rejected it because it said season_number "1" was never used. I had put that value in the URL, so I couldn't find another way to use it.
+- get_movie_release_dates: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
 - list_popular_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
 - list_upcoming_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- view_leaderboard: check 2 {'page': '1'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- browse_support_forums: different inputs gave the same results
-- Search movies for 'Fight Club', open the 1999 film's details: the answer has ['David Fincher'], but no run_action returned it (known, not looked up)
-- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I found Tom Hanks's profile on TMDB, but I can't give you his birthplace or birth year from this tool. The profile action only returns the movies he's known for, such as Forrest Gump, Toy Story and Ca
-- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Neo'], but no run_action returned it (known, not looked up)
-- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter collection is **Harry Potter and the Philosopher's Stone**. The tools I had couldn't search collections by name, so I opened the collection directly using ID 1241, t
-- search: find a film by its title: got ['browse_popular_movies', 'get_collection_details', 'get_company_details']
-- search: who played in Inception full cast list: got ['get_tv_cast_crew', 'list_genre_movies', 'list_movie_discussions']
-- search: actor biography and birthday: got ['get_tv_cast_crew', 'browse_popular_movies', 'browse_popular_tv']
-- search: all films in the Star Wars franchise: got ['list_tv_on_the_air', 'search_all', 'list_popular_awards']
+- list_discussions: not run: the site answers 429
+- list_movie_discussions: not run: the site was down
+- view_leaderboard: not run: the site was down
+- browse_support_forums: not run: the site was down
+- Search movies for 'Fight Club', open the 1999 film's details: answer lacks ['David Fincher', '1999']: I couldn't find the director or release year for 'Fight Club'. Both TMDB searches I tried (`search_movies` and `search_all`) came back rate-limited (HTTP 429). The site said to retry in about 26,000 s
+- Search TV shows for 'Breaking Bad', open the show, list its : answer lacks ['Felina']: I couldn't get the final episode title of Breaking Bad season 5. themoviedb.org rate-limited every request I made (HTTP 429): the search, the season list and the season 5 episode list. It asked me to 
+- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I couldn't do this. The People search on themoviedb.org returned a rate-limit error (HTTP 429) and asked me to retry in about 7 hours. Because of that I never got Tom Hanks's profile link. The tools I
+- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Keanu Reeves', 'Neo'], but no run_action returned it (known, not looked up)
+- Search collections for 'Harry Potter', open the collection, : answer lacks ["Philosopher's Stone|Sorcerer's Stone", '2001']: I couldn't finish this. The site rate-limited the collection page request (HTTP 429) and asked for a retry in about 7 hours (25,966 seconds).
+
+There's also no tool for searching collections by name. I
+- search: find a film by its title: got ['browse_popular_movies', 'browse_popular_tv', 'get_collection_details']
 
 ## ycombinator.com
 

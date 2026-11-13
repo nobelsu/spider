@@ -782,7 +782,9 @@
    "name": "list_popular_awards",
    "task": "Popular awards ceremonies (Oscars, Golden Globes, etc). Each shows the award name and logo.",
    "url": "https://www.themoviedb.org/award",
-   "map_inputs": {},
+   "map_inputs": {
+    "page": "1"
+   },
    "checks": [
     {
      "inputs": {},
@@ -800,7 +802,9 @@
    "name": "list_upcoming_awards",
    "task": "Upcoming award ceremonies with dates.",
    "url": "https://www.themoviedb.org/award/upcoming",
-   "map_inputs": {},
+   "map_inputs": {
+    "page": "1"
+   },
    "checks": [
     {
      "inputs": {},
@@ -862,7 +866,9 @@
    "name": "view_leaderboard",
    "task": "Contributor leaderboard: top editors all time and this week, with edit counts.",
    "url": "https://www.themoviedb.org/leaderboard",
-   "map_inputs": {},
+   "map_inputs": {
+    "page": "1"
+   },
    "checks": [
     {
      "inputs": {},
