@@ -92,7 +92,9 @@
     "return_date": "2027-09-17",
     "stops": "Nonstop only",
     "airlines": "British Airways",
-    "depart_time_range": "06:00-12:00"
+    "depart_time_range": "06:00-12:00",
+    "max_duration_hours": "6",
+    "max_price": "200"
    },
    "checks": [
     {
@@ -381,7 +383,9 @@
    "map_inputs": {
     "origin": "New York",
     "when": "1 week in January",
-    "stops": "Any"
+    "stops": "Any",
+    "max_price": "150",
+    "interest": "Beaches"
    },
    "checks": [
     {

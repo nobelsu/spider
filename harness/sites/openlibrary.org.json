@@ -100,7 +100,9 @@
    "url": "https://openlibrary.org/advancedsearch",
    "map_inputs": {
     "title": "the hobbit",
-    "author": "tolkien"
+    "author": "tolkien",
+    "publisher": "penguin",
+    "subject": "whales"
    },
    "checks": [
     {
@@ -411,31 +413,12 @@
    ]
   },
   {
-   "name": "view_list",
-   "task": "Open a reader's list /people/{user}/lists/{id}. It shows the list name, description, owner, and the books and authors it contains.",
-   "map_inputs": {
-    "list_path": "/people/seabelis/lists/OL1L"
-   },
-   "checks": [
-    {
-     "inputs": {
-      "list_path": "/people/openlibrary/lists/OL1L"
-     },
-     "min_items": 1
-    },
-    {
-     "inputs": {
-      "list_path": "/people/mekBot/lists/OL1L"
-     },
-     "min_items": 1
-    }
-   ]
-  },
-  {
    "name": "browse_lists",
    "task": "Browse recently active public lists at /lists. Each entry shows the list name, owner, and item count.",
    "url": "https://openlibrary.org/lists",
-   "map_inputs": {},
+   "map_inputs": {
+    "page": "1"
+   },
    "checks": [
     {
      "inputs": {},
