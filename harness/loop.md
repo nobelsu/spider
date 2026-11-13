@@ -28,6 +28,12 @@ Work goes in batches of five sites, recorded in `harness/batches.md` (create it 
   summary at the top of `batches.md` (batches run, first-try scores per batch, the fixes that mattered) and
   stop the loop. Until then there is always a next round.
 
+## Budget
+
+Before each round, add up `cost_usd` in `harness/history.tsv` for rows since 2026-11-13 03:00. If it is over
+$100, don't start the round: write the totals in `batches.md`, send a push notification with the spend and
+the scores, and stop the loop.
+
 ## A round
 
 1. Pick the site in the current batch with the most failures in `harness/status.md`. Run it:

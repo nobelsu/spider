@@ -424,8 +424,9 @@ def cost_line(report: SiteReport) -> str:
         return "no Claude calls recorded"
     extra = f" (not priced: {', '.join(sorted(report.unpriced))})" if report.unpriced else ""
     return (
-        f"{report.calls} Claude calls, {t['input'] / 1e6:.2f}M in + {t['cache_read'] / 1e6:.2f}M cached + "
-        f"{t['output'] / 1e6:.2f}M out tokens, ${report.cost:.2f}{extra}"
+        f"{report.calls} Claude calls, tokens: {t['input'] / 1e6:.2f}M in, "
+        f"{t['cache_write'] / 1e6:.2f}M cache writes, {t['cache_read'] / 1e6:.2f}M cache reads, "
+        f"{t['output'] / 1e6:.2f}M out; ${report.cost:.2f}{extra}"
     )
 
 
