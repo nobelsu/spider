@@ -282,8 +282,9 @@ async def check_action(t: Tools, site: dict[str, Any], action: dict[str, Any]) -
     why = await map_action(t, site, action)
     if why and why.startswith("internal error"):
         # A crash is most often the network or the site going away mid-run (net::ERR_INTERNET_DISCONNECTED):
-        # wait for it to answer, then map again once; if it never does, the action wasn't tested.
+        # wait for it to answer, then map again once; if it never does, the rest of the site isn't tested.
         if not await reachable(action.get("url", site["url"])):
+            site["_down"] = True
             return Result(name, "skipped", False, f"not run: {site['url']} didn't answer for 10 minutes")
         why = await map_action(t, site, action)
     if why:
@@ -391,6 +392,9 @@ async def check_site(site: dict[str, Any], only: str | None) -> SiteReport:
         use_hook(work / "usage.jsonl")
         for action in site["actions"]:
             if only and action["name"] not in only.split(","):
+                continue
+            if site.get("_down"):
+                report.results.append(Result(action["name"], "skipped", False, "not run: the site was down"))
                 continue
             result = await check_action(t, site, action)
             mark = "skip" if result.kind == "skipped" else "pass" if result.ok else "FAIL"
