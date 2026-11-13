@@ -117,6 +117,26 @@ def node_text(node: Any) -> str:
     return " ".join(text.split())
 
 
+def _labelled_row(node: Any) -> Any:
+    """A detail's value in a labelled row ("karma:" | "1234") as its row, so it's read with its label; any
+    other element as it is (the same rule as the recorder's, agent.py PICK_SELECTOR)."""
+    row = node
+    while row is not None and row.tag != "tr":
+        row = row.parent
+    if row is None:
+        return node
+    cells = [c for c in row.iter() if c.tag in ("td", "th")]
+    if len(cells) < 2:
+        return node
+    inside_first = False
+    n: Any = node
+    while n is not None and n is not row:
+        if n.mem_id == cells[0].mem_id:
+            inside_first = True
+        n = n.parent
+    return row if not inside_first and node_text(cells[0]).endswith(":") else node
+
+
 def css_items(html: str, selector: str) -> list[dict[str, Any]]:
     """Each element ``selector`` matches in ``html``: its text (``node_text``) and its link (its own href,
     else the first link inside it, else null)."""
@@ -171,7 +191,7 @@ def html_selector(html: str, texts: list[str], need: float = 0.7) -> str | None:
             link = link.parent
         if link is not None and link.attributes.get("href") and node_text(link).startswith(want):
             best = link
-        found.append(best)
+        found.append(_labelled_row(best))
     if not found:
         return None
 

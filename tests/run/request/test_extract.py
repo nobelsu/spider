@@ -44,6 +44,26 @@ def test_a_result_named_only_by_its_title_or_image_is_read() -> None:
     assert selector is not None and len(css_items(page, selector)) == 3
 
 
+def test_a_detail_in_a_labelled_row_is_read_with_its_label() -> None:
+    """Hacker News's profile: "karma:" | "1234" rows. The selector built from the values covers the rows,
+    so each item says what it is; a list whose first cell isn't a label (rank, title) keeps its cells."""
+    profile = (
+        "<table><tr><td>user:</td><td><a href='/user?id=gumby'>gumby</a></td></tr>"
+        "<tr><td>created:</td><td>March 1, 2008</td></tr>"
+        "<tr><td>karma:</td><td>12345</td></tr></table>"
+    )
+    selector = html_selector(profile, ["gumby", "March 1, 2008", "12345"])
+    assert selector is not None
+    texts = [i["text"] for i in css_items(profile, selector)]
+    assert texts == ["user: gumby", "created: March 1, 2008", "karma: 12345"]
+    listing = (
+        "<table><tr><td>1.</td><td><a class='t' href='/a'>First story</a></td></tr>"
+        "<tr><td>2.</td><td><a class='t' href='/b'>Second story</a></td></tr></table>"
+    )
+    selector = html_selector(listing, ["First story", "Second story"])
+    assert [i["text"] for i in css_items(listing, selector or "")] == ["First story", "Second story"]
+
+
 def test_css_extracts_are_checked(fixture_card: dict[str, Any]) -> None:
     card = copy.deepcopy(fixture_card)
     step = card["actions"][0]["steps"][0]

@@ -407,6 +407,34 @@ def test_a_recorded_read_is_marked_a_read() -> None:
 
 
 @pytest.mark.browser
+async def test_details_in_labelled_rows_get_a_selector_for_the_rows() -> None:
+    """A profile page: the recorder points at the values; the selector covers their labelled rows."""
+    pytest.importorskip("playwright.async_api")
+    from playwright.async_api import async_playwright
+
+    from spider.mappers.flowmap.record.agent import results_selector
+
+    html = (
+        "<table class='profile'><tr><td>user:</td><td><a href='/user?id=gumby'>gumby</a></td></tr>"
+        "<tr><td>created:</td><td>March 1, 2008</td></tr><tr><td>karma:</td><td>12345</td></tr></table>"
+    )
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        try:
+            page = await browser.new_page()
+            await page.set_content(html)
+            selector = await results_selector(page, ["gumby", "March 1, 2008", "12345"])
+            texts = await page.locator(selector).all_inner_texts()
+            assert [" ".join(t.split()) for t in texts] == [
+                "user: gumby",
+                "created: March 1, 2008",
+                "karma: 12345",
+            ]
+        finally:
+            await browser.close()
+
+
+@pytest.mark.browser
 async def test_results_with_badges_after_their_titles_still_get_a_selector() -> None:
     """LinkedIn's results: "Ann Lee Premium 3rd+", "Data Analyst (Verified job)". The titles alone find the
     result links, even when one title sits in a different element."""

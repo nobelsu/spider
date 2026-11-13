@@ -134,8 +134,10 @@ TOOLS: list[dict[str, Any]] = [
                 "type": "array",
                 "items": ELEMENT,
                 "description": "The results, pointed at as the tree shows them: each result's link (or "
-                "heading) by role and name exactly, in order, up to 10. Empty when the action has no list of "
-                "results.",
+                "heading) by role and name exactly, in order, up to 10. On a page about one thing (a "
+                "profile, a product, an episode), the results are the details it shows: point at each "
+                "detail's value (its karma, its price, its air date). Empty when the action shows nothing to "
+                "read.",
             },
             "results": {
                 "type": "array",
@@ -167,7 +169,8 @@ would, in as few steps as possible, then call done.
   you what to do.
 - When the result is on screen, call done pointing at the results in result_elements (each result's link,
   by role and name exactly as the tree shows it, badges and all) and at the control that goes to the next
-  page of results (by "none" if there isn't one)."""
+  page of results (by "none" if there isn't one). On a page about one thing (a profile, a product, an
+  episode), point at each of its details instead (each value it shows, not just its name)."""
 
 
 class AgentError(Exception):
@@ -365,6 +368,15 @@ def check_click(el: dict[str, Any], *, write: bool) -> None:
 # ---------- results ----------
 
 PICK_SELECTOR = """  if (!found.length) return {selector: null, missing};
+  // A detail's value in a labelled row ("karma:" | "1234", a profile's or a product's table) is read with
+  // its label: the row, not the value's cell. A row whose first cell isn't a label (a list's rank, vote and
+  // title cells) is left alone.
+  const labelled = (el) => {
+    const tr = el.closest("tr");
+    if (!tr || tr.children.length < 2 || tr.children[0].contains(el)) return el;
+    return /:\\s*$/.test((tr.children[0].textContent || "").trim()) ? tr : el;
+  };
+  found = found.map(labelled);
   const good = (c) => /^[A-Za-z][\\w-]{1,40}$/.test(c) && !/\\d{3,}|^css-|^sc-|^_/.test(c);
   const simple = (el) => el.tagName.toLowerCase()
     + [...el.classList].filter(good).slice(0, 2).map((c) => "." + CSS.escape(c)).join("");
@@ -402,7 +414,8 @@ COMMON_SELECTOR = (
   const norm = (s) => (s || "").replace(/\\s+/g, " ").trim();
   const all = [...document.body.querySelectorAll("*")]
     .filter((el) => !el.closest("script,style,noscript,head"));
-  const found = [], missing = [];
+  let found = [];
+  const missing = [];
   for (const t of texts) {
     const want = norm(t);
     let best = null;
@@ -428,7 +441,7 @@ ELEMENTS_SELECTOR = (
   const norm = (s) => (s || "").replace(/\\s+/g, " ").trim();
   const missing = [];
   // A result is a link: point at its link, so its href is the page the result leads to.
-  const found = els.filter(Boolean).map((el) => el.closest("a[href]") || el);
+  let found = els.filter(Boolean).map((el) => el.closest("a[href]") || el);
 """
     + PICK_SELECTOR
     + "}"
