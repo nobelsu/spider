@@ -397,6 +397,19 @@ def infer(flow: Flow, runs: list[Run], prefer: tuple[str, str, str] | None = Non
         if any(PERSISTED_QUERY.search(str(k)) for k in request.get("query", {}))
         else []
     )
+    if kind == "read":
+        # A typed input the requests never use changes nothing: the request chosen isn't the action (TMDB's
+        # popular movies: the page opened before the inputs, /movie, listed similar films).
+        sent = json.dumps([*ctx.prior, step])
+        typed = [n for n, inp in flow.inputs.items() if inp.marker]
+        unused = [n for n in typed if "{{params." + n not in sent]
+        if typed and len(unused) == len(typed):
+            raise InferError(
+                "the request that shows the results doesn't use the inputs",
+                [f"{', '.join(unused)} never reach it: the results may come from a page opened before them"],
+            )
+        if unused:
+            ctx.doubt(f"inputs {', '.join(unused)} never reach the request", 0.2)
     confidence = round(max(0.0, 1.0 - ctx.penalty), 2)
     if confidence < MIN_CONFIDENCE:
         raise InferError(f"too unsure to write a card (confidence {confidence})", ctx.reasons)

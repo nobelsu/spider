@@ -656,6 +656,21 @@ def test_of_two_requests_to_one_path_the_one_holding_the_results_is_used() -> No
     assert out.steps[-1]["request"]["query"].get("action") == "get_jobs"
 
 
+def test_a_read_whose_request_uses_none_of_its_inputs_is_not_mapped() -> None:
+    """TMDB's popular movies: the results came from /movie, a page opened before the inputs, so the card's
+    sort and genre changed nothing ("different inputs gave the same results"). Such a card isn't saved."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/api/popular", body=results(names("popular", "real") if kind == "real" else []))
+
+    def make_real_names(b: Builder, v: str, i: int, kind: str) -> None:
+        make(b, v, i, kind)
+        b.run.visible = names("popular", "real") if kind == "real" else []
+
+    with pytest.raises(InferError, match="doesn't use the inputs"):
+        infer(flow(), runs_with(make_real_names))
+
+
 def test_a_held_back_tie_goes_against_background_chatter() -> None:
     """LinkedIn's follow: the live-update subscription and a beacon with a random-token path are held back
     too (they're after the click); the follow itself wins the tie, and a write's stand-in response isn't
