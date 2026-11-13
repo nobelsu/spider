@@ -381,6 +381,41 @@ def test_an_opened_address_gets_its_inputs_by_segment_and_label() -> None:
     assert found == {"tv_id", "season_number", "episode_number"}
 
 
+def test_an_option_with_an_icon_still_names_its_input() -> None:
+    """Remote OK's sort option is "💵 Highest paid": the input "highest paid" is that option."""
+    from spider.mappers.flowmap.record.agent import chosen_by_click, option_value
+    from spider.mappers.flowmap.record.flows import LocatorCall
+
+    target = [
+        LocatorCall(method="get_by_role", args=["option"], kwargs={"name": "💵 Highest paid", "exact": True})
+    ]
+    assert chosen_by_click(target, "💵 Highest paid", {"sort": "highest paid"})[1] == "sort"
+    assert option_value("newest", "Newest ▾", {"sort": "newest"}) == "{{sort}}"
+    assert chosen_by_click(target, "💵 Highest paid", {"sort": "lowest paid"})[1] == ""
+
+
+@pytest.mark.browser
+async def test_a_link_alone_in_its_cell_finds_another_option_in_its_table() -> None:
+    pytest.importorskip("playwright.async_api")
+    from playwright.async_api import async_playwright
+
+    from spider.mappers.flowmap.record.agent import OTHER_OPTIONS_JS
+
+    html = (
+        "<table><tr><td><a href='/j/1'>Backend Engineer</a></td></tr>"
+        "<tr><td><a href='/j/2'>Data Engineer</a></td></tr></table>"
+    )
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        try:
+            page = await browser.new_page()
+            await page.set_content(html)
+            others = await page.get_by_role("link", name="Backend Engineer").evaluate(OTHER_OPTIONS_JS)
+            assert others == ["Data Engineer"]
+        finally:
+            await browser.close()
+
+
 def test_a_shortcut_keeps_the_steps_before_any_input() -> None:
     """Google Flights: the agent rejected cookies, then opened the search address. The shortcut keeps the
     cookie click, or every replay stops on consent.google.com."""

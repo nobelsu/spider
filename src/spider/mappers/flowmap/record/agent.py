@@ -240,13 +240,19 @@ def option_value(chosen: str, option: str, inputs: dict[str, str]) -> str:
     """A chosen dropdown option as a step value: the input it stands for when its value or the name the model
     used matches one (case aside), else the option's value as it is."""
     for name, value in inputs.items():
-        if value.casefold() in (chosen.casefold(), option.casefold()):
+        if _same(value, chosen) or _same(value, option):
             return "{{" + name + "}}"
     return chosen or option
 
 
+def _words(text: str) -> str:
+    """A name's letters and digits, lower case, single-spaced: icons and punctuation around an option's
+    label ("💵 Highest paid", "Newest ▾") don't count."""
+    return " ".join(re.sub(r"[^\w]+", " ", text).split()).casefold()
+
+
 def _same(a: str, b: str) -> bool:
-    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
+    return bool(_words(a)) and _words(a) == _words(b)
 
 
 def chosen_by_click(
@@ -277,12 +283,16 @@ def chosen_by_click(
 OTHER_OPTIONS_JS = """(el) => {
   const name = (e) => ((e.innerText || '').trim() || e.getAttribute('aria-label')
     || e.getAttribute('title') || '').replace(/\\s+/g, ' ');
-  const box = el.closest('[role=listbox],[role=menu],[role=radiogroup],[role=tablist],ul,ol,select,nav')
-    || el.parentElement;
-  if (!box) return [];
   const role = el.getAttribute('role');
-  const same = [...box.querySelectorAll(role ? `[role="${role}"]` : el.tagName)]
+  const like = (box) => [...box.querySelectorAll(role ? `[role="${role}"]` : el.tagName)]
     .filter((e) => e !== el && e.offsetParent !== null);
+  // The nearest menu or list, else the nearest ancestor holding another element like it (a results
+  // table's row link sits alone in its cell).
+  let box = el.closest('[role=listbox],[role=menu],[role=radiogroup],[role=tablist],ul,ol,select,nav');
+  for (let a = el.parentElement, d = 0; !box && a && a !== document.body && d < 8; a = a.parentElement, d++)
+    if (like(a).length) box = a;
+  if (!box) return [];
+  const same = like(box);
   return same.map(name).filter((t) => t && t.length <= 60).slice(0, 5);
 }"""
 

@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
 | openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | $0.00 | 2026-11-12 22:24 8d1f67a |
-| remoteok.com | 2/9 | 3/5 | 4/10 | 4/10 | $1.48 | 2026-11-13 06:48 1e8066e |
+| remoteok.com | 4/9 | 1/5 | 3/10 | 3/10 | $1.28 | 2026-11-13 08:55 ade0658 |
 | themoviedb.org | 27/34 | 0/5 | 6/11 | 8/11 | $1.73 | 2026-11-13 08:23 b2a513b |
 | ycombinator.com | 2/13 | 0/3 | 2/11 | 3/11 | $0.55 | 2026-11-13 06:54 1e8066e |
 
@@ -85,20 +85,21 @@
 
 ## remoteok.com
 
-- search_jobs: map: the response doesn't hold what the page showed (20261113T064132-6b2e-real0: the best match covers 2% of the visible values (needs 60%))
-- filter_jobs_by_location: map: the response doesn't hold what the page showed (20261113T064251-de3e-real0: the best match covers 2% of the visible values (needs 60%))
-- filter_jobs_by_salary: map: the response doesn't hold what the page showed (20261113T064332-ec0c-real0: the best match covers 4% of the visible values (needs 60%))
-- sort_jobs: map: the agent gave up: The page shows the "python" search sorted by Highest paid (URL has order_by=salary). The recorder still rejected every completion because it didn't register the sort input as used.
+- filter_jobs_by_location: map: too unsure to write a card (confidence 0.45) (the page renders its results on the server: they're read from its HTML; dropped header 'accept': it changes per run and I can't find where it comes from; query 'tags' is sent in some runs only)
+- sort_jobs: map: the agent gave up: The "python" search is sorted by Highest paid (URL has order_by=salary), but the recorder would not accept it. It says the "highest paid" sort value was never used. The dropdown option is labelled "💵 Highest paid", and selecting by the plain text "highest paid" timed out.
 - view_job_details: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
-- view_company_jobs: check 1 {'company': 'Automattic'}: missing ['Automattic']
+- view_company_jobs: map: the request that shows the results doesn't use the inputs (company never reach it: the results may come from a page opened before them)
 - view_related_jobs: map: input 'job_title' is chosen from a list: give a second real value for it
+- Search for remote Python jobs, pick the first result, and op: the answer has ['(?i)company|\\$'], but no run_action returned it (known, not looked up)
 - List remote design jobs open to Europe, open one, and say wh: the answer has ['(?i)europe|worldwide|timezone'], but no run_action returned it (known, not looked up)
 - Find engineering jobs paying at least $150,000 sorted by hig: the answer has ['\\$\\s?1[5-9]\\d|\\$\\s?[2-9]\\d\\d'], but no run_action returned it (known, not looked up)
-- search: remote rust developer jobs: got ['view_company_jobs', 'browse_jobs_by_category', 'load_more_jobs']
-- search: jobs I can do from Europe: got ['load_more_jobs', 'browse_jobs_by_category', 'view_company_jobs']
+- Open GitLab's company page, pick one of its jobs and list it: the answer has ['(?i)gitlab'], but no run_action returned it (known, not looked up)
+- search: remote rust developer jobs: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
+- search: jobs I can do from Europe: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
 - search: only show roles paying over 120k: got []
-- search: sort by highest paying: got ['browse_jobs_by_category']
-- search: full description of this job posting: got ['view_company_jobs', 'browse_jobs_by_category', 'load_more_jobs']
+- search: sort by highest paying: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'search_jobs']
+- search: full description of this job posting: got ['search_jobs', 'browse_jobs_by_category', 'filter_jobs_by_salary']
+- search: all openings at Automattic: got []
 
 ## themoviedb.org
 
