@@ -39,7 +39,7 @@ import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, quote, unquote, urlsplit, urlunsplit
 
 from spider.mappers.flowmap.infer.actions import registrable
 from spider.mappers.flowmap.infer.label import (
@@ -285,18 +285,61 @@ OTHER_OPTIONS_JS = """(el) => {
 }"""
 
 
+def _fits(text: str, value: str) -> bool:
+    t, v = text.casefold(), value.casefold()
+    return t == v or t.startswith(v + "-") or (len(v) >= 3 and v in t)
+
+
 def url_shortcut(url: str, inputs: dict[str, str], site: str) -> Goto | None:
-    """A read that ends on an address holding every input (a search page's ?keywords=...) is recorded as
-    opening that address, not as replaying the typing: shorter and steadier, and on sites that fetch results
-    in place it's the page load that carries the input (LinkedIn's search renders results on the server).
-    Values shorter than 3 characters could match by chance, so they never count."""
-    if not inputs or any(len(v) < 3 for v in inputs.values()):
+    """A read that ends on an address holding every input (a search page's ?keywords=..., a page's
+    /tv/1396-breaking-bad/season/1/episode/1) is recorded as opening that address, not as replaying the
+    clicks and typing: shorter and steadier, and on sites that fetch results in place it's the page load that
+    carries the input (LinkedIn's search renders results on the server).
+
+    Each input is matched to one path segment or query value: equal to it, starting with it and a dash (a
+    slug), or, for a value of 3 characters or more, containing it. A short value ("1") only counts as a
+    whole segment, so it can't match by chance; when it fits several, the one after a label named in the
+    input (season_number: the segment after "season", or the query key "season") is it, else no shortcut."""
+    if not inputs or registrable(urlsplit(url).hostname or "") != site:
         return None
-    if registrable(urlsplit(url).hostname or "") != site:
-        return None
-    found: dict[str, str] = {}
-    templated = _template_url(url, {v: k for k, v in inputs.items()}, found)
-    return Goto(url=templated) if set(found) == set(inputs) else None
+    parts = urlsplit(url)
+    segments = parts.path.split("/")
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    # (kind, index, text, label): a path segment's label is the segment before it, a query value's its key
+    slots = [
+        ("path", i, unquote(seg), unquote(segments[i - 1]) if i else "") for i, seg in enumerate(segments)
+    ]
+    slots += [("query", i, value, key) for i, (key, value) in enumerate(query)]
+    texts = {(kind, i): text for kind, i, text, _ in slots}
+    taken: set[tuple[str, int]] = set()
+    for name, value in sorted(inputs.items(), key=lambda kv: -len(kv[1])):
+        options = [
+            (k, i, lab) for k, i, _, lab in slots if (k, i) not in taken and _fits(texts[(k, i)], value)
+        ]
+        if len(options) > 1:
+            words = set(re.split(r"[_\W]+", name.casefold()))
+            labelled = [o for o in options if o[2].casefold() in words]
+            options = labelled if len(labelled) == 1 else ([] if len(value) < 3 else options[:1])
+        if not options:
+            return None
+        kind, i, _ = options[0]
+        taken.add((kind, i))
+        text = texts[(kind, i)]
+        at = text.casefold().find(value.casefold())
+        texts[(kind, i)] = text[:at] + "{{" + name + "}}" + text[at + len(value) :]
+
+    def enc(text: str) -> str:
+        return quote(text, safe="{}-._~!$'()*,;:@")
+
+    path = "/".join(
+        enc(texts[("path", i)]) if ("path", i) in taken else seg for i, seg in enumerate(segments)
+    )
+    pairs = []
+    for i, (key, value) in enumerate(query):
+        out = enc(texts[("query", i)]) if ("query", i) in taken else quote(value, safe="")
+        pairs.append(f"{quote(key, safe='')}={out}")
+    rebuilt = urlunsplit((parts.scheme, parts.netloc, path, "&".join(pairs), ""))
+    return Goto(url=rebuilt)
 
 
 def before_inputs(steps: list[Any]) -> list[Any]:

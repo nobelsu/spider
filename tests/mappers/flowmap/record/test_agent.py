@@ -347,6 +347,25 @@ async def test_a_replay_clicks_the_option_the_input_names() -> None:
             await browser.close()
 
 
+def test_short_inputs_in_an_address_are_matched_by_whole_segments_and_labels() -> None:
+    """TMDB's episode page: tv_id is the start of a slug, and season and episode are both "1"; each "1" is the
+    segment after its label. A "1" inside a longer segment or value never counts."""
+    from spider.mappers.flowmap.record.agent import url_shortcut
+
+    url = "https://www.themoviedb.org/tv/1396-breaking-bad/season/1/episode/1"
+    inputs = {"tv_id": "1396", "season_number": "1", "episode_number": "1"}
+    direct = url_shortcut(url, inputs, "themoviedb.org")
+    assert direct is not None
+    assert direct.url == (
+        "https://www.themoviedb.org/tv/{{tv_id}}-breaking-bad/season/{{season_number}}/episode/{{episode_number}}"
+    )
+    assert url_shortcut("https://x.test/list?page=2&sort=new", {"page": "2"}, "x.test").url == (
+        "https://x.test/list?page={{page}}&sort=new"
+    )
+    assert url_shortcut("https://x.test/item/12", {"page": "2"}, "x.test") is None  # "2" inside "12"
+    assert url_shortcut("https://x.test/a/1/b/1", {"n": "1"}, "x.test") is None  # which "1"? no label says
+
+
 def test_a_shortcut_keeps_the_steps_before_any_input() -> None:
     """Google Flights: the agent rejected cookies, then opened the search address. The shortcut keeps the
     cookie click, or every replay stops on consent.google.com."""
