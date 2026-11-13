@@ -60,7 +60,6 @@ from spider.mappers.flowmap.record.flows import (
     Press,
     Select,
     Target,
-    _template_url,
     placeholders,
     render,
     resolve,
@@ -293,18 +292,9 @@ def _fits(text: str, value: str) -> bool:
     return t == v or t.startswith(v + "-") or (len(v) >= 3 and v in t)
 
 
-def url_shortcut(url: str, inputs: dict[str, str], site: str) -> Goto | None:
-    """A read that ends on an address holding every input (a search page's ?keywords=..., a page's
-    /tv/1396-breaking-bad/season/1/episode/1) is recorded as opening that address, not as replaying the
-    clicks and typing: shorter and steadier, and on sites that fetch results in place it's the page load that
-    carries the input (LinkedIn's search renders results on the server).
-
-    Each input is matched to one path segment or query value: equal to it, starting with it and a dash (a
-    slug), or, for a value of 3 characters or more, containing it. A short value ("1") only counts as a
-    whole segment, so it can't match by chance; when it fits several, the one after a label named in the
-    input (season_number: the segment after "season", or the query key "season") is it, else no shortcut."""
-    if not inputs or registrable(urlsplit(url).hostname or "") != site:
-        return None
+def template_address(url: str, inputs: dict[str, str]) -> tuple[str, set[str]]:
+    """``url`` with the inputs it holds replaced by their placeholders, and the names found (see
+    ``url_shortcut`` for how each input is matched)."""
     parts = urlsplit(url)
     segments = parts.path.split("/")
     query = parse_qsl(parts.query, keep_blank_values=True)
@@ -324,7 +314,7 @@ def url_shortcut(url: str, inputs: dict[str, str], site: str) -> Goto | None:
             labelled = [o for o in options if o[2].casefold() in words]
             options = labelled if len(labelled) == 1 else ([] if len(value) < 3 else options[:1])
         if not options:
-            return None
+            continue
         kind, i, _ = options[0]
         taken.add((kind, i))
         text = texts[(kind, i)]
@@ -341,8 +331,24 @@ def url_shortcut(url: str, inputs: dict[str, str], site: str) -> Goto | None:
     for i, (key, value) in enumerate(query):
         out = enc(texts[("query", i)]) if ("query", i) in taken else quote(value, safe="")
         pairs.append(f"{quote(key, safe='')}={out}")
-    rebuilt = urlunsplit((parts.scheme, parts.netloc, path, "&".join(pairs), ""))
-    return Goto(url=rebuilt)
+    found = {name for name in inputs if "{{" + name + "}}" in "".join(texts.values())}
+    return urlunsplit((parts.scheme, parts.netloc, path, "&".join(pairs), "")), found
+
+
+def url_shortcut(url: str, inputs: dict[str, str], site: str) -> Goto | None:
+    """A read that ends on an address holding every input (a search page's ?keywords=..., a page's
+    /tv/1396-breaking-bad/season/1/episode/1) is recorded as opening that address, not as replaying the
+    clicks and typing: shorter and steadier, and on sites that fetch results in place it's the page load that
+    carries the input (LinkedIn's search renders results on the server).
+
+    Each input is matched to one path segment or query value: equal to it, starting with it and a dash (a
+    slug), or, for a value of 3 characters or more, containing it. A short value ("1") only counts as a
+    whole segment, so it can't match by chance; when it fits several, the one after a label named in the
+    input (season_number: the segment after "season", or the query key "season") is it, else no shortcut."""
+    if not inputs or registrable(urlsplit(url).hostname or "") != site:
+        return None
+    templated, found = template_address(url, inputs)
+    return Goto(url=templated) if found == set(inputs) else None
 
 
 def before_inputs(steps: list[Any]) -> list[Any]:
@@ -615,7 +621,7 @@ async def record_with_agent(
         hold = HoldBack()
         await hold.install(page.context)
 
-    steps: list[Any] = [Goto(url=_template_url(url, {v: k for k, v in inputs.items()}, {}))]
+    steps: list[Any] = [Goto(url=template_address(url, inputs)[0])]
     await page.goto(url, timeout=30_000)
     await settle(page)
     note(f"open {url}")
@@ -762,7 +768,6 @@ async def _act(
     alternatives: dict[str, list[str]],
     hold: HoldBack | None = None,
 ) -> str | _Finished:
-    literal_to_name = {v: k for k, v in inputs.items()}
     if name == "goto":
         target_url = str(args.get("url") or "")
         host = urlsplit(target_url).hostname or ""
@@ -770,7 +775,7 @@ async def _act(
             raise AgentError(f"{target_url} is not on {site}; stay on this site")
         await page.goto(target_url, timeout=30_000)
         await settle(page)
-        steps.append(Goto(url=_template_url(target_url, literal_to_name, {})))
+        steps.append(Goto(url=template_address(target_url, inputs)[0]))
         return f"opened {target_url}"
     if name == "fill":
         loc, target = await locate(page, args.get("element") or {})
@@ -832,6 +837,10 @@ async def _act(
     if name == "done":
         used = {n for step in steps for n in placeholders(step)}
         unused = [n for n in inputs if n not in used]
+        # Inputs the page's address holds (reached by clicking: /season/1/episode/1) are used: the flow
+        # becomes opening that address (url_shortcut, when done is accepted).
+        if unused and not write and url_shortcut(page.url, inputs, site) is not None:
+            unused = []
         if unused:
             raise AgentError(
                 "these input values were never used: "

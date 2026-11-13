@@ -366,6 +366,21 @@ def test_short_inputs_in_an_address_are_matched_by_whole_segments_and_labels() -
     assert url_shortcut("https://x.test/a/1/b/1", {"n": "1"}, "x.test") is None  # which "1"? no label says
 
 
+def test_an_opened_address_gets_its_inputs_by_segment_and_label() -> None:
+    """TMDB: the agent opened /tv/1396-breaking-bad/season/1/episode/1. Plain replacing made every "1"
+    the season, so episode_number was never used and done was refused. An opened address now gets each
+    input by the shortcut's rules, any subset of them."""
+    from spider.mappers.flowmap.record.agent import template_address
+
+    url = "https://www.themoviedb.org/tv/1396-breaking-bad/season/1/episode/1"
+    inputs = {"tv_id": "1396", "season_number": "1", "episode_number": "1", "language": "en"}
+    templated, found = template_address(url, inputs)
+    assert templated.endswith(
+        "/tv/{{tv_id}}-breaking-bad/season/{{season_number}}/episode/{{episode_number}}"
+    )
+    assert found == {"tv_id", "season_number", "episode_number"}
+
+
 def test_a_shortcut_keeps_the_steps_before_any_input() -> None:
     """Google Flights: the agent rejected cookies, then opened the search address. The shortcut keeps the
     cookie click, or every replay stops on consent.google.com."""
