@@ -225,10 +225,11 @@ def clean_tasks(raw: list[Any], *, start_url: str, taken: set[str]) -> list[Task
 
 
 def changes(text: str) -> bool:
-    """Wording that does something to the site. A change word after a reading verb is data ("get order",
-    "search posts"), not a change."""
-    reads = re.match(r"\s*(search|find|look up|list|show|open|view|get|browse|see|read|check)\b", text, re.I)
-    return bool(WRITES.search(text)) and not reads
+    """Wording that does something to the site: it starts with a change ("send a message", "follow a
+    company", "add to cart", "to post a reply"). What a read's results show is data, wherever the change
+    word sits in it ("where to watch: stream, rent, buy", "director, writer", "replies, last post"), and so
+    is a change word after a reading verb ("get order", "search posts")."""
+    return bool(WRITES.match(re.sub(r"^\s*(to\s+)?", "", text)))
 
 
 def samples(action: dict[str, Any], data: list[Any]) -> dict[str, Any]:

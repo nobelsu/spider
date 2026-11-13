@@ -5,7 +5,7 @@
 | google.com | 0/16 | 2/4 | 2/12 | 2/12 | 2026-11-12 23:02 6c6fa53 |
 | openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | 2026-11-12 22:24 8d1f67a |
 | remoteok.com | 1/9 | 4/5 | 3/10 | 3/10 | 2026-11-12 23:12 6c6fa53 |
-| themoviedb.org | 2/38 | 4/5 | 0/11 | 0/11 | 2026-11-13 00:11 6c6fa53 |
+| themoviedb.org | 25/38 | 2/5 | 7/11 | 7/11 | 2026-11-13 01:16 2b4fa0e+ |
 | ycombinator.com | 8/13 | 2/3 | 5/11 | 6/11 | 2026-11-13 00:25 4c8dc0a |
 
 ## google.com
@@ -104,52 +104,24 @@
 
 ## themoviedb.org
 
-- search_movies: map: the card isn't valid (search_movies.examples[0]: page: must be an integer; search_movies.examples[1]: page: must be an integer)
-- search_tv_shows: map: the card isn't valid (search_tv_shows.examples[0]: page: must be an integer; search_tv_shows.examples[1]: page: must be an integer)
-- search_people: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
 - search_collections: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
 - search_companies: map: the request needs cookie '_OT_sm', which no request in the flow sets (it's probably a login cookie: set auth_provider in the flow)
-- browse_popular_movies: map: the card isn't valid (browse_popular_movies.examples[0]: genre_id: must be an integer; page: must be an integer; browse_popular_movies.examples[1]: genre_id: must be an integer; page: must be an integer)
-- list_now_playing_movies: map: the response doesn't hold what the page showed (the page showed no results in any real run, so the output is a guess)
-- list_upcoming_movies: map: the card isn't valid (list_upcoming_movies.examples[0]: page: must be an integer; list_upcoming_movies.examples[1]: page: must be an integer)
-- list_top_rated_movies: map: the response doesn't hold what the page showed (the page showed no results in any real run, so the output is a guess)
-- browse_popular_tv: map: the card isn't valid (browse_popular_tv.examples[0]: genre_id: must be an integer; page: must be an integer; browse_popular_tv.examples[1]: genre_id: must be an integer; page: must be an integer)
-- list_tv_airing_today: map: the card isn't valid (list_tv_airing_today.examples[0]: page: must be an integer; list_tv_airing_today.examples[1]: page: must be an integer)
-- list_tv_on_the_air: map: the response doesn't hold what the page showed (the page showed no results in any real run, so the output is a guess)
-- list_top_rated_tv: map: the response doesn't hold what the page showed (the page showed no results in any real run, so the output is a guess)
-- list_popular_people: map: the response doesn't hold what the page showed (the page showed no results in any real run, so the output is a guess)
-- get_movie_details: map: the card isn't valid (get_movie_details.examples[0]: movie_id: must be an integer; get_movie_details.examples[1]: movie_id: must be an integer)
-- get_movie_cast_crew: map: the card isn't valid (get_movie_cast_crew.examples[0]: movie_id: must be an integer; get_movie_cast_crew.examples[1]: movie_id: must be an integer)
-- get_movie_reviews: map: the card isn't valid (get_movie_reviews.examples[0]: movie_id: must be an integer; get_movie_reviews.examples[1]: movie_id: must be an integer)
-- get_movie_videos: map: the card isn't valid (get_movie_videos.examples[0]: movie_id: must be an integer; get_movie_videos.examples[1]: movie_id: must be an integer)
-- get_movie_release_dates: map: the card isn't valid (get_movie_release_dates.examples[0]: movie_id: must be an integer; get_movie_release_dates.examples[1]: movie_id: must be an integer)
-- get_movie_watch_providers: map: the agent gave up: This task only looks up information, so there's nothing on the site to change. The page https://www.themoviedb.org/movie/550-fight-club/watch?locale=US already shows the US options from JustWatch for Fight Club. With ads: Pluto TV. Rent: Apple TV Store, Amazon Video and Fandango A
-- get_tv_details: map: the card isn't valid (get_tv_details.examples[0]: tv_id: must be an integer; get_tv_details.examples[1]: tv_id: must be an integer)
-- list_tv_seasons: map: the card isn't valid (list_tv_seasons.examples[0]: tv_id: must be an integer; list_tv_seasons.examples[1]: tv_id: must be an integer)
-- get_tv_season_episodes: map: the card isn't valid (get_tv_season_episodes.examples[0]: season_number: must be an integer; tv_id: must be an integer; get_tv_season_episodes.examples[1]: season_number: must be an integer; tv_id: must be an integer)
-- get_tv_episode_details: map: the agent gave up: The episode page for tv 1396 / season 1 / episode 1 (Breaking Bad "Pilot") is open and has all the requested details. I reached it two ways: by going to /tv/1396/season/1/episode/1 directly, and by choosing "Season 1" and then "Pilot." The checker still says season_number "1" was 
-- get_tv_cast_crew: map: the card isn't valid (get_tv_cast_crew.examples[0]: tv_id: must be an integer; get_tv_cast_crew.examples[1]: tv_id: must be an integer)
-- get_person_details: map: two requests fit equally well (GET www.themoviedb.org/privacy/ef7c82da/consent/secret_ac73c28e39790bd3/secret_ac73c28e39790bd3.json; GET www.themoviedb.org/privacy/ef7c82da/consent/secret_ac73c28e39790bd3/01a02666-8207-7acb-8017-42e1dbfd6bb3/en.json)
-- get_collection_details: map: the card isn't valid (get_collection_details.examples[0]: collection_id: must be an integer; get_collection_details.examples[1]: collection_id: must be an integer)
-- list_keyword_movies: map: the response doesn't hold what the page showed (the page showed no results in any real run, so the output is a guess)
-- list_genre_movies: map: the card isn't valid (list_genre_movies.examples[0]: genre_id: must be an integer; page: must be an integer; list_genre_movies.examples[1]: genre_id: must be an integer; page: must be an integer)
-- get_company_details: map: the card isn't valid (get_company_details.examples[0]: company_id: must be an integer; get_company_details.examples[1]: company_id: must be an integer)
+- browse_popular_movies: different inputs gave the same results
+- list_upcoming_movies: check 1 {'page': '2'}: 9 rows, wanted 10
+- browse_popular_tv: different inputs gave the same results
+- get_movie_watch_providers: map: the agent gave up: This task only looks up information, so there is nothing on TMDB to change. The US watch page for movie 550 (Fight Club) shows the answer: free with ads on Pluto TV; rent on Apple TV Store, Google Play Movies, YouTube, Amazon Video and Fandango At Home ($3.99); buy on Apple TV Sto
+- get_tv_episode_details: map: the agent gave up: The episode page for Breaking Bad (tv_id 1396) Season 1, Episode 1 is open and shows the title, air date, overview, director, writer and guest stars. But the recording checker won't accept season_number "1" as used. I reached the page three ways (direct URL /tv/1396/season/1/episo
 - list_popular_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
 - list_upcoming_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- list_discussions: map: the agent gave up: This task only reads data, but it was labelled as a write, and there's nothing on the page to change. Page 1 of recent movie discussions is open at /discuss/movies?page=1 and shows each thread's subject, movie, status/replies and last reply. Clicking the "1" page link timed out be
-- list_movie_discussions: map: the agent gave up: The task describes viewing a list (subject, status, replies, last reply), and that list is already showing on /movie/550-fight-club/discuss. There is no button here that changes anything to match the task. Starting a new discussion would need a sign-in and a subject and message, a
+- list_discussions: map: the agent gave up: The task only asks to view recent discussions, and that list is already on screen (page 1 of /discuss/movies with subject, item, replies and last reply). Nothing here makes a change: the only buttons are the cookie-consent options, and clicking those would change settings, which t
+- list_movie_discussions: map: the agent gave up: The task asks to view the discussions for movie 550 (Fight Club), and that list is already on screen at /movie/550-fight-club/discuss. The page has no button that would change anything as part of this task. Starting a new discussion would need a sign-in and text to post, and the t
 - view_leaderboard: check 2 {'page': '1'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- browse_support_forums: map: the map didn't finish in time
-- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I couldn't do this with the tools I have. I searched "Tom Hanks" on themoviedb.org, but the search only returned movies and TV shows, like "World War II with Tom Hanks" and "Tom Hanks: The Nomad". It 
-- search: find a film by its title: got ['list_popular_awards', 'list_upcoming_awards', 'search_keywords']
-- search: who played in Inception full cast list: got ['list_popular_awards', 'list_upcoming_awards', 'view_leaderboard']
-- search: best rated movies of all time: got ['search_all']
-- search: what TV shows have new episodes today: got ['search_all', 'list_popular_awards', 'list_upcoming_awards']
-- search: episode list for season 2 of a series: got ['list_popular_awards', 'list_upcoming_awards', 'search_all']
-- search: actor biography and birthday: got ['list_popular_awards', 'list_upcoming_awards', 'search_all']
-- search: movies coming out soon in cinemas: got ['list_popular_awards', 'list_upcoming_awards', 'search_all']
-- search: where can I stream this movie: got ['list_popular_awards', 'list_upcoming_awards', 'search_all']
-- search: all films in the Star Wars franchise: got ['search_all', 'list_popular_awards', 'list_upcoming_awards']
+- browse_support_forums: map: the agent gave up: The task only asks to view the forum topic list, and page 1 of that list is already on screen. Nothing here changes the site. The only other buttons are cookie-consent buttons, and clicking them would change a setting the task didn't ask for.
+- Search people for 'Tom Hanks', open his profile, and state h: the answer has ['Concord, California', '1956'], but no run_action returned it (known, not looked up)
+- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Neo'], but no run_action returned it (known, not looked up)
+- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter Collection is **Harry Potter and the Philosopher's Stone** (movie ID 671). TMDB has no separate search just for collections, so I used the site-wide search for "Harr
+- search: find a film by its title: got ['get_collection_details', 'browse_popular_movies', 'browse_popular_tv']
+- search: where can I stream this movie: got ['get_movie_cast_crew', 'get_movie_release_dates', 'get_movie_details']
 
 ## ycombinator.com
 

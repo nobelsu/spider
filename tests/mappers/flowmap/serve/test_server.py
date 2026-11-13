@@ -527,3 +527,13 @@ async def test_a_named_action_that_is_never_mapped_or_reads_like_a_change(tmp_pa
     assert NEVER.search("delete my account") and NEVER.search("pay invoice")
     assert changes("send a connect request") and changes("follow a company")
     assert not changes("search people")
+    # What a read's results show is data, wherever a change word sits (TMDB's reads were held as writes).
+    assert changes("add to cart") and changes("to post a reply") and changes("Subscribe to the newsletter")
+    for read in (
+        "Where to watch a movie (stream, rent, buy) in a given country",
+        "Detail of one TV episode: title, air date, overview, director, writer, guest stars.",
+        "Recent community discussions on movies and TV, with subject, item, status, replies and last reply.",
+        "list movie discussions",
+        "get order",
+    ):
+        assert not changes(read), read

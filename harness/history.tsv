@@ -7,3 +7,4 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-12 23:12	6c6fa53	remoteok.com	1/9	4/5	3/10	3/10	9.6	batch 1 first try
 2026-11-13 00:11	6c6fa53	themoviedb.org	2/38	4/5	0/11	0/11	59.3	batch 1 first try
 2026-11-13 00:25	4c8dc0a	ycombinator.com	8/13	2/3	5/11	6/11	10.5	fix 1: typed text params
+2026-11-13 01:16	2b4fa0e+	themoviedb.org	25/38	2/5	7/11	7/11	45.5	fixes 1-2
