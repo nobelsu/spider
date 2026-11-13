@@ -100,6 +100,21 @@ class ResponseView:
         return self._json
 
 
+_ROWS = re.compile(r"<t[rd][\s>]", re.I)
+_TABLE = re.compile(r"<table[\s>]", re.I)
+
+
+def parse_html(html: str) -> Any:
+    """``html`` parsed. A fragment of table rows with no table around it (Remote OK's results, loaded as
+    bare ``<tr>`` rows; many "load more" answers) is parsed inside a table, where a parser keeps them: on
+    their own, a parser drops rows and cells that aren't in a table."""
+    from selectolax.lexbor import LexborHTMLParser
+
+    if _ROWS.search(html[:20_000]) and not _TABLE.search(html):
+        html = f"<table>{html}</table>"
+    return LexborHTMLParser(html)
+
+
 def node_text(node: Any) -> str:
     """What an element shows, as a screen reader would name it (whitespace collapsed): its text, else its
     aria-label, its title, or the alt of its first image. A result can be an empty div whose aria-label holds
@@ -140,10 +155,9 @@ def _labelled_row(node: Any) -> Any:
 def css_items(html: str, selector: str) -> list[dict[str, Any]]:
     """Each element ``selector`` matches in ``html``: its text (``node_text``) and its link (its own href,
     else the first link inside it, else null)."""
-    from selectolax.lexbor import LexborHTMLParser
 
     out: list[dict[str, Any]] = []
-    for node in LexborHTMLParser(html).css(selector):
+    for node in parse_html(html).css(selector):
         link = node if node.tag == "a" else node.css_first("a[href]")
         href = link.attributes.get("href") if link is not None else None
         out.append({"text": node_text(node), "href": href})
@@ -159,9 +173,8 @@ def html_selector(html: str, texts: list[str], need: float = 0.7) -> str | None:
     or starts with, each; lifted to its link), covering at least ``need`` of them with the fewest matches.
     The same rules the recorder uses in the browser, applied to the HTML a plain request gets: a site's
     scripts can restructure the page after it loads, so a selector from the live page may miss here."""
-    from selectolax.lexbor import LexborHTMLParser
 
-    doc = LexborHTMLParser(html)
+    doc = parse_html(html)
     for junk in doc.css("script, style, noscript, template"):
         junk.decompose()
     if doc.body is None:

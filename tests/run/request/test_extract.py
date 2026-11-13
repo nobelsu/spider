@@ -64,6 +64,23 @@ def test_a_detail_in_a_labelled_row_is_read_with_its_label() -> None:
     assert [i["text"] for i in css_items(listing, selector or "")] == ["First story", "Second story"]
 
 
+def test_a_fragment_of_table_rows_is_read() -> None:
+    """Remote OK loads its results as bare <tr> rows with no table around them; a parser drops those, so
+    nothing was found and a JSON file was taken for the results."""
+    rows = "".join(
+        f'<tr class="job"><td class="company position"><a class="preventLink" href="/j/{n}">{t}</a></td></tr>'
+        for n, t in enumerate(["Data Engineer", "Senior Vue Developer", "Software Engineer"])
+    )
+    selector = "td.company.position a.preventLink"
+    assert [i["text"] for i in css_items(rows, selector)] == [
+        "Data Engineer",
+        "Senior Vue Developer",
+        "Software Engineer",
+    ]
+    built = html_selector(rows, ["Data Engineer", "Senior Vue Developer", "Software Engineer"])
+    assert built is not None and len(css_items(rows, built)) == 3
+
+
 def test_css_extracts_are_checked(fixture_card: dict[str, Any]) -> None:
     card = copy.deepcopy(fixture_card)
     step = card["actions"][0]["steps"][0]
