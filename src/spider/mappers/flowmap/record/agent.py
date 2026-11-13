@@ -243,6 +243,48 @@ def option_value(chosen: str, option: str, inputs: dict[str, str]) -> str:
     return chosen or option
 
 
+def _same(a: str, b: str) -> bool:
+    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
+
+
+def chosen_by_click(
+    target: list[LocatorCall], name: str, inputs: dict[str, str]
+) -> tuple[list[LocatorCall], str]:
+    """A click on an element named by an input's value (a sort menu's "Highest paid", a filter chip, a tab)
+    chooses that input: the target names it by placeholder, so a replay clicks whichever option the input
+    says. Returns the target and the input's name ("" when the click isn't a choice)."""
+    for input_name, value in inputs.items():
+        if value and name and _same(value, name):
+            placeholder = "{{" + input_name + "}}"
+            out = []
+            for call in target:
+                if isinstance(call.kwargs.get("name"), str) and _same(call.kwargs["name"], name):
+                    call = LocatorCall(
+                        method=call.method, args=call.args, kwargs={**call.kwargs, "name": placeholder}
+                    )
+                elif call.args and isinstance(call.args[0], str) and _same(call.args[0], name):
+                    call = LocatorCall(
+                        method=call.method, args=[placeholder, *call.args[1:]], kwargs=call.kwargs
+                    )
+                out.append(call)
+            return out, input_name
+    return target, ""
+
+
+# The names of the clicked element's siblings in its menu or list: another option it could have been.
+OTHER_OPTIONS_JS = """(el) => {
+  const name = (e) => ((e.innerText || '').trim() || e.getAttribute('aria-label')
+    || e.getAttribute('title') || '').replace(/\\s+/g, ' ');
+  const box = el.closest('[role=listbox],[role=menu],[role=radiogroup],[role=tablist],ul,ol,select,nav')
+    || el.parentElement;
+  if (!box) return [];
+  const role = el.getAttribute('role');
+  const same = [...box.querySelectorAll(role ? `[role="${role}"]` : el.tagName)]
+    .filter((e) => e !== el && e.offsetParent !== null);
+  return same.map(name).filter((t) => t && t.length <= 60).slice(0, 5);
+}"""
+
+
 def url_shortcut(url: str, inputs: dict[str, str], site: str) -> Goto | None:
     """A read that ends on an address holding every input (a search page's ?keywords=...) is recorded as
     opening that address, not as replaying the typing: shorter and steadier, and on sites that fetch results
@@ -488,6 +530,8 @@ async def record_with_agent(
     if not host:
         raise AgentError(f"not a URL: {url!r}")
     site = registrable(host)
+    # An empty value means the input isn't set (no return date: a one-way trip), not a value to type.
+    inputs = {k: v for k, v in inputs.items() if str(v).strip()}
     if client is None:
         if not _has_credentials():
             raise AgentError("recording with an agent needs ANTHROPIC_API_KEY")
@@ -693,6 +737,15 @@ async def _act(
         held_before = len(hold.held) if hold is not None else 0
         if hold is not None and WRITES.search(str(el.get("name") or "")):
             hold.armed = True  # the click that commits: from here on nothing but reads reaches the site
+        target, chosen = chosen_by_click(target, str(el.get("name") or ""), inputs)
+        if chosen and chosen not in alternatives:
+            try:
+                others = await loc.evaluate(OTHER_OPTIONS_JS)
+            except Exception:
+                others = []
+            other = next((o for o in others if not _same(o, inputs[chosen])), None)
+            if other:
+                alternatives[chosen] = [other]
         await loc.click(timeout=10_000)
         await settle(page)
         if registrable(urlsplit(page.url).hostname or "") != site:
@@ -788,6 +841,7 @@ def _build_flow(
 ) -> Flow:
     no_marker = set(no_marker or ())
     no_marker |= {s.value[2:-2] for s in steps if isinstance(s, Select) and s.value.startswith("{{")}
+    no_marker |= {n for s in steps if isinstance(s, Click) for n in placeholders(s)}  # chosen by clicking
     built: dict[str, Input] = {}
     for name, value in inputs.items():
         extra = [v for v in (examples or {}).get(name, []) if v != value]

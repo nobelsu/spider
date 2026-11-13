@@ -299,6 +299,54 @@ def test_an_address_holding_every_input_becomes_the_flow() -> None:
     assert url_shortcut("https://evil.example/?q=robotics", {"query": "robotics"}, "linkedin.com") is None
 
 
+def test_a_click_on_an_option_named_by_an_input_chooses_it() -> None:
+    """Remote OK's and Google's sort menus are custom controls, not <select>s: clicking "Highest paid" is how
+    the sort input is given, so the click names the input instead of failing the recording."""
+    from spider.mappers.flowmap.record.agent import chosen_by_click
+    from spider.mappers.flowmap.record.flows import Click, LocatorCall, placeholders
+
+    target = [
+        LocatorCall(method="get_by_role", args=["menuitem"], kwargs={"name": "Highest paid", "exact": True})
+    ]
+    out, name = chosen_by_click(target, "Highest  paid", {"query": "python", "sort": "highest paid"})
+    assert name == "sort" and out[0].kwargs["name"] == "{{sort}}"
+    assert placeholders(Click(target=out)) == ["sort"]
+    text = [LocatorCall(method="get_by_text", args=["Newest"], kwargs={"exact": True})]
+    assert chosen_by_click(text, "Newest", {"sort": "newest"})[0][0].args == ["{{sort}}"]
+    assert chosen_by_click(target, "Highest paid", {"query": "python"}) == (target, "")  # not a choice
+
+
+@pytest.mark.browser
+async def test_a_replay_clicks_the_option_the_input_names() -> None:
+    pytest.importorskip("playwright.async_api")
+    from playwright.async_api import async_playwright
+
+    from spider.mappers.flowmap.record.flows import Click, Flow, Goto, Input, LocatorCall, play
+
+    html = (
+        "<ul role='menu'><li role='menuitem' onclick=\"document.title='newest'\">Newest</li>"
+        "<li role='menuitem' onclick=\"document.title='paid'\">Highest paid</li></ul>"
+    )
+    sort = [LocatorCall(method="get_by_role", args=["menuitem"], kwargs={"name": "{{sort}}", "exact": True})]
+    flow = Flow(
+        domain="x.test",
+        action="a",
+        inputs={"sort": Input(marker=False, examples=["Newest", "Highest paid"])},
+        steps=[Goto(url="about:blank"), Click(target=sort)],
+    )
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        try:
+            page = await browser.new_page()
+            await page.set_content(html)
+            await play(
+                page, flow.model_copy(update={"steps": [Click(target=sort)]}), {"sort": "Highest paid"}
+            )
+            assert await page.title() == "paid"
+        finally:
+            await browser.close()
+
+
 def test_a_shortcut_keeps_the_steps_before_any_input() -> None:
     """Google Flights: the agent rejected cookies, then opened the search address. The shortcut keeps the
     cookie click, or every replay stops on consent.google.com."""
