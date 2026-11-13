@@ -60,6 +60,7 @@ from spider.mappers.flowmap.serve.explore import (
     propose_tasks,
     samples,
 )
+from spider.mappers.flowmap.serve.frontdoor import front_door, with_action
 from spider.run.executor import Executor
 
 log = logging.getLogger(__name__)
@@ -156,6 +157,32 @@ class FlowMapper:
         """Record one task, capture and map it into ``existing`` (None: a new card). Returns the card and the
         action's report. Raises SignInNeeded or MapError."""
         t0 = time.monotonic()
+        if not task.write and not request.sign_in and self.use_llm is not False:
+            door = await front_door(
+                site=request.domain,
+                start_url=task.url or request.url,
+                action=task.action,
+                task=task.task,
+                inputs=dict(task.inputs),
+                card=existing,
+                executor=self._executor_for("http"),
+                user=request.user,
+                client=self.client,
+                step=step,
+            )
+            if door is not None:
+                card = with_action(existing, request.domain, task.url or request.url, door.action)
+                step(f"mapped {task.action} on the site's public API")
+                return card, {
+                    "action": task.action,
+                    "kind": "read",
+                    "confidence": 1.0,
+                    "reasons": door.reasons,
+                    "tier": "http",
+                    "source": "front door",
+                    "ms": {"record": 0, "map": int((time.monotonic() - t0) * 1000)},
+                    "turns": 0,
+                }
         recording = await self._record(task, request, setup, step, lines)
         flow = recording.flow
         save_flow(flow, self.flows_dir)

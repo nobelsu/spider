@@ -36,6 +36,7 @@ STEP_MODELS = {
     "explore": DEFAULT_MODEL,
     "label": "claude-sonnet-5-5",
     "privacy": "claude-sonnet-5-5",
+    "frontdoor": "claude-sonnet-5-5",
 }
 # Models that take server-side refusal fallbacks (fallbacks: "default").
 FALLBACK_MODELS = {"claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}

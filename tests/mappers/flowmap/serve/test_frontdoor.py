@@ -1,0 +1,98 @@
+"""The front door (serve/frontdoor.py): a read mapped onto the site's own public API, proven by running it."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from spider.mappers.flowmap.serve.frontdoor import allowed, build, front_door
+from spider.run.confirm import Confirmer
+from spider.run.executor import Executor
+from spider.store.sessions import InMemorySessionStore
+
+
+class Proposer:
+    """Stands in for Claude's propose_api answer."""
+
+    def __init__(self, answer: dict[str, Any]) -> None:
+        self.answer, self.calls = answer, 0
+        self.beta = self
+        self.messages = self
+
+    async def create(self, **kwargs: Any) -> dict[str, Any]:
+        self.calls += 1
+        return {"content": [{"type": "tool_use", "name": "propose_api", "input": self.answer}]}
+
+
+def proposal(url: str, **over: Any) -> dict[str, Any]:
+    out = {
+        "found": True,
+        "url": url,
+        "items_path": "$.results[*]",
+        "fields": [{"name": "name", "path": "$.name"}, {"name": "price", "path": "$.price"}],
+        "description": "Search the shop's products by name.",
+        "second_inputs": [{"name": "query", "value": "mug"}],
+        "source": "test",
+    }
+    out.update(over)
+    return out
+
+
+def executor() -> Executor:
+    return Executor(InMemorySessionStore(), Confirmer("s"))
+
+
+async def door(site_url: str, answer: dict[str, Any]) -> Any:
+    return await front_door(
+        site="127.0.0.1",
+        start_url=site_url + "/",
+        action="search_products",
+        task="search products by name",
+        inputs={"query": "lamp"},
+        card=None,
+        executor=executor(),
+        user="u",
+        client=Proposer(answer),
+    )
+
+
+async def test_a_proven_public_api_becomes_the_action(site_url: str) -> None:
+    out = await door(site_url, proposal(site_url + "/api/products?q={{params.query}}"))
+    assert out is not None
+    action = out.action
+    request = action["steps"][0]["request"]
+    assert request["url"] == site_url + "/api/products" and request["query"] == {"q": "{{params.query}}"}
+    assert action["output"]["fields"] == {"name": "$.name", "price": "$.price"}
+    assert [e["params"] for e in action["examples"]] == [{"query": "lamp"}, {"query": "mug"}]
+    assert "public API" in out.reasons[0]
+
+
+async def test_an_api_that_ignores_the_input_or_gives_nothing_is_not_used(site_url: str) -> None:
+    # the input never reaches the request: it would change nothing
+    assert await door(site_url, proposal(site_url + "/api/products?q=lamp")) is None
+    # a real endpoint, but the second value finds nothing
+    nothing = proposal(
+        site_url + "/api/products?q={{params.query}}", second_inputs=[{"name": "query", "value": "zz"}]
+    )
+    assert await door(site_url, nothing) is None
+    # no API known
+    assert await door(site_url, {"found": False}) is None
+
+
+def test_only_the_sites_own_hosts_are_allowed() -> None:
+    assert allowed("https://openlibrary.org/search.json", "openlibrary.org", [])
+    assert allowed("https://hn.algolia.com/api/v1/search", "ycombinator.com", ["hn.algolia.com"])
+    assert not allowed("https://evil.example/api", "ycombinator.com", ["hn.algolia.com"])
+
+
+def test_a_proposal_needs_a_secure_url_and_fields() -> None:
+    good = proposal("https://openlibrary.org/search.json?q={{params.query}}")
+    assert build("search_books", good, {"query": "dune"}) is not None
+    assert (
+        build(
+            "search_books",
+            {**good, "url": "http://openlibrary.org/search.json?q={{params.query}}"},
+            {"query": "x"},
+        )
+        is None
+    )
+    assert build("search_books", {**good, "fields": []}, {"query": "dune"}) is None
