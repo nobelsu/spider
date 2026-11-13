@@ -1039,10 +1039,15 @@ def _find_source(
             return "{{steps." + sid + "." + key + filt + "}}"
         if ctx.flow.auth_provider:
             return "{{session.cookies." + name + filt + "}}"
-        raise InferError(
-            f"the request needs cookie {name!r}, which no request in the flow sets",
-            ["it's probably a login cookie: set auth_provider in the flow"],
+        # No response sets it: the page's scripts did (a consent banner's id, analytics, an A/B bucket).
+        # Like any value whose source can't be found, it's left out; the replay check decides whether the
+        # request works without it (a real login cookie fails there, and the map with it).
+        ctx.doubt(
+            f"cookie {name!r} is set by the page's scripts, not by any request: sent without it "
+            "(if it's a login cookie, set auth_provider in the flow)",
+            0.1,
         )
+        return None
     # an earlier response
     first_rid = next(iter(values))
     main_first = by_run[first_rid]

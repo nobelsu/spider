@@ -345,9 +345,11 @@ def test_login_cookie_uses_the_session() -> None:
 
     inf = infer(flow(auth_provider="main"), runs_with(make))
     assert search_step(inf)["request"]["headers"]["x-token"] == "{{session.cookies.li_at}}"
-    with pytest.raises(InferError, match="needs cookie 'li_at'") as e:
-        infer(flow(), runs_with(make))
-    assert "auth_provider" in e.value.reasons[0]
+    # Without auth_provider a cookie no request sets is a script's (TMDB's consent id _OT_sm): it's left out,
+    # with a doubt, and the replay check decides whether the request works without it.
+    out = infer(flow(), runs_with(make))
+    assert "x-token" not in search_step(out)["request"].get("headers", {})
+    assert any("li_at" in r and "auth_provider" in r for r in out.reasons)
 
 
 def test_two_step_token_dependency() -> None:
