@@ -553,9 +553,7 @@
      "min_items": 1
     },
     {
-     "inputs": {
-      "kind": ""
-     },
+     "inputs": {},
      "min_items": 10
     }
    ]

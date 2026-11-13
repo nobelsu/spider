@@ -32,7 +32,6 @@
       "origin": "Chicago",
       "destination": "Miami",
       "depart_date": "2027-11-02",
-      "return_date": "",
       "passengers": 1,
       "cabin": "Business"
      },
@@ -48,51 +47,33 @@
    "url": "https://www.google.com/travel/flights",
    "task": "Search a multi-city itinerary made of several legs, each with an origin, destination and date. Results list combined options for the first leg with airline, times, stops and total price.",
    "map_inputs": {
-    "legs": [
-     {
-      "origin": "Boston",
-      "destination": "Paris",
-      "date": "2027-09-12"
-     },
-     {
-      "origin": "Rome",
-      "destination": "Boston",
-      "date": "2027-09-22"
-     }
-    ]
+    "origin_1": "Boston",
+    "destination_1": "Paris",
+    "date_1": "2027-09-12",
+    "origin_2": "Rome",
+    "destination_2": "Boston",
+    "date_2": "2027-09-22"
    },
    "checks": [
     {
      "inputs": {
-      "legs": [
-       {
-        "origin": "Los Angeles",
-        "destination": "Sydney",
-        "date": "2027-12-01"
-       },
-       {
-        "origin": "Auckland",
-        "destination": "Los Angeles",
-        "date": "2027-12-15"
-       }
-      ]
+      "origin_1": "Los Angeles",
+      "destination_1": "Sydney",
+      "date_1": "2027-12-01",
+      "origin_2": "Auckland",
+      "destination_2": "Los Angeles",
+      "date_2": "2027-12-15"
      },
      "min_items": 2
     },
     {
      "inputs": {
-      "legs": [
-       {
-        "origin": "London",
-        "destination": "Madrid",
-        "date": "2027-10-03"
-       },
-       {
-        "origin": "Barcelona",
-        "destination": "London",
-        "date": "2027-10-08"
-       }
-      ]
+      "origin_1": "London",
+      "destination_1": "Madrid",
+      "date_1": "2027-10-03",
+      "origin_2": "Barcelona",
+      "destination_2": "London",
+      "date_2": "2027-10-08"
      },
      "contains": [
       "MAD"
@@ -110,12 +91,8 @@
     "depart_date": "2027-09-10",
     "return_date": "2027-09-17",
     "stops": "Nonstop only",
-    "airlines": [
-     "British Airways"
-    ],
-    "max_price": "",
-    "depart_time_range": "06:00-12:00",
-    "max_duration_hours": ""
+    "airlines": "British Airways",
+    "depart_time_range": "06:00-12:00"
    },
    "checks": [
     {
@@ -125,12 +102,7 @@
       "depart_date": "2027-10-05",
       "return_date": "2027-10-15",
       "stops": "Nonstop only",
-      "airlines": [
-       "United"
-      ],
-      "max_price": "",
-      "depart_time_range": "",
-      "max_duration_hours": ""
+      "airlines": "United"
      },
      "contains": [
       "United",
@@ -142,11 +114,8 @@
       "origin": "Chicago",
       "destination": "Miami",
       "depart_date": "2027-11-02",
-      "return_date": "",
       "stops": "1 stop or fewer",
-      "airlines": [],
       "max_price": "200",
-      "depart_time_range": "",
       "max_duration_hours": "6"
      },
      "contains": [
@@ -171,7 +140,6 @@
       "origin": "Seattle",
       "destination": "Denver",
       "depart_date": "2027-10-20",
-      "return_date": "",
       "sort_by": "Duration"
      },
      "contains": [
@@ -220,8 +188,7 @@
      "inputs": {
       "origin": "Toronto",
       "destination": "Vancouver",
-      "depart_date": "2027-10-10",
-      "return_date": ""
+      "depart_date": "2027-10-10"
      },
      "min_items": 5
     }
@@ -252,7 +219,6 @@
       "origin": "Chicago",
       "destination": "Miami",
       "depart_date": "2027-11-02",
-      "return_date": "",
       "result_index": 2
      }
     }
@@ -301,7 +267,6 @@
     "origin": "New York",
     "destination": "London",
     "depart_date": "2027-09-10",
-    "return_date": "",
     "result_index": 1
    },
    "checks": [
@@ -310,7 +275,6 @@
       "origin": "Chicago",
       "destination": "Miami",
       "depart_date": "2027-11-02",
-      "return_date": "",
       "result_index": 1
      }
     },
@@ -319,7 +283,6 @@
       "origin": "Seattle",
       "destination": "Denver",
       "depart_date": "2027-10-20",
-      "return_date": "",
       "result_index": 1
      }
     }
@@ -417,10 +380,8 @@
    "task": "Explore destinations from an origin on a map, optionally for flexible dates (weekend, 1 week, 2 weeks in a given month), with max price, stops and interest filters. Each result shows the destination city, cheapest price, dates, flight duration and stops.",
    "map_inputs": {
     "origin": "New York",
-    "when": "1 week in October",
-    "max_price": "",
-    "stops": "Any",
-    "interest": ""
+    "when": "1 week in January",
+    "stops": "Any"
    },
    "checks": [
     {
@@ -428,8 +389,7 @@
       "origin": "London",
       "when": "Weekend in November",
       "max_price": "150",
-      "stops": "Nonstop",
-      "interest": ""
+      "stops": "Nonstop"
      },
      "min_items": 3
     },
@@ -437,7 +397,6 @@
      "inputs": {
       "origin": "Los Angeles",
       "when": "2 weeks in December",
-      "max_price": "",
       "stops": "Any",
       "interest": "Beaches"
      },
@@ -451,7 +410,7 @@
    "task": "Open one destination from explore results to see its cheapest flights, dates, airlines, duration, and hotel price estimate.",
    "map_inputs": {
     "origin": "New York",
-    "when": "1 week in October",
+    "when": "1 week in January",
     "destination": "Lisbon"
    },
    "checks": [
@@ -521,27 +480,6 @@
      "contains": [
       "Miami"
      ]
-    }
-   ]
-  },
-  {
-   "name": "track_prices",
-   "task": "Turn on price tracking for a route/dates so price-change emails are sent. Mapped with the toggle click held back.",
-   "write": true,
-   "map_inputs": {
-    "origin": "New York",
-    "destination": "London",
-    "depart_date": "2027-09-10",
-    "return_date": "2027-09-17"
-   },
-   "checks": [
-    {
-     "inputs": {
-      "origin": "Boston",
-      "destination": "Dublin",
-      "depart_date": "2027-09-25",
-      "return_date": "2027-10-02"
-     }
     }
    ]
   }
@@ -616,10 +554,6 @@
   {
    "query": "which sites sell this ticket",
    "expect": "view_booking_options"
-  },
-  {
-   "query": "alert me when the fare drops",
-   "expect": "track_prices"
   },
   {
    "query": "check in online and pick my seat",
