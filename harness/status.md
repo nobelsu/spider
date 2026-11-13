@@ -6,7 +6,7 @@
 | openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | $0.00 | 2026-11-12 22:24 8d1f67a |
 | remoteok.com | 1/9 | 2/5 | 3/10 | 3/10 | $2.79 | 2026-11-13 02:50 2802bf9 |
 | themoviedb.org | 15/38 | 0/5 | 0/11 | 1/11 | $2.84 | 2026-11-13 03:53 16c9add |
-| ycombinator.com | 8/13 | 2/3 | 5/11 | 6/11 | $0.00 | 2026-11-13 00:25 4c8dc0a |
+| ycombinator.com | 8/13 | 1/3 | 4/11 | 6/11 | $0.77 | 2026-11-13 04:04 80712d2 |
 
 ## google.com
 
@@ -146,12 +146,13 @@
 
 ## ycombinator.com
 
-- list_newest_stories: different inputs gave the same results
-- list_ask_hn: check 1 {'page': 2}: EMPTY: 
+- list_ask_hn: check 1 {'page': 2}: 2 rows, wanted 10
 - list_jobs: different inputs gave the same results
 - get_item: map: get_item wasn't saved: it would hold personal data (id), with no public stand-in
+- get_user_profile: check 1 {'id': 'gumby'}: missing ['karma']
 - list_user_comments: check 1 {'id': 'gumby'}: missing ['gumby']
+- On Hacker News, open the profile of user pg and tell me when: the answer has ['(?i)karma'], but no run_action returned it (known, not looked up)
 - On Hacker News, list the stories submitted from rust-lang.or: the answer has ['(?i)comment'], but no run_action returned it (known, not looked up)
-- search: what's on hacker news right now: got ['list_best_stories', 'list_newest_comments', 'list_newest_stories']
-- search: latest submissions just posted: got ['list_user_submissions', 'list_show_hn', 'get_user_profile']
-- search: read the comment thread on a story: got ['list_newest_comments', 'list_best_stories', 'list_newest_stories']
+- search: what's on hacker news right now: got ['list_newest_comments', 'list_user_comments', 'get_user_profile']
+- search: latest submissions just posted: got ['list_user_submissions', 'list_ask_hn', 'list_newest_comments']
+- search: read the comment thread on a story: got ['list_newest_comments', 'list_user_comments', 'list_front_page']

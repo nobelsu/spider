@@ -11,3 +11,8 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-13 02:38	2802bf9	google.com	0/16	0/4	2/12	2/12	35.7	fixes 1-3, caching, sonnet labels	149	7.74
 2026-11-13 02:50	2802bf9	remoteok.com	1/9	2/5	3/10	3/10	12.6	fixes 1-3, caching, sonnet labels	68	2.79
 2026-11-13 03:53	16c9add	themoviedb.org	15/38	0/5	0/11	1/11	49.0	fixes 1-3, caching, sonnet labels	119	2.84
+2026-11-13 04:04	80712d2	ycombinator.com	8/13	1/3	4/11	6/11	9.0	recorder on sonnet-5-5 (A/B vs opus 8/13)	73	0.77
+2026-11-13 04:05	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.8	sonnet recorder repeat 1	5	0.02
+2026-11-13 04:05	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	sonnet recorder repeat 2	5	0.01
+2026-11-13 04:06	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	opus recorder repeat 1	4	0.04
+2026-11-13 04:07	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	opus recorder repeat 2	4	0.01

@@ -32,3 +32,16 @@ First try total: 6/76 actions.
    With fix 1: TMDB 2/38 to 25/38.
 3. `2390e24` flowmap: a task is a write only when it starts with a change (six TMDB reads were held as writes).
    Also `95b4fb9`: recorder prompt caching; labels and privacy checks on Sonnet 5.5.
+
+### Models
+
+- 2026-11-13 04:20: recorder on Sonnet 5.5 vs Opus 5.5, Hacker News with fixes 1-4: both 8/13. Sonnet passed
+  list_newest_stories (Opus failed it) and failed get_user_profile; repeated, get_user_profile failed 2/2 on
+  Opus and 3/3 on Sonnet (it's the detail-page gap, not the model). Sonnet whole site: $0.77. Harness runs
+  use Sonnet for recording from here; spider's default stays Opus until more sites agree.
+- Labels and privacy checks on Sonnet 5.5 (`95b4fb9`), compound agent on Sonnet 5.5 (`16c9add`).
+
+### Cost
+
+- Recorded since 03:00: Google $7.74, Remote OK $2.79, TMDB $2.84 (Opus recorder), Hacker News $0.77 (Sonnet).
+  Runs before tracking started (first try) aren't counted.

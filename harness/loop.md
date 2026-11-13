@@ -45,7 +45,8 @@ Work goes in batches of five sites, recorded in `harness/batches.md` (create it 
 ## A round
 
 1. Pick the site in the current batch with the most failures in `harness/status.md`. Run it:
-   `uv run --extra llm python harness/run.py --site <name> --env /Users/nobel/Code/htb/.env`
+   `ANTHROPIC_MODEL_RECORD=claude-sonnet-5-5 uv run --extra llm python harness/run.py --site <name> --env /Users/nobel/Code/htb/.env`
+   (the recorder on Sonnet 5.5: as good as Opus on Hacker News, about half the cost; see batches.md)
    (about a minute per action; run it in the background and wait for it).
 2. Group the failures across the batch by cause and pick the cause behind the most of them (several
    sites if possible), not the easiest one. Find its root cause before changing anything (the
