@@ -10,3 +10,4 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-13 01:16	2b4fa0e+	themoviedb.org	25/38	2/5	7/11	7/11	45.5	fixes 1-2
 2026-11-13 02:38	2802bf9	google.com	0/16	0/4	2/12	2/12	35.7	fixes 1-3, caching, sonnet labels	149	7.74
 2026-11-13 02:50	2802bf9	remoteok.com	1/9	2/5	3/10	3/10	12.6	fixes 1-3, caching, sonnet labels	68	2.79
+2026-11-13 03:53	16c9add	themoviedb.org	15/38	0/5	0/11	1/11	49.0	fixes 1-3, caching, sonnet labels	119	2.84

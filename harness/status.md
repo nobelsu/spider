@@ -5,7 +5,7 @@
 | google.com | 0/16 | 0/4 | 2/12 | 2/12 | $7.74 | 2026-11-13 02:38 2802bf9 |
 | openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | $0.00 | 2026-11-12 22:24 8d1f67a |
 | remoteok.com | 1/9 | 2/5 | 3/10 | 3/10 | $2.79 | 2026-11-13 02:50 2802bf9 |
-| themoviedb.org | 25/38 | 2/5 | 7/11 | 7/11 | $0.00 | 2026-11-13 01:16 2b4fa0e+ |
+| themoviedb.org | 15/38 | 0/5 | 0/11 | 1/11 | $2.84 | 2026-11-13 03:53 16c9add |
 | ycombinator.com | 8/13 | 2/3 | 5/11 | 6/11 | $0.00 | 2026-11-13 00:25 4c8dc0a |
 
 ## google.com
@@ -109,22 +109,40 @@
 
 - search_collections: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
 - search_companies: map: the request needs cookie '_OT_sm', which no request in the flow sets (it's probably a login cookie: set auth_provider in the flow)
-- browse_popular_movies: different inputs gave the same results
 - list_upcoming_movies: check 1 {'page': '2'}: 9 rows, wanted 10
-- browse_popular_tv: different inputs gave the same results
-- get_movie_watch_providers: map: the agent gave up: This task only looks up information, so there is nothing on TMDB to change. The US watch page for movie 550 (Fight Club) shows the answer: free with ads on Pluto TV; rent on Apple TV Store, Google Play Movies, YouTube, Amazon Video and Fandango At Home ($3.99); buy on Apple TV Sto
-- get_tv_episode_details: map: the agent gave up: The episode page for Breaking Bad (tv_id 1396) Season 1, Episode 1 is open and shows the title, air date, overview, director, writer and guest stars. But the recording checker won't accept season_number "1" as used. I reached the page three ways (direct URL /tv/1396/season/1/episo
+- list_top_rated_movies: map: the mapped actions don't work yet
+- browse_popular_tv: map: internal error (Error)
+- list_tv_airing_today: map: internal error (Error)
+- list_tv_on_the_air: map: internal error (Error)
+- list_top_rated_tv: map: internal error (Error)
+- list_popular_people: map: internal error (Error)
+- get_movie_details: map: internal error (Error)
+- get_movie_cast_crew: map: internal error (Error)
+- get_movie_reviews: map: internal error (TimeoutError)
+- get_movie_videos: map: internal error (Error)
+- get_movie_release_dates: map: internal error (Error)
+- get_movie_watch_providers: map: internal error (Error)
+- get_tv_details: map: internal error (Error)
+- list_tv_seasons: map: internal error (Error)
+- get_tv_season_episodes: map: internal error (Error)
+- get_tv_episode_details: map: the agent gave up: The episode page is open at /tv/1396-breaking-bad/season/1/episode/1, with season_number 1 and episode_number 1 both in the URL. It shows Breaking Bad S1E1 "Pilot": aired January 20, 2008, directed and written by Vince Gilligan, with 17 guest stars. The checker keeps saying season
 - list_popular_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
 - list_upcoming_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- list_discussions: map: the agent gave up: The task only asks to view recent discussions, and that list is already on screen (page 1 of /discuss/movies with subject, item, replies and last reply). Nothing here makes a change: the only buttons are the cookie-consent options, and clicking those would change settings, which t
-- list_movie_discussions: map: the agent gave up: The task asks to view the discussions for movie 550 (Fight Club), and that list is already on screen at /movie/550-fight-club/discuss. The page has no button that would change anything as part of this task. Starting a new discussion would need a sign-in and text to post, and the t
 - view_leaderboard: check 2 {'page': '1'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- browse_support_forums: map: the agent gave up: The task only asks to view the forum topic list, and page 1 of that list is already on screen. Nothing here changes the site. The only other buttons are cookie-consent buttons, and clicking them would change a setting the task didn't ask for.
-- Search people for 'Tom Hanks', open his profile, and state h: the answer has ['Concord, California', '1956'], but no run_action returned it (known, not looked up)
-- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Neo'], but no run_action returned it (known, not looked up)
-- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter Collection is **Harry Potter and the Philosopher's Stone** (movie ID 671). TMDB has no separate search just for collections, so I used the site-wide search for "Harr
-- search: find a film by its title: got ['get_collection_details', 'browse_popular_movies', 'browse_popular_tv']
-- search: where can I stream this movie: got ['get_movie_cast_crew', 'get_movie_release_dates', 'get_movie_details']
+- browse_support_forums: different inputs gave the same results
+- Search movies for 'Fight Club', open the 1999 film's details: answer lacks ['David Fincher']: I couldn't get the director or release year, because the tools don't include a way to open a movie's details page. Searching themoviedb.org for "Fight Club" turned up two movies with that exact title:
+- Search TV shows for 'Breaking Bad', open the show, list its : answer lacks ['Felina']: I found Breaking Bad on TMDB (themoviedb.org) as the first search result, show ID 1396 (/tv/1396-breaking-bad). I couldn't do the rest. The site's tools have no way to open the show's details page, li
+- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I couldn't get Tom Hanks's birthplace or birth year from the site. Searching people for "Tom Hanks" on TMDB found his profile (person ID 31, /person/31-tom-hanks). But the profile tool only returns th
+- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Keanu Reeves', 'Neo'], but no run_action returned it (known, not looked up)
+- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter Collection is **Harry Potter and the Philosopher's Stone** (/movie/671). TMDB doesn't have a search just for collections, so I ran a general search for "Harry Potter
+- search: find a film by its title: got ['browse_popular_movies', 'get_collection_details', 'get_company_details']
+- search: who played in Inception full cast list: got ['get_tv_cast_crew', 'list_discussions', 'list_genre_movies']
+- search: best rated movies of all time: got ['list_keyword_movies', 'search_all', 'browse_popular_movies']
+- search: what TV shows have new episodes today: got ['search_tv_shows', 'get_tv_cast_crew', 'list_popular_awards']
+- search: episode list for season 2 of a series: got ['list_keyword_movies', 'get_tv_cast_crew', 'list_discussions']
+- search: actor biography and birthday: got ['get_tv_cast_crew', 'browse_popular_movies', 'browse_support_forums']
+- search: movies coming out soon in cinemas: got ['list_genre_movies', 'list_keyword_movies', 'list_now_playing_movies']
+- search: where can I stream this movie: got ['list_movie_discussions', 'list_discussions', 'list_genre_movies']
 
 ## ycombinator.com
 

@@ -260,9 +260,32 @@ async def map_action(t: Tools, site: dict[str, Any], action: dict[str, Any]) -> 
     return "the map didn't finish in time"
 
 
+async def reachable(url: str, wait_s: int = 600) -> bool:
+    """Whether ``url`` answers, waiting up to ``wait_s`` for the network or the site to come back."""
+    import httpx
+
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            async with httpx.AsyncClient(timeout=10, follow_redirects=True) as client:
+                if (await client.get(url)).status_code < 500:
+                    return True
+        except httpx.HTTPError:
+            pass
+        if time.monotonic() > deadline:
+            return False
+        await asyncio.sleep(30)
+
+
 async def check_action(t: Tools, site: dict[str, Any], action: dict[str, Any]) -> Result:
     name, domain = action["name"], site["site"]
     why = await map_action(t, site, action)
+    if why and why.startswith("internal error"):
+        # A crash is most often the network or the site going away mid-run (net::ERR_INTERNET_DISCONNECTED):
+        # wait for it to answer, then map again once; if it never does, the action wasn't tested.
+        if not await reachable(action.get("url", site["url"])):
+            return Result(name, "skipped", False, f"not run: {site['url']} didn't answer for 10 minutes")
+        why = await map_action(t, site, action)
     if why:
         return Result(name, "action", False, f"map: {why}")
     found = await t.call("find_actions", {"site": domain})
@@ -367,10 +390,11 @@ async def check_site(site: dict[str, Any], only: str | None) -> SiteReport:
     async with gateway(work) as (url, key), tools(url, key) as t:
         use_hook(work / "usage.jsonl")
         for action in site["actions"]:
-            if only and action["name"] != only:
+            if only and action["name"] not in only.split(","):
                 continue
             result = await check_action(t, site, action)
-            print(f"  {'pass' if result.ok else 'FAIL'}  {result.name}  {result.why}", flush=True)
+            mark = "skip" if result.kind == "skipped" else "pass" if result.ok else "FAIL"
+            print(f"  {mark}  {result.name}  {result.why}", flush=True)
             report.results.append(result)
         if not only:
             for task in site.get("compound", []):
@@ -490,7 +514,7 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--site", help="a site file's name in harness/sites/, without .json")
     group.add_argument("--all", action="store_true")
-    parser.add_argument("--only", help="check this one action (not recorded in status.md)")
+    parser.add_argument("--only", help="check these actions, comma-separated (not recorded in status.md)")
     parser.add_argument("--env", type=Path, help="a .env to take ANTHROPIC_* from")
     parser.add_argument("--note", default="")
     args = parser.parse_args()
