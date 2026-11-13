@@ -2,11 +2,33 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from spider.card.model import Action, Param
 
 CONFIRMATION_ARG = "_confirmation_id"
+
+
+INTEGER = re.compile(r"-?\d+")
+NUMBER = re.compile(r"-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?")
+BOOLEANS = {"true": True, "false": False}
+
+
+def _from_text(spec: Param, value: Any) -> Any:
+    """A value given as its exact text form, as the typed value: "2" for an integer, "1.5" for a number,
+    "true" for a boolean. Agents often send numbers as strings, and a mapper's examples are the text it typed.
+    Anything else is returned as it is (and then fails the type check)."""
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if spec.type == "integer" and INTEGER.fullmatch(text):
+        return int(text)
+    if spec.type == "number" and NUMBER.fullmatch(text):
+        return int(text) if INTEGER.fullmatch(text) else float(text)
+    if spec.type == "boolean" and text.lower() in BOOLEANS:
+        return BOOLEANS[text.lower()]
+    return value
 
 
 def _type_error(spec: Param, value: Any) -> str | None:
@@ -48,6 +70,7 @@ def coerce_params(specs: dict[str, Param], given: dict[str, Any]) -> tuple[dict[
             elif spec.has_default:
                 out[name] = spec.default
             continue
+        value = _from_text(spec, value)
         err = _type_error(spec, value)
         if err:
             errors[name] = err

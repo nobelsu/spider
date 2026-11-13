@@ -181,7 +181,7 @@ def test_coerce_params() -> None:
     card = Card.model_validate(EXAMPLE)
     specs = card.actions[0].params
     assert coerce_params(specs, {"query": "x"}) == ({"query": "x", "page": 1}, {})
-    _, errs = coerce_params(specs, {"page": "2", "extra": 1, "_x": 1})
+    _, errs = coerce_params(specs, {"page": "two", "extra": 1, "_x": 1})
     assert errs == {
         "query": "required",
         "page": "must be an integer",
@@ -190,6 +190,23 @@ def test_coerce_params() -> None:
     }
     _, errs = coerce_params(specs, {"query": "x", "page": True})
     assert errs == {"page": "must be an integer"}
+
+
+def test_a_typed_value_given_as_its_text_is_converted() -> None:
+    """Agents often send "2" for an integer, and a mapper's examples are the text it typed (HN's page,
+    TMDB's movie_id): the exact text form of the type is the value; anything else still fails."""
+    from spider.card.model import Param
+
+    specs = {
+        "page": Param(type="integer", required=True),
+        "price": Param(type="number", required=True),
+        "nonstop": Param(type="boolean", required=True),
+        "query": Param(type="string", required=True),
+    }
+    given = {"page": " 2 ", "price": "1.5", "nonstop": "True", "query": "2"}
+    assert coerce_params(specs, given) == ({"page": 2, "price": 1.5, "nonstop": True, "query": "2"}, {})
+    _, errs = coerce_params(specs, {"page": "2.5", "price": "cheap", "nonstop": "yes", "query": "x"})
+    assert errs == {"page": "must be an integer", "price": "must be a number", "nonstop": "must be a boolean"}
 
 
 def test_input_schema() -> None:
