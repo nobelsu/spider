@@ -10,7 +10,7 @@ the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with
 | news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1) |
 | openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
 | remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | 3/9, 2/5, 4/10 (fixes 1-6) |
-| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 25/38, 2/5, 7/11 (fixes 1-2) |
+| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 27/38, 1/5, 5/11 (fixes 1-6, Sonnet recorder, $2.39); +4 since (fixes 8-10) |
 | google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | 0/15 (fixes 1-6); Google now answers the headless browser with "Oops, something went wrong"; run at milestones only |
 
 First try total: 6/76 actions.
@@ -40,6 +40,19 @@ First try total: 6/76 actions.
    (TMDB /season/1/episode/1).
 8. `f012cd8` flowmap: cookie-consent managers' requests are background noise and lose ties.
 9. `a8028d5` flowmap: a page about one thing is read as its details, a labelled row with its label.
+   Checked: HN get_user_profile passes; TMDB get_movie_cast_crew, get_person_details pass.
+10. `d0af37e` flowmap: an opened address templates inputs by segment and label, and done accepts inputs the
+    address holds. Checked: TMDB get_tv_episode_details, list_tv_seasons pass.
+11. `1e8066e` flowmap: HTML holding the first page of a longer list is checked against the first results shown.
+12. `7dad711` css extracts: a fragment of bare table rows is parsed inside a table.
+13. `40f78e6` flowmap: of several same-path requests carrying the inputs, the one holding the results is used.
+    Checked (12+13): Remote OK search_jobs, filter_jobs_by_salary pass.
+
+### Sites turning us away
+
+- Hacker News answered "Sorry." / 403 at 06:50 after several runs close together; Open Library refused
+  connections twice; Google shows "Oops, something went wrong". The loop now leaves 2 hours between full runs
+  of a site and skips a site that answers 403/429.
 
 ### Models
 
