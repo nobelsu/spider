@@ -20,7 +20,10 @@ gateway. A site's run takes about a minute per action.
 
 - stdout: pass or FAIL per check, with the reason.
 - `status.md`: the latest full run of each site, and its failures.
-- `history.tsv`: one line per run (time, commit, site, actions, compound, search top-1 and top-3, minutes).
+- Cost: every Claude call (the gateway's mapping and the compound agent) is recorded by `usage/sitecustomize.py`
+  in `work/<site>/usage.jsonl` (model and token counts only), and priced with `PRICES` in `run.py`.
+- `history.tsv`: one line per run (time, commit, site, actions, compound, search top-1 and top-3, minutes,
+  Claude calls, cost in USD).
   A commit ending in `+` had uncommitted changes in `src/`.
 
 ## Site files (`sites/<host>.json`)

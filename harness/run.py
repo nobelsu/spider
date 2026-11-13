@@ -36,7 +36,20 @@ WORK = HERE / "work"
 STATUS_JSON = WORK / "status.json"
 STATUS_MD = HERE / "status.md"
 HISTORY = HERE / "history.tsv"
-HISTORY_HEAD = "time\tcommit\tsite\tactions\tcompound\tsearch_top1\tsearch_top3\tminutes\tnote\n"
+HISTORY_HEAD = (
+    "time\tcommit\tsite\tactions\tcompound\tsearch_top1\tsearch_top3\tminutes\tnote\tcalls\tcost_usd\n"
+)
+
+# USD per million tokens (input, output, cache write 5m, cache read), from
+# https://platform.claude.com/docs/en/about-claude/pricing on 2026-11-13.
+# A model not listed is counted, not priced.
+PRICES = {
+    "claude-opus-5-5": (4.0, 20.0, 5.0, 0.20),
+    "claude-opus-5": (5.0, 25.0, 6.25, 0.50),
+    "claude-sonnet-5-5": (2.0, 10.0, 2.50, 0.10),
+    "claude-fable-5-1": (10.0, 50.0, 12.50, 0.25),
+}
+USAGE_HOOK = HERE / "usage"
 
 MAP_TIMEOUT_S = 900
 COMPOUND_TURNS = 12
@@ -61,6 +74,10 @@ class SiteReport:
     top3: int = 0
     searches: int = 0
     minutes: float = 0.0
+    calls: int = 0
+    tokens: dict[str, int] = field(default_factory=dict)
+    cost: float = 0.0
+    unpriced: set[str] = field(default_factory=set)
 
     def count(self, kind: str) -> tuple[int, int]:
         rs = [r for r in self.results if r.kind == kind]
@@ -107,6 +124,8 @@ def _env(work: Path, port: int, key: str) -> dict[str, str]:
         HEALTH_CHECK_INTERVAL_S="0",
         SIGNUP_CODE="",
         DEV_SESSION_COOKIES="",
+        HARNESS_USAGE=str(work / "usage.jsonl"),
+        PYTHONPATH=os.pathsep.join(p for p in (str(USAGE_HOOK), os.environ.get("PYTHONPATH", "")) if p),
     )
     return env
 
@@ -342,7 +361,9 @@ async def check_search(t: Tools, report: SiteReport, searches: list[dict[str, An
 async def check_site(site: dict[str, Any], only: str | None) -> SiteReport:
     report = SiteReport(site["site"])
     start = time.monotonic()
-    async with gateway(WORK / site["site"]) as (url, key), tools(url, key) as t:
+    work = WORK / site["site"]
+    async with gateway(work) as (url, key), tools(url, key) as t:
+        use_hook(work / "usage.jsonl")
         for action in site["actions"]:
             if only and action["name"] != only:
                 continue
@@ -358,7 +379,54 @@ async def check_site(site: dict[str, Any], only: str | None) -> SiteReport:
                 report.results.append(result)
             await check_search(t, report, site.get("search", []))
     report.minutes = round((time.monotonic() - start) / 60, 1)
+    tally(report, work / "usage.jsonl")
     return report
+
+
+def use_hook(path: Path) -> None:
+    """Record this process's Claude calls (the compound agent) in ``path`` too, as the gateway does."""
+    import importlib.util
+
+    os.environ["HARNESS_USAGE"] = str(path)
+    spec = importlib.util.spec_from_file_location("harness_usage", USAGE_HOOK / "sitecustomize.py")
+    if spec and spec.loader:
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
+
+
+def tally(report: SiteReport, path: Path) -> None:
+    """Calls, tokens and cost from the usage file."""
+    if not path.exists():
+        return
+    totals = {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
+    for line in path.read_text().splitlines():
+        row = json.loads(line)
+        report.calls += 1
+        for k in totals:
+            totals[k] += row[k]
+        price = next((v for m, v in PRICES.items() if row["model"].startswith(m)), None)
+        if price is None:
+            report.unpriced.add(row["model"])
+            continue
+        p_in, p_out, p_write, p_read = price
+        report.cost += (
+            row["input"] * p_in
+            + row["output"] * p_out
+            + row["cache_write"] * p_write
+            + row["cache_read"] * p_read
+        ) / 1e6
+    report.tokens = totals
+    report.cost = round(report.cost, 2)
+
+
+def cost_line(report: SiteReport) -> str:
+    t = report.tokens
+    if not report.calls:
+        return "no Claude calls recorded"
+    extra = f" (not priced: {', '.join(sorted(report.unpriced))})" if report.unpriced else ""
+    return (
+        f"{report.calls} Claude calls, {t['input'] / 1e6:.2f}M in + {t['cache_read'] / 1e6:.2f}M cached + "
+        f"{t['output'] / 1e6:.2f}M out tokens, ${report.cost:.2f}{extra}"
+    )
 
 
 # ---------- records ----------
@@ -378,7 +446,8 @@ def record(report: SiteReport, note: str, partial: bool) -> None:
     with HISTORY.open("a") as f:
         f.write(
             f"{datetime.now():%Y-%m-%d %H:%M}\t{_commit()}\t{report.site}\t{a}/{an}\t{c}/{cn}\t"
-            f"{report.top1}/{report.searches}\t{report.top3}/{report.searches}\t{report.minutes}\t{note}\n"
+            f"{report.top1}/{report.searches}\t{report.top3}/{report.searches}\t{report.minutes}\t{note}\t"
+            f"{report.calls}\t{report.cost:.2f}\n"
         )
     if partial:
         return
@@ -390,20 +459,22 @@ def record(report: SiteReport, note: str, partial: bool) -> None:
         "compound": [c, cn],
         "search": [report.top1, report.top3, report.searches],
         "failures": [f"{r.name}: {r.why}" for r in report.results if not r.ok],
+        "cost": report.cost,
+        "minutes": report.minutes,
     }
     STATUS_JSON.parent.mkdir(parents=True, exist_ok=True)
     STATUS_JSON.write_text(json.dumps(status, indent=1))
     lines = [
         "# Harness status",
         "",
-        "| Site | Actions | Compound | Search top-1 | Search top-3 | Run |",
-        "|---|---|---|---|---|---|",
+        "| Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |",
+        "|---|---|---|---|---|---|---|",
     ]
     for name, s in sorted(status.items()):
         t1, t3, n = s["search"]
         lines.append(
             f"| {name} | {s['actions'][0]}/{s['actions'][1]} | {s['compound'][0]}/{s['compound'][1]} | "
-            f"{t1}/{n} | {t3}/{n} | {s['time']} {s['commit']} |"
+            f"{t1}/{n} | {t3}/{n} | ${s.get('cost', 0):.2f} | {s['time']} {s['commit']} |"
         )
     for name, s in sorted(status.items()):
         if s["failures"]:
@@ -434,6 +505,7 @@ def main() -> None:
             f"top-3 {report.top3}/{report.searches}, {report.minutes} min",
             flush=True,
         )
+        print(f"{name}: {cost_line(report)}", flush=True)
 
 
 if __name__ == "__main__":
