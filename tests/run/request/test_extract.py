@@ -6,7 +6,7 @@ import copy
 from typing import Any
 
 from spider.card import validate_card
-from spider.run.request.extract import css_items
+from spider.run.request.extract import css_items, html_selector
 
 PAGE = """<div class="hit"><h3><a href="/book/b1">The  Quiet
   Harbour</a></h3></div><div class="hit"><h3>No link</h3></div>"""
@@ -29,6 +29,19 @@ def test_an_element_with_no_text_gives_its_aria_label() -> None:
     ]
     shown = '<div class="row" aria-label="label">Shown text</div>'
     assert css_items(shown, ".row")[0]["text"] == "Shown text"  # the text wins when there is some
+
+
+def test_a_result_named_only_by_its_title_or_image_is_read() -> None:
+    """TMDB's people and films are poster links with no text: the name is the link's title or the image's alt.
+    The selector builder finds them by that name too."""
+    page = (
+        '<div class="card"><a class="result" href="/person/287" title="Brad Pitt"><img src="a.jpg"></a></div>'
+        '<div class="card"><a class="result" href="/person/1"><img alt="Meryl Streep" src="b.jpg"></a></div>'
+        '<div class="card"><a class="result" href="/person/2"><img alt="Tom Hanks" src="c.jpg"></a></div>'
+    )
+    assert [i["text"] for i in css_items(page, "a.result")] == ["Brad Pitt", "Meryl Streep", "Tom Hanks"]
+    selector = html_selector(page, ["Brad Pitt", "Meryl Streep", "Tom Hanks"])
+    assert selector is not None and len(css_items(page, selector)) == 3
 
 
 def test_css_extracts_are_checked(fixture_card: dict[str, Any]) -> None:

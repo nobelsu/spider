@@ -6,7 +6,7 @@
 | openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | 2026-11-12 22:24 8d1f67a |
 | remoteok.com | 1/9 | 4/5 | 3/10 | 3/10 | 2026-11-12 23:12 6c6fa53 |
 | themoviedb.org | 2/38 | 4/5 | 0/11 | 0/11 | 2026-11-13 00:11 6c6fa53 |
-| ycombinator.com | 3/13 | 2/3 | 3/11 | 3/11 | 2026-11-12 22:22 8d1f67a |
+| ycombinator.com | 8/13 | 2/3 | 5/11 | 6/11 | 2026-11-13 00:25 4c8dc0a |
 
 ## google.com
 
@@ -153,20 +153,12 @@
 
 ## ycombinator.com
 
-- list_front_page: map: the card isn't valid (list_front_page.examples[0]: page: must be an integer; list_front_page.examples[1]: page: must be an integer)
-- list_newest_stories: map: the card isn't valid (list_newest_stories.examples[0]: page: must be an integer; list_newest_stories.examples[1]: page: must be an integer)
-- list_newest_comments: map: the card isn't valid (list_newest_comments.examples[0]: page: must be an integer; list_newest_comments.examples[1]: page: must be an integer)
-- list_ask_hn: map: the card isn't valid (list_ask_hn.examples[0]: page: must be an integer; list_ask_hn.examples[1]: page: must be an integer)
-- list_show_hn: map: the card isn't valid (list_show_hn.examples[0]: page: must be an integer; list_show_hn.examples[1]: page: must be an integer)
-- list_jobs: map: the card isn't valid (list_jobs.examples[0]: page: must be an integer; list_jobs.examples[1]: page: must be an integer)
-- list_best_stories: map: the card isn't valid (list_best_stories.examples[0]: page: must be an integer; list_best_stories.examples[1]: page: must be an integer)
-- get_item: map: the card isn't valid (get_item.examples[0]: id: must be an integer; get_item.examples[1]: id: must be an integer)
-- get_user_profile: check 1 {'id': 'gumby'}: missing ['karma']
+- list_newest_stories: different inputs gave the same results
+- list_ask_hn: check 1 {'page': 2}: EMPTY: 
+- list_jobs: different inputs gave the same results
+- get_item: map: get_item wasn't saved: it would hold personal data (id), with no public stand-in
 - list_user_comments: check 1 {'id': 'gumby'}: missing ['gumby']
-- On Hacker News, open the profile of user pg and tell me when: answer lacks ['(?i)2006|oct']: I found pg's Hacker News profile, but I couldn't get the account creation date or karma. The profile lookup only returns the username ("pg") and the profile link (news.ycombinator.com/user?id=pg). The
-- search: what's on hacker news right now: got ['list_past_front_page', 'get_user_profile', 'list_stories_from_site']
-- search: latest submissions just posted: got ['list_user_submissions', 'list_past_front_page', 'list_user_comments']
-- search: show me Ask HN questions: got []
-- search: projects people are showing off: got []
-- search: startup job openings at YC companies: got []
-- search: read the comment thread on a story: got ['list_past_front_page', 'list_user_comments', 'list_stories_from_site']
+- On Hacker News, list the stories submitted from rust-lang.or: the answer has ['(?i)comment'], but no run_action returned it (known, not looked up)
+- search: what's on hacker news right now: got ['list_best_stories', 'list_newest_comments', 'list_newest_stories']
+- search: latest submissions just posted: got ['list_user_submissions', 'list_show_hn', 'get_user_profile']
+- search: read the comment thread on a story: got ['list_newest_comments', 'list_best_stories', 'list_newest_stories']

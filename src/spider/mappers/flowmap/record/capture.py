@@ -41,6 +41,12 @@ MAX_BODY = 2_000_000
 # A page rendered on the server holds its results in the HTML itself, and can be big (Google Flights' results
 # page is over 3 MB, its last results past the first 2): a page is kept whole up to this.
 MAX_DOCUMENT = 16_000_000
+# What an element shows, as a screen reader would name it: its text, else its aria-label, its title, or the
+# alt of its first image (the same order as run/request/extract.py's node_text).
+NAME_JS = (
+    "e => (e.innerText || '').trim() || e.getAttribute('aria-label') || e.getAttribute('title')"
+    " || (e.tagName === 'IMG' ? e.alt : (e.querySelector('img[alt]') || {}).alt) || ''"
+)
 # Copied from mappers/harmap/helpers/checks.py (SENSITIVE_NAME, MIN_SECRET_LEN), see DECISIONS M3.
 SENSITIVE_NAME = re.compile(r"cookie|csrf|xsrf|auth|token|session|secret|password|api[-_]?key|bearer", re.I)
 MIN_SECRET_LEN = 8
@@ -273,10 +279,7 @@ async def _visible(page: Any, flow: Flow, wait_ms: int) -> list[str]:
         await loc.first.wait_for(state="visible", timeout=wait_ms)
     except Exception:
         return []  # nothing shown (a marker search finds nothing)
-    # An element with no text can carry it all in its aria-label (Google Flights' result rows).
-    texts = await loc.evaluate_all(
-        "els => els.map(e => (e.innerText || '').trim() || e.getAttribute('aria-label') || '')"
-    )
+    texts = await loc.evaluate_all(f"els => els.map({NAME_JS})")
     return [t for t in (_normalise(s) for s in texts) if t]
 
 

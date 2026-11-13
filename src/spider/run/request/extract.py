@@ -100,20 +100,33 @@ class ResponseView:
         return self._json
 
 
+def node_text(node: Any) -> str:
+    """What an element shows, as a screen reader would name it (whitespace collapsed): its text, else its
+    aria-label, its title, or the alt of its first image. A result can be an empty div whose aria-label holds
+    it all (Google Flights) or a poster link named only by its image (TMDB's people and films).
+    capture.py's NAME_JS reads the live page the same way."""
+    text = node.text(separator=" ") or ""
+    if not text.strip():
+        img = node if node.tag == "img" else node.css_first("img[alt]")
+        text = (
+            node.attributes.get("aria-label")
+            or node.attributes.get("title")
+            or (img.attributes.get("alt") if img is not None else None)
+            or ""
+        )
+    return " ".join(text.split())
+
+
 def css_items(html: str, selector: str) -> list[dict[str, Any]]:
-    """Each element ``selector`` matches in ``html``: its text (whitespace collapsed; an element with no text
-    gives its aria-label, where some sites put the whole result) and its link (its own href, else the first
-    link inside it, else null)."""
+    """Each element ``selector`` matches in ``html``: its text (``node_text``) and its link (its own href,
+    else the first link inside it, else null)."""
     from selectolax.lexbor import LexborHTMLParser
 
     out: list[dict[str, Any]] = []
     for node in LexborHTMLParser(html).css(selector):
         link = node if node.tag == "a" else node.css_first("a[href]")
         href = link.attributes.get("href") if link is not None else None
-        text = " ".join((node.text(separator=" ") or "").split()) or " ".join(
-            (node.attributes.get("aria-label") or "").split()
-        )
-        out.append({"text": text, "href": href})
+        out.append({"text": node_text(node), "href": href})
     return out
 
 
@@ -145,18 +158,18 @@ def html_selector(html: str, texts: list[str], need: float = 0.7) -> str | None:
             continue
         best = None
         for n in nodes:
-            if norm(n.text()) == want:
+            if node_text(n) == want:
                 best = n  # the deepest one
         if best is None and len(want) >= 4:
             for n in nodes:
-                if norm(n.text()).startswith(want):
+                if node_text(n).startswith(want):
                     best = n
         if best is None:
             continue
         link: Any = best
         while link is not None and link.tag != "a":
             link = link.parent
-        if link is not None and link.attributes.get("href") and norm(link.text()).startswith(want):
+        if link is not None and link.attributes.get("href") and node_text(link).startswith(want):
             best = link
         found.append(best)
     if not found:
