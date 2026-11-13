@@ -28,11 +28,19 @@ Work goes in batches of five sites, recorded in `harness/batches.md` (create it 
   summary at the top of `batches.md` (batches run, first-try scores per batch, the fixes that mattered) and
   stop the loop. Until then there is always a next round.
 
-## Budget
+## Budget and cost
 
-Before each round, add up `cost_usd` in `harness/history.tsv` for rows since 2026-11-13 03:00. If it is over
-$100, don't start the round: write the totals in `batches.md`, send a push notification with the spend and
-the scores, and stop the loop.
+- Keep each run cheap. Re-run only the actions a fix should change (`--only <action>`, several runs if
+  needed) while working on it; run a whole site only to confirm a kept fix, and the whole batch every few
+  fixes.
+- Models are set per step (`ANTHROPIC_MODEL_RECORD`, `_EXPLORE`, `_LABEL`, `_PRIVACY`, and
+  `HARNESS_AGENT_MODEL` for the compound agent). Use the cheapest model that doesn't lose passes: when you
+  try a cheaper one, compare it on the same site against the last run's score, and keep it only if no
+  action that passed now fails. Record the choice and the comparison in `batches.md`.
+- Before each round, add up `cost_usd` in `harness/history.tsv` for rows since 2026-11-13 03:00. Over $100,
+  run nothing that calls Claude: keep working without the API (root causes from the logs and recordings
+  already in `harness/work/`, fixes with unit tests, the next batch's site files reviewed by hand), and
+  send one push notification saying the budget is used up. Never stop the loop for the budget alone.
 
 ## A round
 

@@ -1,34 +1,35 @@
 # Harness status
 
-| Site | Actions | Compound | Search top-1 | Search top-3 | Run |
-|---|---|---|---|---|---|
-| google.com | 0/16 | 2/4 | 2/12 | 2/12 | 2026-11-12 23:02 6c6fa53 |
-| openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | 2026-11-12 22:24 8d1f67a |
-| remoteok.com | 1/9 | 4/5 | 3/10 | 3/10 | 2026-11-12 23:12 6c6fa53 |
-| themoviedb.org | 25/38 | 2/5 | 7/11 | 7/11 | 2026-11-13 01:16 2b4fa0e+ |
-| ycombinator.com | 8/13 | 2/3 | 5/11 | 6/11 | 2026-11-13 00:25 4c8dc0a |
+| Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |
+|---|---|---|---|---|---|---|
+| google.com | 0/16 | 0/4 | 2/12 | 2/12 | $7.74 | 2026-11-13 02:38 2802bf9 |
+| openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | $0.00 | 2026-11-12 22:24 8d1f67a |
+| remoteok.com | 1/9 | 2/5 | 3/10 | 3/10 | $2.79 | 2026-11-13 02:50 2802bf9 |
+| themoviedb.org | 25/38 | 2/5 | 7/11 | 7/11 | $0.00 | 2026-11-13 01:16 2b4fa0e+ |
+| ycombinator.com | 8/13 | 2/3 | 5/11 | 6/11 | $0.00 | 2026-11-13 00:25 4c8dc0a |
 
 ## google.com
 
 - search_flights: map: the action's response is json, not JSON (server-rendered pages need regex extraction, which flowmap doesn't do yet)
 - search_multi_city: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
 - filter_flight_results: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- sort_flight_results: map: the agent gave up: Google's cookie consent page blocks all access to Google Flights. Submitting consent (POST to consent.google.com/save) is held back in this mode, so the flight search and sort can't be reached.
-- show_more_flights: map: the action's response is json, not JSON (server-rendered pages need regex extraction, which flowmap doesn't do yet)
-- view_flight_details: map: the agent gave up: The itinerary is on screen, but the recording check still fails on result_index "1". The page has no field or dropdown that takes a result number, so the index can't be typed or picked. The only way to use it is to choose which result to open. I opened result 1 counting from 0: BA
-- view_return_flights: map: every replay of the recording failed: step 4 (click) failed: TimeoutError: Locator.click: Timeout 10000ms exceeded.
-- view_booking_options: map: the agent gave up: The booking options page is open for the first result (result_index "1") of a one-way New York to London search on Fri, Sep 10, 2027: a 1-stop trip on American and British Airways via Toronto, 4:57 PM to 10:15 AM the next day. There are 2 places to book it:
-1. American Airlines (a
-- view_price_insights: map: the response doesn't hold what the page showed (POST request treated as a read because the flow says read)
+- sort_flight_results: map: the agent gave up: I couldn't apply the "Price" sort. The New York to London round-trip search (Sep 10–17, 2027) loaded, but my clicks on the only sort control, "Sorted by top flights, Change sort order.", were blocked twice because they looked like they would change something. I switched to the "Ch
+- show_more_flights: map: the response doesn't hold what the page showed (20261113T013412-20d9-real0: the best match covers 0% of the visible values (needs 60%))
+- view_flight_details: map: the agent gave up: result_index "1" can't be typed or chosen anywhere on Google Flights, so I couldn't record a step that uses it. The flight details are open on the results page for New York to London, Sep 10–17, 2027. The first result is United UA 122, a nonstop Boeing 787: Newark (EWR) 9:35 AM to
+- view_return_flights: map: the agent gave up: The return flights for departing result index 1 (British Airways nonstop, Newark 9:30 PM → Heathrow 9:30 AM next day) are on screen: 9 nonstop returns on Sep 17, from £603 to £4,759 round trip. But the recorder keeps rejecting the result because the input departing_result_index = 
+- view_booking_options: map: the agent gave up: The booking options are on screen but I couldn't finish recording: the checker rejected done three times because return_date and result_index weren't entered. Neither value has a field to fill. I ran the search for New York to London on 2027-09-10 as one way, since return_date was
+- view_price_insights: map: the response doesn't hold what the page showed (POST request treated as a read because the flow says read; the page showed no results in any real run, so the output is a guess)
 - view_date_grid: map: the response doesn't hold what the page showed (POST request treated as a read because the flow says read; the page showed no results in any real run, so the output is a guess)
-- view_calendar_prices: map: the agent gave up: The departure calendar for New York to London is open with the ticket type showing "Round trip", but I couldn't show the lowest daily prices for September 2027. Typing "2027-09" into Departure didn't move the calendar, and the page view stops in early February 2027, so September n
-- explore_destinations: map: the agent gave up: The flexible-dates picker only lets you choose "Next 6 months" or a month from November to April. October isn't offered, so "1 week in October" can't be selected.
-- view_destination_details: map: the agent gave up: Google Flights Explore only offers flexible dates from November through April (the next 6 months). October isn't available, so the "1 week in October" timeframe can't be chosen.
+- view_calendar_prices: map: the agent gave up: The ticket type box already shows "Round trip", and I picked "Round trip" from its list, but the box is a custom control, so it can't be filled or selected as a field, and the recorder doesn't count the click as using the value. The calendar is open for New York to London with dep
+- explore_destinations: map: the agent gave up: The flexible-dates picker only offers "Next 6 months" and November through April. October isn't available (it appears to be in the past), so I can't search "1 week in October".
+- view_destination_details: map: the agent gave up: Google Travel Explore's date picker only offers "Next 6 months" or the months November through April. October isn't an option, so "1 week in October" can't be chosen exactly. The explore results also showed "Oops, something went wrong."
 - view_cheap_flights_from_city: map: the action's response is json, not JSON (server-rendered pages need regex extraction, which flowmap doesn't do yet)
 - view_route_info: map: the action's response is json, not JSON (server-rendered pages need regex extraction, which flowmap doesn't do yet)
 - track_prices: map: the map didn't finish in time
-- Find one-way flights from Chicago to Miami on Nov 2, sort by: answer lacks ['(?i)(ORD|MDW)', '\\$\\d+']: I couldn't do this one. There are no flight-search websites set up in my tools, so I couldn't search for one-way flights from Chicago to Miami on Nov 2, sort them by price, or check where the cheapest
-- Search New York to London Sep 10–17, check price insights, t: answer lacks ['(?i)(low|typical|high)', '\\$\\d+']: I couldn't do this search. No websites are set up for me to use, and a search for flight search, price insights and date grid actions found nothing. Because of that, I don't have any prices or cheaper
+- Search round-trip flights from San Francisco to Tokyo for Oc: answer lacks ['(?i)(NRT|HND|Narita|Haneda)']: I couldn't do this search. No flight or travel sites are set up in my tools right now; the list of available sites came back empty. So I couldn't search San Francisco to Tokyo round trips for Oct 5–15
+- Find one-way flights from Chicago to Miami on Nov 2, sort by: answer lacks ['(?i)(ORD|MDW)', '\\$\\d+']: I couldn't do this. No flight or travel sites are set up in the tools I can use, so I couldn't search Chicago to Miami flights on Nov 2, sort them by price or see where the cheapest one can be booked.
+- Explore destinations from London for a weekend in November u: the answer has ['(?i)Amsterdam', '(?i)AMS', '£\\d+'], but no run_action returned it (known, not looked up)
+- Search New York to London Sep 10–17, check price insights, t: answer lacks ['(?i)(low|typical|high)', '\\$\\d+']: I couldn't do this because no websites are connected to my tools right now. My search for flight, price-insight and date-grid actions found nothing, and the list of available sites is empty. That mean
 - search: cheap flights nyc to london next month: got []
 - search: only nonstop flights on united: got []
 - search: order flights by shortest duration: got []
@@ -86,20 +87,22 @@
 
 ## remoteok.com
 
-- search_jobs: map: the response doesn't hold what the page showed (20261112T230249-0e6d-real0: the best match covers 2% of the visible values (needs 60%))
+- search_jobs: map: the response doesn't hold what the page showed (20261113T023904-855e-real0: the best match covers 2% of the visible values (needs 60%))
 - filter_jobs_by_location: check 1 {'location': 'Worldwide', 'query': 'engineer'}: missing ['Worldwide']
-- filter_jobs_by_salary: map: the card isn't valid (filter_jobs_by_salary.examples[0]: min_salary: must be an integer; filter_jobs_by_salary.examples[1]: min_salary: must be an integer)
-- sort_jobs: map: the agent gave up: The sort was applied: the page now shows "python" jobs sorted by highest paid (URL https://remoteok.com/?search=python&order_by=salary, dropdown set to "💵 Highest paid"). But the dropdown has no option named exactly "highest paid". Choosing that literal text times out, and the che
-- load_more_jobs: map: the agent gave up: RemoteOK uses infinite scroll to load more jobs, and I couldn't get the second batch to show up. Pressing End loaded nothing I could see, because the page view is cut off before the end of the list. I also tried ?page=2 and ?offset=20 on /remote-dev-jobs, and both showed the same 
-- view_job_details: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
-- view_company_jobs: check 1 {'company': 'Automattic'}: missing ['Automattic']
-- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261112T230958-6fd8-real0: 'a.preventLink' finds 39% of the visible results (the page may fill them in with scripts))
-- Search for remote Python jobs, pick the first result, and op: answer lacks ['(?i)company|\\$']: I found the first Python job, but I couldn't open its details page or get the salary because the site's tools have no "view job details" action. Browsing the Python category on Remote OK, the first re
-- search: remote rust developer jobs: got ['view_company_jobs', 'browse_jobs_by_category', 'filter_jobs_by_location']
-- search: only show roles paying over 120k: got []
-- search: sort by highest paying: got ['browse_jobs_by_category', 'filter_jobs_by_location']
-- search: see more results / next page: got ['browse_jobs_by_category', 'view_company_jobs', 'filter_jobs_by_location']
-- search: full description of this job posting: got ['browse_jobs_by_category', 'view_company_jobs', 'filter_jobs_by_location']
+- filter_jobs_by_salary: check 1 {'min_salary': '150000', 'query': 'developer'}: EMPTY: 
+- sort_jobs: map: the agent gave up: I sorted the Python search by highest paid, and the page shows the sorted list (https://remoteok.com/?search=python&order_by=salary). Recording keeps failing because the input "highest paid" has to match an option exactly. The dropdown only has "💵 Highest paid" (value "salary"), a
+- load_more_jobs: map: the agent gave up: Remote OK loads more jobs through infinite scroll, and I couldn't get page 2 of the dev jobs list to show up in the page snapshot. Pressing End didn't show any new jobs, because the snapshot is cut off after the first ~14 rows. Adding ?offset=20 or ?page=2 to the URL had no effect
+- view_job_details: map: the page's HTML doesn't hold what the page showed (20261113T024453-76d3-real0: 'a.preventLink' finds 19% of the visible results (the page may fill them in with scripts))
+- view_company_jobs: map: too unsure to write a card (confidence 0.45) (the chosen request was sent before the inputs were entered; the selector was rebuilt from the page's HTML ('a.preventLink'); the page renders its results on the server: they're read from its HTML)
+- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261113T024826-4bc9-real0: 'a.preventLink' finds 41% of the visible results (the page may fill them in with scripts))
+- Search for remote Python jobs, pick the first result, and op: answer lacks ['(?i)company|\\$']: I found the first remote Python job, but I couldn't open its details, so I don't have the salary. The first real listing in the Python category on RemoteOK (after a sponsored SafetyWing ad) is **Resea
+- Find engineering jobs paying at least $150,000 sorted by hig: the answer has ['\\$\\s?1[5-9]\\d|\\$\\s?[2-9]\\d\\d'], but no run_action returned it (known, not looked up)
+- Open GitLab's company page, pick one of its jobs and list it: the answer has ['(?i)gitlab'], but no run_action returned it (known, not looked up)
+- search: remote rust developer jobs: got ['filter_jobs_by_salary', 'browse_jobs_by_category', 'filter_jobs_by_location']
+- search: only show roles paying over 120k: got ['browse_jobs_by_category']
+- search: sort by highest paying: got ['browse_jobs_by_category', 'filter_jobs_by_location', 'filter_jobs_by_salary']
+- search: see more results / next page: got ['browse_jobs_by_category', 'filter_jobs_by_location', 'filter_jobs_by_salary']
+- search: full description of this job posting: got ['filter_jobs_by_location', 'browse_jobs_by_category', 'filter_jobs_by_salary']
 - search: all openings at Automattic: got []
 
 ## themoviedb.org

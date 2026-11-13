@@ -307,7 +307,9 @@ async def _compound(t: Tools, task: dict[str, Any], client: Any) -> Result:
         {"name": tool.name, "description": tool.description, "input_schema": tool.input_schema}
         for tool in (FIND_ACTIONS_TOOL, RUN_ACTION_TOOL)
     ]
-    model = os.environ.get("ANTHROPIC_MODEL") or "claude-opus-5-5"
+    # The compound agent only calls find_actions and run_action: it stands in for any agent, so a cheaper
+    # model than spider's recorder is enough (HARNESS_AGENT_MODEL picks another).
+    model = os.environ.get("HARNESS_AGENT_MODEL") or "claude-sonnet-5-5"
     messages: list[dict[str, Any]] = [{"role": "user", "content": task["task"]}]
     seen = ""  # what successful run_action calls returned: the answer's facts must come from here
     for _ in range(COMPOUND_TURNS):
