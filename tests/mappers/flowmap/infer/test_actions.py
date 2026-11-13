@@ -641,6 +641,21 @@ def test_html_holding_the_first_page_of_a_longer_list_is_enough() -> None:
     assert out.steps[-1]["extract"]["items"]["type"] == "css"
 
 
+def test_of_two_requests_to_one_path_the_one_holding_the_results_is_used() -> None:
+    """Remote OK: the page /?search=x (no results in it), then /?search=x&action=get_jobs answering the
+    results as bare rows. Both carry the input and share a path; the one holding the results is the action."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/?search=" + quote(v), rtype="document", ctype="text/html", body="<main>loading</main>")
+        rows = "".join(
+            f'<tr><td class="r"><a href="/j/{n}">{t}</a></td></tr>' for n, t in enumerate(names(v, kind))
+        )
+        b.add(SITE + "/?search=" + quote(v) + "&action=get_jobs", ctype="text/html", body=rows)
+
+    out = infer(flow(results_selector="td.r a"), runs_with(make))
+    assert out.steps[-1]["request"]["query"].get("action") == "get_jobs"
+
+
 def test_a_held_back_tie_goes_against_background_chatter() -> None:
     """LinkedIn's follow: the live-update subscription and a beacon with a random-token path are held back
     too (they're after the click); the follow itself wins the tie, and a write's stand-in response isn't

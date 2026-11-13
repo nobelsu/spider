@@ -442,9 +442,23 @@ def _groups(ctx: _Ctx) -> dict[tuple[str, str, str], dict[str, Exchange]]:
             elif not _carries_any(held, run) and _carries_any(ex, run):
                 # The same page blank first, then with the input (a GET form): the second is the action.
                 group[run.run_id] = ex
+            elif _carries_any(ex, run) and _shows(ctx, ex, run) > _shows(ctx, held, run):
+                # Several requests to one path, told apart by a query parameter (Remote OK: the page, then
+                # ?action=get_jobs with the results): the one holding what the page showed.
+                group[run.run_id] = ex
             elif held.status and 300 <= held.status < 400 and ex.redirected_from == held.id:
                 group[run.run_id] = ex  # redirected to the same place (LinkedIn's 307): use the target
     return groups
+
+
+def _shows(ctx: _Ctx, ex: Exchange, run: Run) -> float:
+    """Share of what the page showed (``run.visible``) that ``ex``'s response holds."""
+    if not run.visible:
+        return 0.0
+    if content_kind(ex) == "html":
+        selector = ctx.flow.results_selector if isinstance(ctx.flow.results_selector, str) else None
+        return _html_score(ex.body, selector, run.visible) if selector else 0.0
+    return _output_score(_doc(ex.body), run.visible)
 
 
 def _carries_any(ex: Exchange, run: Run) -> bool:
