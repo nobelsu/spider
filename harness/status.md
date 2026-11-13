@@ -3,7 +3,7 @@
 | Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |
 |---|---|---|---|---|---|---|
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
-| openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | $0.00 | 2026-11-12 22:24 8d1f67a |
+| openlibrary.org | 0/3 | 0/5 | 2/12 | 2/12 | $0.10 | 2026-11-13 09:41 f7ae7ba |
 | remoteok.com | 4/9 | 1/5 | 3/10 | 3/10 | $1.28 | 2026-11-13 08:55 ade0658 |
 | themoviedb.org | 27/34 | 0/5 | 6/11 | 8/11 | $1.73 | 2026-11-13 08:23 b2a513b |
 | ycombinator.com | 2/13 | 0/3 | 2/11 | 2/11 | $0.54 | 2026-11-13 09:06 4131bb8 |
@@ -41,37 +41,38 @@
 
 ## openlibrary.org
 
-- search_books: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- search_books_filtered: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- search_books_page: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- advanced_search_books: map: the agent gave up: After submitting the search (title "the hobbit", author "tolkien"), Open Library opened a "Human Verification" page with a "Verify you are human" button instead of showing results. I didn't click it, because the check is there to stop automated tools, so the results can't be reach
-- search_authors: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- search_subjects: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- search_lists: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- search_inside_books: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- view_work: map: the agent gave up: Opening /works/OL27448W redirects to a "Human Verification" page that asks the visitor to verify they are human. It's a check against automated visitors, so I didn't click through it. The work page can't be reached until a person completes the check.
-- list_work_editions: map: the agent gave up: Open Library is showing a "Verify you are human" check before the work page will load, so I can't reach the editions table. The editions data loaded once (253 editions), but its titles couldn't be recorded as results.
-- view_edition: map: internal error (Error)
-- lookup_isbn: map: internal error (Error)
-- view_author: map: internal error (Error)
-- list_author_works: map: internal error (Error)
-- browse_subject: map: internal error (Error)
-- list_subjects: map: internal error (Error)
-- view_trending: map: internal error (Error)
-- view_list: map: internal error (Error)
-- browse_lists: map: internal error (Error)
-- browse_publisher: map: internal error (Error)
-- browse_language: map: internal error (Error)
-- library_explorer: map: internal error (Error)
-- browse_collections: map: internal error (Error)
-- recent_changes: map: internal error (Error)
-- view_page_history: map: internal error (Error)
-- random_book: map: internal error (Error)
-- view_book_talks: map: internal error (Error)
-- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't do this. No websites are set up for me to use right now, so I can't search for authors, open J.R.R. Tolkien's page, list his works or look up when *The Hobbit* was first published. A search
-- Search books for 'Pride and Prejudice', open the work, and r: answer lacks ['Jane Austen', '1813']: I couldn't do this. The tools have no websites set up at all: the list of available sites came back empty, and searching for a book-search action found nothing. So I couldn't search for "Pride and Pre
-- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['Dune', 'Frank Herbert', '1920']: I couldn't do this lookup. No websites are set up for me to use, so I had no way to look up ISBN 9780441013593, follow it to its work, or check the author's page. That means I can't give you the title
-- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I couldn't do this. There are no websites set up for me to use, and searching for a "search subjects" action returned nothing. So I couldn't search subjects for "whales", open the subject page or find
+- search_books: map: no real run to infer from
+- search_books_filtered: map: internal error (TimeoutError)
+- search_books_page: map: the agent gave up: Open Library redirects to a human verification page, and the page then failed to load. I can't reach the search results.
+- advanced_search_books: not run: https://openlibrary.org/ didn't answer for 10 minutes
+- search_authors: not run: the site was down
+- search_subjects: not run: the site was down
+- search_lists: not run: the site was down
+- search_inside_books: not run: the site was down
+- view_work: not run: the site was down
+- list_work_editions: not run: the site was down
+- view_edition: not run: the site was down
+- lookup_isbn: not run: the site was down
+- view_author: not run: the site was down
+- list_author_works: not run: the site was down
+- browse_subject: not run: the site was down
+- list_subjects: not run: the site was down
+- view_trending: not run: the site was down
+- view_list: not run: the site was down
+- browse_lists: not run: the site was down
+- browse_publisher: not run: the site was down
+- browse_language: not run: the site was down
+- library_explorer: not run: the site was down
+- browse_collections: not run: the site was down
+- recent_changes: not run: the site was down
+- view_page_history: not run: the site was down
+- random_book: not run: the site was down
+- view_book_talks: not run: the site was down
+- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't do this task. The tools show no available sites, and a search for author actions returned nothing. I have no way to search authors, open an author page, list works or look up the first publ
+- Search books for 'Pride and Prejudice', open the work, and r: answer lacks ['Jane Austen', '1813']: I couldn't do this. The tools showed no available sites or book-search actions, so I couldn't search for "Pride and Prejudice" or open the work. I haven't looked up its author or first publication yea
+- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['Dune', 'Frank Herbert', '1920']: I couldn't look up ISBN 9780441013593. The tools list no available sites, and a search for an ISBN lookup action returned nothing. That means I couldn't get to the book's work page or the author page,
+- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I can't do this. The tools show no available sites or actions, so I couldn't search subjects for "whales", open a subject page, or find a top book and its author.
+- Search books for 'Adventures of Huckleberry Finn', open the : answer lacks ['Samuel (Langhorne )?Clemens']: I can't do this task. `find_actions` returned no available sites or actions, so I have no way to search for books, open the work or look up the author. I haven't found Mark Twain's real name through t
 - search: find books about the french revolution: got []
 - search: who wrote dune and when were they born: got []
 - search: look up a book from its ISBN number: got []

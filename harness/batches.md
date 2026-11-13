@@ -70,3 +70,16 @@ First try total: 6/76 actions.
 
 - Recorded since 03:00: Google $7.74, Remote OK $2.79, TMDB $2.84 (Opus recorder), Hacker News $0.77 (Sonnet).
   Runs before tracking started (first try) aren't counted.
+
+### Mapping approach changes (2026-11-13 morning)
+
+- `007a681` fewer requests per map: headers dropped in one request when none is needed; no blocking test
+  (a browser replay per candidate) when one request clearly holds the results.
+- `3897bc8` + `befb832` the front door: a public read is first mapped onto the site's own public API (from
+  its start page's API/docs/feed links and Claude's knowledge), kept only if it's on the site's own hosts
+  and, run through the executor, gives real results that change when each input changes on its own.
+  Otherwise the browser records it as before. First real use: Remote OK filter_jobs_by_location mapped on
+  remoteok.com/api without a browser (it then failed the check because the API ignores location, which the
+  per-input proof now catches).
+- Open Library refuses connections from this machine again (10:25), so its front door (search.json) is
+  untested on the real site; Hacker News still serves "Sorry.".
