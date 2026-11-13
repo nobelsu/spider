@@ -10,7 +10,7 @@ the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with
 | news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1) |
 | openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
 | remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | |
-| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | |
+| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 25/38, 2/5, 7/11 (fixes 1-2) |
 | google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | |
 
 First try total: 6/76 actions.
@@ -28,4 +28,7 @@ First try total: 6/76 actions.
 ### Fixes
 
 1. `4c8dc0a` params: typed text values converted ("2" for an integer). HN 3/13 to 8/13.
-2. flowmap: a result's text read as a screen reader names it (text, aria-label, title, image alt). TMDB re-run pending.
+2. flowmap: a result's text read as a screen reader names it (text, aria-label, title, image alt).
+   With fix 1: TMDB 2/38 to 25/38.
+3. `2390e24` flowmap: a task is a write only when it starts with a change (six TMDB reads were held as writes).
+   Also `95b4fb9`: recorder prompt caching; labels and privacy checks on Sonnet 5.5.
