@@ -6,7 +6,7 @@
 | openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | $0.00 | 2026-11-12 22:24 8d1f67a |
 | remoteok.com | 4/9 | 1/5 | 3/10 | 3/10 | $1.28 | 2026-11-13 08:55 ade0658 |
 | themoviedb.org | 27/34 | 0/5 | 6/11 | 8/11 | $1.73 | 2026-11-13 08:23 b2a513b |
-| ycombinator.com | 2/13 | 0/3 | 2/11 | 3/11 | $0.55 | 2026-11-13 06:54 1e8066e |
+| ycombinator.com | 2/13 | 0/3 | 2/11 | 2/11 | $0.54 | 2026-11-13 09:06 4131bb8 |
 
 ## google.com
 
@@ -125,23 +125,24 @@ There's also no tool for searching collections by name. I
 
 ## ycombinator.com
 
-- list_front_page: check 2 {'page': 3}: ERROR: {'code': 'ERROR', 'message': "HTTP 403 from GET /news; the action's example returned SUCCESS, so the input was probably bad", 'hint': None, 'step': 'news', 'ret
 - list_newest_stories: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
+- list_past_front_page: map: the mapped actions don't work yet
 - list_newest_comments: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
-- list_ask_hn: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
-- list_jobs: map: the agent gave up: The jobs page at news.ycombinator.com/jobs only shows "Sorry." and has no job listings. I reloaded it once and got the same result.
-- list_best_stories: map: the page's HTML doesn't hold what the page showed (20261113T065219-89ab-real0: 'span.titleline a' finds 0% of the visible results (the page may fill them in with scripts))
-- list_stories_from_site: map: the agent gave up: The site's "from?site=apnews.com" page only shows "Sorry." and lists no stories, so I couldn't get the domain's stories.
+- list_ask_hn: map: the agent gave up: The Ask HN page at news.ycombinator.com/ask only shows "Sorry." and no posts. I tried the plain URL and the version with ?p=1, and both gave the same result.
+- list_jobs: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
+- list_best_stories: map: the agent gave up: Loading the best page with the page=1 parameter (best?p=1) returned a "Sorry." error page. The default /best page already showed page 1, but the parameter couldn't be applied.
+- list_stories_from_site: map: replaying example {"site": "Jensen Huang resigns"} gave PAGE_CHANGED (GET /from returned content type 'text/plain; charset=utf-8', expected html; needs SUCCESS with at least 1 items)
 - get_item: map: get_item wasn't saved: it would hold personal data (id), with no public stand-in
-- get_user_profile: map: the agent gave up: The profile page for id=PaulHoule only shows "Sorry." so the profile can't be viewed.
-- list_user_submissions: map: the agent gave up: The submitted page for user PaulHoule only shows "Sorry." No stories are listed, so the task can't be done.
-- list_user_comments: map: the agent gave up: The site returned "Sorry." for both the threads and comments pages for PaulHoule, so I couldn't list any comments.
-- On Hacker News, open the profile of user pg and tell me when: answer lacks ['(?i)2006|oct']: I couldn't get this from Hacker News. The tools I have for the site only list front-page stories, past front pages and Show HN posts. None of them opens a user profile, so I can't tell you when pg's a
+- get_user_profile: map: the agent gave up: The profile page for id=PaulHoule only shows "Sorry." in place of the user's profile details, so I couldn't read them.
+- list_user_submissions: map: the agent gave up: The site returns only "Sorry." for the submitted page for PaulHoule, so I couldn't list the stories.
+- list_user_comments: map: the agent gave up: The site returned only "Sorry." for both the threads and comments pages for PaulHoule, so no comments could be listed.
+- On Hacker News, open the profile of user pg and tell me when: answer lacks ['(?i)2006|oct']: I couldn't get pg's profile. The only Hacker News actions available to me are `list_front_page` and `list_show_hn`, and neither one looks up a user profile. So I can't tell you when the account was cr
 - On Hacker News, list the stories submitted from rust-lang.or: the answer has ['(?i)comment'], but no run_action returned it (known, not looked up)
 - On Hacker News, find the newest Ask HN post, open it, and te: the answer has ['(?i)ask hn'], but no run_action returned it (known, not looked up)
 - search: latest submissions just posted: got ['list_show_hn']
+- search: HN front page from last week on a certain date: got ['list_front_page', 'list_show_hn']
 - search: show me Ask HN questions: got ['list_show_hn']
 - search: startup job openings at YC companies: got ['list_show_hn']
-- search: read the comment thread on a story: got ['list_front_page', 'list_past_front_page', 'list_show_hn']
+- search: read the comment thread on a story: got ['list_front_page', 'list_show_hn']
 - search: how much karma does this user have: got []
-- search: all articles submitted from nature.com: got ['list_past_front_page', 'list_show_hn', 'list_front_page']
+- search: all articles submitted from nature.com: got ['list_front_page', 'list_show_hn']

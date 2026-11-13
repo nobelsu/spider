@@ -7,9 +7,9 @@ the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with
 
 | Site | Kind | First try | Now |
 |---|---|---|---|
-| news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1) |
+| news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1); since 06:50 it serves "Sorry." to us (runs at 06:50 and 09:00 don't count) |
 | openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
-| remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | 3/9, 2/5, 4/10 (fixes 1-6) |
+| remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | 4/9, 1/5, 3/10 (fixes 1-14, $1.28) |
 | themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 27/34 tested, search top-3 8/11 (fixes 1-13, $1.73; TMDB rate-limited the last 4 actions and the compound tasks) |
 | google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | 0/15 (fixes 1-6); Google now answers the headless browser with "Oops, something went wrong"; run at milestones only |
 
@@ -48,6 +48,9 @@ First try total: 6/76 actions.
 13. `40f78e6` flowmap: of several same-path requests carrying the inputs, the one holding the results is used.
     Checked (12+13): Remote OK search_jobs, filter_jobs_by_salary pass.
 14. `a4f885e` flowmap: a read whose request uses none of its typed inputs isn't mapped (TMDB popular lists).
+15. `4131bb8` flowmap: options match inputs by their words (icons aside); a choice's second example comes
+    from the nearest list. Remote OK sort_jobs and view_related_jobs now record (they fail later, in
+    inference).
 
 ### Sites turning us away
 

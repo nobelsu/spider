@@ -33,3 +33,5 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-13 07:13	40f78e6	remoteok.com	2/4	0/0	0/0	0/0	3.3	check fixes 12-13	21	0.50
 2026-11-13 08:23	b2a513b	themoviedb.org	27/34	0/5	6/11	8/11	38.2	fixes 1-13	168	1.73
 2026-11-13 08:55	ade0658	remoteok.com	4/9	1/5	3/10	3/10	6.7	fixes 1-14	64	1.28
+2026-11-13 09:00	4131bb8	remoteok.com	0/2	0/0	0/0	0/0	1.7	check fix 15	7	0.17
+2026-11-13 09:06	4131bb8	ycombinator.com	2/13	0/3	2/11	2/11	6.0	fixes 1-15	58	0.54
