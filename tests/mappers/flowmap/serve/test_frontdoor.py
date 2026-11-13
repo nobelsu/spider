@@ -78,6 +78,27 @@ async def test_an_api_that_ignores_the_input_or_gives_nothing_is_not_used(site_u
     assert await door(site_url, {"found": False}) is None
 
 
+async def test_an_input_the_api_ignores_is_caught(site_url: str) -> None:
+    """Remote OK's API took location but ignored it; changing the query alone made the results differ, so
+    it passed. Each input is changed on its own now."""
+    answer = proposal(
+        site_url + "/api/products?q={{params.query}}&colour={{params.colour}}",
+        second_inputs=[{"name": "query", "value": "mug"}, {"name": "colour", "value": "blue"}],
+    )
+    out = await front_door(
+        site="127.0.0.1",
+        start_url=site_url + "/",
+        action="search_products",
+        task="search products by name and colour",
+        inputs={"query": "lamp", "colour": "red"},
+        card=None,
+        executor=executor(),
+        user="u",
+        client=Proposer(answer),
+    )
+    assert out is None
+
+
 def test_only_the_sites_own_hosts_are_allowed() -> None:
     assert allowed("https://openlibrary.org/search.json", "openlibrary.org", [])
     assert allowed("https://hn.algolia.com/api/v1/search", "ycombinator.com", ["hn.algolia.com"])

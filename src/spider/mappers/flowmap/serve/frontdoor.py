@@ -192,19 +192,28 @@ async def prove(
     executor: Executor,
     user: str,
 ) -> str | None:
-    """Why the action isn't proven (None when it is): both input sets give real, different results."""
+    """Why the action isn't proven (None when it is): the inputs give real results, and changing each input
+    on its own changes them (an API that ignores a parameter would otherwise pass on another one's change)."""
     report = validate_card(card)
     if not report.ok or report.card is None:
         return f"the card isn't valid ({'; '.join(report.errors[:2])})"
-    seen = []
-    for values in (inputs, second):
+
+    async def results(values: dict[str, str]) -> str | list[Any]:
         env = await executor.run_internal(report.card, 0, name, dict(values), user)
         data = env.data if isinstance(env.data, list) else [env.data] if env.data else []
         if env.status != ResultCode.SUCCESS or not _real(data):
             return f"{json.dumps(values)} gave {env.status} with {len(data)} rows"
-        seen.append(json.dumps(data, sort_keys=True, default=str))
-    if seen[0] == seen[1]:
-        return "different inputs gave the same results"
+        return data
+
+    base = await results(inputs)
+    if isinstance(base, str):
+        return base
+    for input_name in inputs:
+        changed = await results({**inputs, input_name: second[input_name]})
+        if isinstance(changed, str):
+            return changed
+        if json.dumps(changed, sort_keys=True, default=str) == json.dumps(base, sort_keys=True, default=str):
+            return f"changing {input_name} didn't change the results (the API may ignore it)"
     return None
 
 
