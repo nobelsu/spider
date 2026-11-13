@@ -613,6 +613,20 @@ def test_a_page_where_the_replay_saw_no_results_is_not_mapped() -> None:
         infer(flow(), runs_with(make))
 
 
+def test_a_cookie_consent_request_loses_a_tie() -> None:
+    """TMDB: the consent manager's files (/privacy/<id>/consent/<id>.json) were taken for the action. A
+    consent manager's request is background, like a tracking ping: the site's own request wins a tie."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        body = results(names(v, kind))
+        b.add(
+            SITE + "/privacy/ef7c82da/consent/secret_ac73c28e/secret_ac73c28e.json?q=" + quote(v), body=body
+        )
+        b.add(SITE + "/api/search?q=" + quote(v), body=body)
+
+    assert "/api/search" in search_step(infer(flow(), runs_with(make)))["request"]["url"]
+
+
 def test_a_held_back_tie_goes_against_background_chatter() -> None:
     """LinkedIn's follow: the live-update subscription and a beacon with a random-token path are held back
     too (they're after the click); the follow itself wins the tie, and a write's stand-in response isn't

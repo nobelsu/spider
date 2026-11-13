@@ -34,7 +34,10 @@ from spider.run.request.extract import STREAM_ROW, css_items, html_selector, res
 
 # Endpoints that sound like the page's background chatter, not an action: only ever a tie-breaker.
 BACKGROUND = re.compile(
-    r"realtime|subscri|presence|track|telemetry|metric|analytic|beacon|collect|/events?\b|/log\b|ping", re.I
+    r"realtime|subscri|presence|track|telemetry|metric|analytic|beacon|collect|/events?\b|/log\b|ping"
+    # cookie-consent managers' requests (OneTrust, Cookiebot, TCF frameworks): config and banner text
+    r"|consent|cookielaw|onetrust|otsdk|cookiebot|/cmp\b|gdpr|/privacy/",
+    re.I,
 )
 # A path that is one random-looking token (``/tapi2hqLqA7G0fpO``): a bot-detection or tracking beacon.
 OPAQUE = re.compile(r"^/?(?=[A-Za-z0-9]*[A-Z])(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[0-9])[A-Za-z0-9]{10,}/?$")
