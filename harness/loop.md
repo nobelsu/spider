@@ -77,4 +77,7 @@ Work goes in batches of five sites, recorded in `harness/batches.md` (create it 
   own gateway.
 - Never commit `harness/work/`, captures, flows of real sites, `.env` or cookies. Never print cookie values
   or auth headers.
-- Go easy on sites: one harness run at a time, and no tight retry loops.
+- Go easy on sites: one harness run at a time, and no tight retry loops. Leave at least 2 hours between
+  full runs of the same site (`history.tsv` has the times) and work on another site meanwhile; Hacker
+  News, Open Library and Google all started turning us away after a few runs close together. A site that
+  answers 403/429 gets skipped as "not run"; leave it for a few hours.

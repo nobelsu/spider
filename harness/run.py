@@ -277,6 +277,17 @@ async def reachable(url: str, wait_s: int = 600) -> bool:
         await asyncio.sleep(30)
 
 
+async def home_status(url: str) -> int:
+    """The HTTP status a plain request to ``url`` gets (0 when it gets none)."""
+    import httpx
+
+    try:
+        async with httpx.AsyncClient(timeout=10, follow_redirects=True) as client:
+            return (await client.get(url)).status_code
+    except httpx.HTTPError:
+        return 0
+
+
 async def check_action(t: Tools, site: dict[str, Any], action: dict[str, Any]) -> Result:
     name, domain = action["name"], site["site"]
     why = await map_action(t, site, action)
@@ -397,6 +408,12 @@ async def check_site(site: dict[str, Any], only: str | None) -> SiteReport:
                 report.results.append(Result(action["name"], "skipped", False, "not run: the site was down"))
                 continue
             result = await check_action(t, site, action)
+            recent = [r for r in report.results if r.kind == "action"][-2:] + [result]
+            if not result.ok and len(recent) == 3 and not any(r.ok for r in recent):
+                status = await home_status(site["url"])
+                if status in (403, 429, 503):  # the site is turning us away (Hacker News's "Sorry.", 403)
+                    site["_down"] = True
+                    result = Result(result.name, "skipped", False, f"not run: the site answers {status}")
             mark = "skip" if result.kind == "skipped" else "pass" if result.ok else "FAIL"
             print(f"  {mark}  {result.name}  {result.why}", flush=True)
             report.results.append(result)

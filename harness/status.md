@@ -2,34 +2,33 @@
 
 | Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |
 |---|---|---|---|---|---|---|
-| google.com | 0/16 | 0/4 | 2/12 | 2/12 | $7.74 | 2026-11-13 02:38 2802bf9 |
+| google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
 | openlibrary.org | 0/27 | 1/5 | 2/12 | 2/12 | $0.00 | 2026-11-12 22:24 8d1f67a |
-| remoteok.com | 1/9 | 2/5 | 3/10 | 3/10 | $2.79 | 2026-11-13 02:50 2802bf9 |
-| themoviedb.org | 15/38 | 0/5 | 0/11 | 1/11 | $2.84 | 2026-11-13 03:53 16c9add |
-| ycombinator.com | 8/13 | 1/3 | 4/11 | 6/11 | $0.77 | 2026-11-13 04:04 80712d2 |
+| remoteok.com | 2/9 | 3/5 | 4/10 | 4/10 | $1.48 | 2026-11-13 06:48 1e8066e |
+| themoviedb.org | 27/38 | 1/5 | 5/11 | 5/11 | $2.39 | 2026-11-13 06:20 a8028d5 |
+| ycombinator.com | 2/13 | 0/3 | 2/11 | 3/11 | $0.55 | 2026-11-13 06:54 1e8066e |
 
 ## google.com
 
-- search_flights: map: the action's response is json, not JSON (server-rendered pages need regex extraction, which flowmap doesn't do yet)
-- search_multi_city: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- filter_flight_results: map: request_map: {'status': 'ERROR', 'error': 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
-- sort_flight_results: map: the agent gave up: I couldn't apply the "Price" sort. The New York to London round-trip search (Sep 10–17, 2027) loaded, but my clicks on the only sort control, "Sorted by top flights, Change sort order.", were blocked twice because they looked like they would change something. I switched to the "Ch
-- show_more_flights: map: the response doesn't hold what the page showed (20261113T013412-20d9-real0: the best match covers 0% of the visible values (needs 60%))
-- view_flight_details: map: the agent gave up: result_index "1" can't be typed or chosen anywhere on Google Flights, so I couldn't record a step that uses it. The flight details are open on the results page for New York to London, Sep 10–17, 2027. The first result is United UA 122, a nonstop Boeing 787: Newark (EWR) 9:35 AM to
-- view_return_flights: map: the agent gave up: The return flights for departing result index 1 (British Airways nonstop, Newark 9:30 PM → Heathrow 9:30 AM next day) are on screen: 9 nonstop returns on Sep 17, from £603 to £4,759 round trip. But the recorder keeps rejecting the result because the input departing_result_index = 
-- view_booking_options: map: the agent gave up: The booking options are on screen but I couldn't finish recording: the checker rejected done three times because return_date and result_index weren't entered. Neither value has a field to fill. I ran the search for New York to London on 2027-09-10 as one way, since return_date was
-- view_price_insights: map: the response doesn't hold what the page showed (POST request treated as a read because the flow says read; the page showed no results in any real run, so the output is a guess)
-- view_date_grid: map: the response doesn't hold what the page showed (POST request treated as a read because the flow says read; the page showed no results in any real run, so the output is a guess)
-- view_calendar_prices: map: the agent gave up: The ticket type box already shows "Round trip", and I picked "Round trip" from its list, but the box is a custom control, so it can't be filled or selected as a field, and the recorder doesn't count the click as using the value. The calendar is open for New York to London with dep
-- explore_destinations: map: the agent gave up: The flexible-dates picker only offers "Next 6 months" and November through April. October isn't available (it appears to be in the past), so I can't search "1 week in October".
-- view_destination_details: map: the agent gave up: Google Travel Explore's date picker only offers "Next 6 months" or the months November through April. October isn't an option, so "1 week in October" can't be chosen exactly. The explore results also showed "Oops, something went wrong."
-- view_cheap_flights_from_city: map: the action's response is json, not JSON (server-rendered pages need regex extraction, which flowmap doesn't do yet)
+- search_flights: map: the agent gave up: Google Flights set up the search correctly (New York to London, Sep 10 to Sep 17 2027, 1 passenger, Economy). The results area only says "No results returned. Oops, something went wrong," even after I reloaded.
+- search_multi_city: map: the task wasn't done in 30 turns
+- filter_flight_results: map: the agent gave up: Filters were applied (nonstop, British Airways, 06:00-12:00 departure), but Google Flights returned "No results returned. Oops, something went wrong." even after reload.
+- sort_flight_results: map: the agent gave up: The search results loaded, but I couldn't change the sort order. The tool wouldn't let me click the "Sorted by top flights" control because this task is marked read-only and the click was treated as a change. The page is still on the default "Top flights" order.
+- show_more_flights: map: the agent gave up: Google Flights search for New York to London (2027-09-10 to 2027-09-17) returns "No results returned. Oops, something went wrong." even after reloading, so there is no results list to expand.
+- view_flight_details: map: every replay of the recording failed: step 13 (click) failed: TimeoutError: Locator.click: Timeout 10000ms exceeded.
+- view_return_flights: map: the agent gave up: Google Flights returned "Oops, something went wrong" with no results, even after reloading, so I couldn't select a departing flight or see the return options.
+- view_booking_options: map: the agent gave up: The booking options page for the selected itinerary loaded, but the task checker keeps rejecting my result because it says the result_index input was never used. I can't fix that, so I'm stopping.
+- view_price_insights: map: the agent gave up: Google Flights returned "Oops, something went wrong" with no results after searching and reloading. The price insights (low/typical/high, typical range, price history graph) never appeared.
+- view_date_grid: map: the agent gave up: Google Flights returns "Oops, something went wrong" with no results, so the date grid can't be shown.
+- view_calendar_prices: map: every replay of the recording failed: step 10 (click) failed: TimeoutError: Locator.click: Timeout 10000ms exceeded.
+- explore_destinations: map: the task wasn't done in 30 turns
+- view_destination_details: map: the task wasn't done in 30 turns
+- view_cheap_flights_from_city: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
 - view_route_info: map: the action's response is json, not JSON (server-rendered pages need regex extraction, which flowmap doesn't do yet)
-- track_prices: map: the map didn't finish in time
-- Search round-trip flights from San Francisco to Tokyo for Oc: answer lacks ['(?i)(NRT|HND|Narita|Haneda)']: I couldn't do this search. No flight or travel sites are set up in my tools right now; the list of available sites came back empty. So I couldn't search San Francisco to Tokyo round trips for Oct 5–15
-- Find one-way flights from Chicago to Miami on Nov 2, sort by: answer lacks ['(?i)(ORD|MDW)', '\\$\\d+']: I couldn't do this. No flight or travel sites are set up in the tools I can use, so I couldn't search Chicago to Miami flights on Nov 2, sort them by price or see where the cheapest one can be booked.
+- Search round-trip flights from San Francisco to Tokyo for Oc: answer lacks ['(?i)(NRT|HND|Narita|Haneda)']: I can't do this search. No sites are set up in the tools I have, and the action search for round-trip flights returned nothing. So I couldn't search San Francisco to Tokyo flights for Oct 5–15, filter
+- Find one-way flights from Chicago to Miami on Nov 2, sort by: answer lacks ['(?i)(ORD|MDW)', '\\$\\d+']: I couldn't do this. The tools I have don't include any flight-search site, and the list of available sites came back empty. I couldn't search Chicago to Miami flights for Nov 2, sort them by price, or
 - Explore destinations from London for a weekend in November u: the answer has ['(?i)Amsterdam', '(?i)AMS', '£\\d+'], but no run_action returned it (known, not looked up)
-- Search New York to London Sep 10–17, check price insights, t: answer lacks ['(?i)(low|typical|high)', '\\$\\d+']: I couldn't do this because no websites are connected to my tools right now. My search for flight, price-insight and date-grid actions found nothing, and the list of available sites is empty. That mean
+- Search New York to London Sep 10–17, check price insights, t: answer lacks ['(?i)(low|typical|high)', '\\$\\d+']: I can't do this task. No sites are available through my tools, and searching for flight actions returned nothing. I haven't searched New York to London for Sep 10–17, checked price insights, or looked
 - search: cheap flights nyc to london next month: got []
 - search: only nonstop flights on united: got []
 - search: order flights by shortest duration: got []
@@ -39,7 +38,6 @@
 - search: fly into paris and out of rome: got []
 - search: are prices low right now for this route: got []
 - search: which sites sell this ticket: got []
-- search: alert me when the fare drops: got []
 
 ## openlibrary.org
 
@@ -87,72 +85,62 @@
 
 ## remoteok.com
 
-- search_jobs: map: the response doesn't hold what the page showed (20261113T023904-855e-real0: the best match covers 2% of the visible values (needs 60%))
-- filter_jobs_by_location: check 1 {'location': 'Worldwide', 'query': 'engineer'}: missing ['Worldwide']
-- filter_jobs_by_salary: check 1 {'min_salary': '150000', 'query': 'developer'}: EMPTY: 
-- sort_jobs: map: the agent gave up: I sorted the Python search by highest paid, and the page shows the sorted list (https://remoteok.com/?search=python&order_by=salary). Recording keeps failing because the input "highest paid" has to match an option exactly. The dropdown only has "💵 Highest paid" (value "salary"), a
-- load_more_jobs: map: the agent gave up: Remote OK loads more jobs through infinite scroll, and I couldn't get page 2 of the dev jobs list to show up in the page snapshot. Pressing End didn't show any new jobs, because the snapshot is cut off after the first ~14 rows. Adding ?offset=20 or ?page=2 to the URL had no effect
-- view_job_details: map: the page's HTML doesn't hold what the page showed (20261113T024453-76d3-real0: 'a.preventLink' finds 19% of the visible results (the page may fill them in with scripts))
-- view_company_jobs: map: too unsure to write a card (confidence 0.45) (the chosen request was sent before the inputs were entered; the selector was rebuilt from the page's HTML ('a.preventLink'); the page renders its results on the server: they're read from its HTML)
-- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261113T024826-4bc9-real0: 'a.preventLink' finds 41% of the visible results (the page may fill them in with scripts))
-- Search for remote Python jobs, pick the first result, and op: answer lacks ['(?i)company|\\$']: I found the first remote Python job, but I couldn't open its details, so I don't have the salary. The first real listing in the Python category on RemoteOK (after a sponsored SafetyWing ad) is **Resea
+- search_jobs: map: the response doesn't hold what the page showed (20261113T064132-6b2e-real0: the best match covers 2% of the visible values (needs 60%))
+- filter_jobs_by_location: map: the response doesn't hold what the page showed (20261113T064251-de3e-real0: the best match covers 2% of the visible values (needs 60%))
+- filter_jobs_by_salary: map: the response doesn't hold what the page showed (20261113T064332-ec0c-real0: the best match covers 4% of the visible values (needs 60%))
+- sort_jobs: map: the agent gave up: The page shows the "python" search sorted by Highest paid (URL has order_by=salary). The recorder still rejected every completion because it didn't register the sort input as used.
+- view_job_details: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
+- view_company_jobs: check 1 {'company': 'Automattic'}: missing ['Automattic']
+- view_related_jobs: map: input 'job_title' is chosen from a list: give a second real value for it
+- List remote design jobs open to Europe, open one, and say wh: the answer has ['(?i)europe|worldwide|timezone'], but no run_action returned it (known, not looked up)
 - Find engineering jobs paying at least $150,000 sorted by hig: the answer has ['\\$\\s?1[5-9]\\d|\\$\\s?[2-9]\\d\\d'], but no run_action returned it (known, not looked up)
-- Open GitLab's company page, pick one of its jobs and list it: the answer has ['(?i)gitlab'], but no run_action returned it (known, not looked up)
-- search: remote rust developer jobs: got ['filter_jobs_by_salary', 'browse_jobs_by_category', 'filter_jobs_by_location']
-- search: only show roles paying over 120k: got ['browse_jobs_by_category']
-- search: sort by highest paying: got ['browse_jobs_by_category', 'filter_jobs_by_location', 'filter_jobs_by_salary']
-- search: see more results / next page: got ['browse_jobs_by_category', 'filter_jobs_by_location', 'filter_jobs_by_salary']
-- search: full description of this job posting: got ['filter_jobs_by_location', 'browse_jobs_by_category', 'filter_jobs_by_salary']
-- search: all openings at Automattic: got []
+- search: remote rust developer jobs: got ['view_company_jobs', 'browse_jobs_by_category', 'load_more_jobs']
+- search: jobs I can do from Europe: got ['load_more_jobs', 'browse_jobs_by_category', 'view_company_jobs']
+- search: only show roles paying over 120k: got []
+- search: sort by highest paying: got ['browse_jobs_by_category']
+- search: full description of this job posting: got ['view_company_jobs', 'browse_jobs_by_category', 'load_more_jobs']
 
 ## themoviedb.org
 
 - search_collections: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
-- search_companies: map: the request needs cookie '_OT_sm', which no request in the flow sets (it's probably a login cookie: set auth_provider in the flow)
+- search_companies: map: path segment 3 changes per run and I can't find where it comes from
+- browse_popular_movies: different inputs gave the same results
 - list_upcoming_movies: check 1 {'page': '2'}: 9 rows, wanted 10
-- list_top_rated_movies: map: the mapped actions don't work yet
-- browse_popular_tv: map: internal error (Error)
-- list_tv_airing_today: map: internal error (Error)
-- list_tv_on_the_air: map: internal error (Error)
-- list_top_rated_tv: map: internal error (Error)
-- list_popular_people: map: internal error (Error)
-- get_movie_details: map: internal error (Error)
-- get_movie_cast_crew: map: internal error (Error)
-- get_movie_reviews: map: internal error (TimeoutError)
-- get_movie_videos: map: internal error (Error)
-- get_movie_release_dates: map: internal error (Error)
-- get_movie_watch_providers: map: internal error (Error)
-- get_tv_details: map: internal error (Error)
-- list_tv_seasons: map: internal error (Error)
-- get_tv_season_episodes: map: internal error (Error)
-- get_tv_episode_details: map: the agent gave up: The episode page is open at /tv/1396-breaking-bad/season/1/episode/1, with season_number 1 and episode_number 1 both in the URL. It shows Breaking Bad S1E1 "Pilot": aired January 20, 2008, directed and written by Vince Gilligan, with 17 guest stars. The checker keeps saying season
+- browse_popular_tv: different inputs gave the same results
+- get_movie_cast_crew: map: two requests fit equally well (GET www.themoviedb.org/privacy/ef7c82da/consent/secret_ac73c28e39790bd3/secret_ac73c28e39790bd3.json; GET www.themoviedb.org/privacy/ef7c82da/consent/secret_ac73c28e39790bd3/01a02666-8207-7acb-8017-42e1dbfd6bb3/en.json)
+- get_tv_episode_details: map: the agent gave up: The episode page loaded with the right data. Every time I called done, the recorder rejected it because it said season_number "1" was never used. I had put that value in the URL, so I couldn't find another way to use it.
 - list_popular_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
 - list_upcoming_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
 - view_leaderboard: check 2 {'page': '1'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
 - browse_support_forums: different inputs gave the same results
-- Search movies for 'Fight Club', open the 1999 film's details: answer lacks ['David Fincher']: I couldn't get the director or release year, because the tools don't include a way to open a movie's details page. Searching themoviedb.org for "Fight Club" turned up two movies with that exact title:
-- Search TV shows for 'Breaking Bad', open the show, list its : answer lacks ['Felina']: I found Breaking Bad on TMDB (themoviedb.org) as the first search result, show ID 1396 (/tv/1396-breaking-bad). I couldn't do the rest. The site's tools have no way to open the show's details page, li
-- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I couldn't get Tom Hanks's birthplace or birth year from the site. Searching people for "Tom Hanks" on TMDB found his profile (person ID 31, /person/31-tom-hanks). But the profile tool only returns th
-- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Keanu Reeves', 'Neo'], but no run_action returned it (known, not looked up)
-- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter Collection is **Harry Potter and the Philosopher's Stone** (/movie/671). TMDB doesn't have a search just for collections, so I ran a general search for "Harry Potter
+- Search movies for 'Fight Club', open the 1999 film's details: the answer has ['David Fincher'], but no run_action returned it (known, not looked up)
+- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I found Tom Hanks's profile on TMDB, but I can't give you his birthplace or birth year from this tool. The profile action only returns the movies he's known for, such as Forrest Gump, Toy Story and Ca
+- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Neo'], but no run_action returned it (known, not looked up)
+- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter collection is **Harry Potter and the Philosopher's Stone**. The tools I had couldn't search collections by name, so I opened the collection directly using ID 1241, t
 - search: find a film by its title: got ['browse_popular_movies', 'get_collection_details', 'get_company_details']
-- search: who played in Inception full cast list: got ['get_tv_cast_crew', 'list_discussions', 'list_genre_movies']
-- search: best rated movies of all time: got ['list_keyword_movies', 'search_all', 'browse_popular_movies']
-- search: what TV shows have new episodes today: got ['search_tv_shows', 'get_tv_cast_crew', 'list_popular_awards']
-- search: episode list for season 2 of a series: got ['list_keyword_movies', 'get_tv_cast_crew', 'list_discussions']
-- search: actor biography and birthday: got ['get_tv_cast_crew', 'browse_popular_movies', 'browse_support_forums']
-- search: movies coming out soon in cinemas: got ['list_genre_movies', 'list_keyword_movies', 'list_now_playing_movies']
-- search: where can I stream this movie: got ['list_movie_discussions', 'list_discussions', 'list_genre_movies']
+- search: who played in Inception full cast list: got ['get_tv_cast_crew', 'list_genre_movies', 'list_movie_discussions']
+- search: actor biography and birthday: got ['get_tv_cast_crew', 'browse_popular_movies', 'browse_popular_tv']
+- search: all films in the Star Wars franchise: got ['list_tv_on_the_air', 'search_all', 'list_popular_awards']
 
 ## ycombinator.com
 
-- list_ask_hn: check 1 {'page': 2}: 2 rows, wanted 10
-- list_jobs: different inputs gave the same results
+- list_front_page: check 2 {'page': 3}: ERROR: {'code': 'ERROR', 'message': "HTTP 403 from GET /news; the action's example returned SUCCESS, so the input was probably bad", 'hint': None, 'step': 'news', 'ret
+- list_newest_stories: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
+- list_newest_comments: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
+- list_ask_hn: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
+- list_jobs: map: the agent gave up: The jobs page at news.ycombinator.com/jobs only shows "Sorry." and has no job listings. I reloaded it once and got the same result.
+- list_best_stories: map: the page's HTML doesn't hold what the page showed (20261113T065219-89ab-real0: 'span.titleline a' finds 0% of the visible results (the page may fill them in with scripts))
+- list_stories_from_site: map: the agent gave up: The site's "from?site=apnews.com" page only shows "Sorry." and lists no stories, so I couldn't get the domain's stories.
 - get_item: map: get_item wasn't saved: it would hold personal data (id), with no public stand-in
-- get_user_profile: check 1 {'id': 'gumby'}: missing ['karma']
-- list_user_comments: check 1 {'id': 'gumby'}: missing ['gumby']
-- On Hacker News, open the profile of user pg and tell me when: the answer has ['(?i)karma'], but no run_action returned it (known, not looked up)
+- get_user_profile: map: the agent gave up: The profile page for id=PaulHoule only shows "Sorry." so the profile can't be viewed.
+- list_user_submissions: map: the agent gave up: The submitted page for user PaulHoule only shows "Sorry." No stories are listed, so the task can't be done.
+- list_user_comments: map: the agent gave up: The site returned "Sorry." for both the threads and comments pages for PaulHoule, so I couldn't list any comments.
+- On Hacker News, open the profile of user pg and tell me when: answer lacks ['(?i)2006|oct']: I couldn't get this from Hacker News. The tools I have for the site only list front-page stories, past front pages and Show HN posts. None of them opens a user profile, so I can't tell you when pg's a
 - On Hacker News, list the stories submitted from rust-lang.or: the answer has ['(?i)comment'], but no run_action returned it (known, not looked up)
-- search: what's on hacker news right now: got ['list_newest_comments', 'list_user_comments', 'get_user_profile']
-- search: latest submissions just posted: got ['list_user_submissions', 'list_ask_hn', 'list_newest_comments']
-- search: read the comment thread on a story: got ['list_newest_comments', 'list_user_comments', 'list_front_page']
+- On Hacker News, find the newest Ask HN post, open it, and te: the answer has ['(?i)ask hn'], but no run_action returned it (known, not looked up)
+- search: latest submissions just posted: got ['list_show_hn']
+- search: show me Ask HN questions: got ['list_show_hn']
+- search: startup job openings at YC companies: got ['list_show_hn']
+- search: read the comment thread on a story: got ['list_front_page', 'list_past_front_page', 'list_show_hn']
+- search: how much karma does this user have: got []
+- search: all articles submitted from nature.com: got ['list_past_front_page', 'list_show_hn', 'list_front_page']

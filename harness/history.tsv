@@ -16,3 +16,15 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-13 04:05	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	sonnet recorder repeat 2	5	0.01
 2026-11-13 04:06	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	opus recorder repeat 1	4	0.04
 2026-11-13 04:07	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	opus recorder repeat 2	4	0.01
+2026-11-13 05:28	4ee1a4d	google.com	0/15	0/4	2/11	2/11	18.6	fixes 1-6, sonnet recorder	312	7.40
+2026-11-13 05:36	4ee1a4d	remoteok.com	3/9	2/5	4/10	4/10	8.4	fixes 1-6, sonnet recorder	72	1.62
+2026-11-13 06:20	a8028d5	themoviedb.org	27/38	1/5	5/11	5/11	44.4	fixes 1-6, sonnet recorder	190	2.39
+2026-11-13 06:22	f465383	ycombinator.com	1/2	0/0	0/0	0/0	1.2	check fix 9	9	0.07
+2026-11-13 06:26	f465383	themoviedb.org	2/3	0/0	0/0	0/0	3.6	check fixes 7-9	22	0.58
+2026-11-13 06:34	d0af37e	themoviedb.org	2/2	0/0	0/0	0/0	2.6	check fix 10	10	0.15
+2026-11-13 06:37	d0af37e	themoviedb.org	0/2	0/0	0/0	0/0	2.8	paging evidence	9	0.15
+2026-11-13 06:48	1e8066e	remoteok.com	2/9	3/5	4/10	4/10	6.9	fixes 1-11	65	1.48
+2026-11-13 06:54	1e8066e	ycombinator.com	2/13	0/3	2/11	3/11	5.9	fixes 1-11	59	0.55
+2026-11-13 06:55	1e8066e	remoteok.com	0/1	0/0	0/0	0/0	0.9	with fix 11	7	0.14
+2026-11-13 06:56	1e8066e	remoteok.com	0/1	0/0	0/0	0/0	0.6	without fix 11	4	0.03
+2026-11-13 06:57	1e8066e+	remoteok.com	0/1	0/0	0/0	0/0	0.9	without fix 11	4	0.03
