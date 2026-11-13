@@ -597,15 +597,22 @@ def _ranked(
 # ---------- output ----------
 
 
+MIN_SERVED = 3  # results the HTML must hold for its first page to count on its own
+
+
 def _html_score(body: str | None, selector: str, visible: list[str]) -> float:
-    """Share of the visible results that ``selector`` finds in an HTML response."""
+    """Share of the visible results that ``selector`` finds in an HTML response. When the HTML holds fewer
+    results than the page showed (at least ``MIN_SERVED``), it's scored against the first that many shown:
+    the server sent the first page and the page's scripts added more as it scrolled (Remote OK, TMDB's
+    forums), and those first results are the action's."""
     if not body or not visible:
         return 0.0
     try:
         texts = [i["text"] for i in css_items(body, selector)]
     except Exception:
         return 0.0
-    return sum(1 for vis in visible if any(visible_match(t, vis) for t in texts)) / len(visible)
+    shown = visible[: len(texts)] if MIN_SERVED <= len(texts) < len(visible) else visible
+    return sum(1 for vis in shown if any(visible_match(t, vis) for t in texts)) / len(shown)
 
 
 def _html_output(ctx: _Ctx, main: dict[str, Exchange]) -> tuple[str, list[dict[str, Any]]]:

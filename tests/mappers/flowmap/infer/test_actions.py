@@ -627,6 +627,20 @@ def test_a_cookie_consent_request_loses_a_tie() -> None:
     assert "/api/search" in search_step(infer(flow(), runs_with(make)))["request"]["url"]
 
 
+def test_html_holding_the_first_page_of_a_longer_list_is_enough() -> None:
+    """Remote OK and TMDB's forums: the server sends the first results, the page's scripts add more as it
+    scrolls, so the page showed twice what the HTML holds. Those first results are the action's."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        shown = [f"{v.title()} job {n}" for n in range(8)] if kind == "real" else []
+        b.run.visible = shown
+        rows = "".join(f'<li class="r"><a href="/j/{n}">{t}</a></li>' for n, t in enumerate(shown[:4]))
+        b.add(SITE + "/search?q=" + quote(v), rtype="document", ctype="text/html", body=f"<ul>{rows}</ul>")
+
+    out = infer(flow(results_selector="li.r a"), runs_with(make))
+    assert out.steps[-1]["extract"]["items"]["type"] == "css"
+
+
 def test_a_held_back_tie_goes_against_background_chatter() -> None:
     """LinkedIn's follow: the live-update subscription and a beacon with a random-token path are held back
     too (they're after the click); the follow itself wins the tie, and a write's stand-in response isn't
