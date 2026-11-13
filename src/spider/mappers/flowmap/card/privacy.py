@@ -24,7 +24,6 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import os
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -32,7 +31,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 from spider.card import validate_card
 from spider.jobs.heal import example_passes
-from spider.mappers.flowmap.infer.label import DEFAULT_MODEL, FALLBACK_BETA, FALLBACK_MODELS
+from spider.mappers.flowmap.infer.label import FALLBACK_BETA, FALLBACK_MODELS, model_for
 from spider.mappers.flowmap.record.agent import _get, _has_credentials, _tool
 from spider.run.executor import Executor
 
@@ -287,7 +286,7 @@ async def _ask(
         import anthropic
 
         client = anthropic.AsyncAnthropic()
-    model = os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL
+    model = model_for("privacy")
     content = (
         f"Site: {card['domain']}\nAction: {action['name']}: {action.get('description', '')}\n"
         f"Example values:\n{json.dumps(values, indent=1)}\n"

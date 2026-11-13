@@ -19,14 +19,19 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 from spider.mappers.flowmap.infer.actions import registrable
-from spider.mappers.flowmap.infer.label import DEFAULT_MODEL, FALLBACK_BETA, FALLBACK_MODELS
+from spider.mappers.flowmap.infer.label import (
+    FALLBACK_BETA,
+    FALLBACK_MODELS,
+    cached_system,
+    cached_tools,
+    model_for,
+)
 from spider.mappers.flowmap.record.agent import WRITES, AgentError, _get, _has_credentials, _tool
 
 log = logging.getLogger(__name__)
@@ -133,7 +138,7 @@ async def propose_tasks(
         import anthropic
 
         client = anthropic.AsyncAnthropic()
-    model = os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL
+    model = model_for("explore")
     if via:
         ask = (
             f"This page is one that the results of {via} link to. The page now:\n{page}\n\n"
@@ -161,8 +166,8 @@ async def propose_tasks(
     kwargs: dict[str, Any] = {
         "model": model,
         "max_tokens": 16_000,
-        "system": SYSTEM,
-        "tools": [PROPOSE_TOOL],
+        "system": cached_system(SYSTEM),  # the same in every round of an explore
+        "tools": cached_tools([PROPOSE_TOOL]),
         "tool_choice": {"type": "auto"},
         "thinking": {"type": "adaptive"},
         "output_config": {"effort": "medium"},

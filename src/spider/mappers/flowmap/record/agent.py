@@ -42,7 +42,14 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from spider.mappers.flowmap.infer.actions import registrable
-from spider.mappers.flowmap.infer.label import DEFAULT_MODEL, FALLBACK_BETA, FALLBACK_MODELS
+from spider.mappers.flowmap.infer.label import (
+    FALLBACK_BETA,
+    FALLBACK_MODELS,
+    cached,
+    cached_system,
+    cached_tools,
+    model_for,
+)
 from spider.mappers.flowmap.record.flows import (
     Click,
     Fill,
@@ -487,7 +494,7 @@ async def record_with_agent(
         import anthropic
 
         client = anthropic.AsyncAnthropic()
-    model = os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL
+    model = model_for("record")
     lines: list[str] = []
 
     def note(line: str) -> None:
@@ -529,12 +536,14 @@ async def record_with_agent(
         kwargs: dict[str, Any] = {
             "model": model,
             "max_tokens": 16_000,
-            "system": SYSTEM,
-            "tools": TOOLS,
+            # Cached: the system prompt and tools, and the conversation up to this turn, which the next
+            # turn resends whole (each turn adds one snapshot; dropping an old one re-caches from there).
+            "system": cached_system(SYSTEM),
+            "tools": cached_tools(TOOLS),
             "tool_choice": {"type": "auto"},
             "thinking": {"type": "adaptive"},
             "output_config": {"effort": "medium"},
-            "messages": messages,
+            "messages": cached(messages),
         }
         if model in FALLBACK_MODELS:
             kwargs["betas"] = [FALLBACK_BETA]

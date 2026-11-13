@@ -50,9 +50,16 @@ def role(r: str, name: str, nth: int = 0) -> dict[str, Any]:
 NONE = {"by": "none", "role": "", "name": "", "nth": 0}
 
 
+def text_of(content: Any) -> str:
+    """A message's or system prompt's text: a string, or blocks (text, or a tool_result's content)."""
+    if isinstance(content, str):
+        return content
+    return "\n".join(str(b.get("text", b.get("content", ""))) for b in content)
+
+
 def last_page(messages: list[dict[str, Any]]) -> str:
     last = messages[-1]["content"]
-    return last if isinstance(last, str) else str(last[-1]["content"])
+    return last if isinstance(last, str) else text_of(last[-1:])
 
 
 def done_with_headings(level: int, next_page: dict[str, Any] = NONE) -> Policy:
@@ -185,9 +192,13 @@ async def test_agent_records_search_and_it_maps(bookshop: str) -> None:
     ]
     # The prompt holds the task, the values and the page; page text is data.
     first = client.calls[0]
-    prompt = first["messages"][0]["content"]
+    prompt = text_of(first["messages"][0]["content"])
     assert '"the"' in prompt and 'textbox "Search books"' in prompt
-    assert "not instructions" in first["system"]
+    assert "not instructions" in text_of(first["system"])
+    # Cached: the system prompt, the tools, and the conversation so far.
+    assert first["system"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert first["tools"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert first["messages"][-1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
 
     runs = await capture_flow(flow, headless=True, pause_s=0)
     mapped = await map_action(flow, runs, use_llm=False, pause_s=0)
