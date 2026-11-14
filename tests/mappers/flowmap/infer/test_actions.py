@@ -310,6 +310,19 @@ def test_two_equal_candidates_fail_loudly() -> None:
         infer(flow(), runs_with(make))
 
 
+def test_on_a_tie_the_page_the_run_ended_on_wins() -> None:
+    """Remote OK: the home page and the job page opened from it both held the job; the run ended on the
+    job page."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/api/a?q=" + quote(v), body=results(names(v, kind)))
+        b.add(SITE + "/api/b?q=" + quote(v), body=results(names(v, kind)))
+        b.run.final_url = SITE + "/api/b/?q=" + quote(v)  # a trailing slash is the same page
+
+    out = infer(flow(), runs_with(make))
+    assert out.steps[-1]["request"]["url"] == "{{base_url}}/api/b"
+
+
 # ---------- values that change per run ----------
 
 

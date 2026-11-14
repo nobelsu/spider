@@ -589,6 +589,15 @@ def request_sig(method: str, url: str, values: Iterable[str]) -> tuple[str, str,
     return method, parts.hostname or "", "/".join(segs)
 
 
+def _same_page(url: str, final_url: str) -> bool:
+    a, b = urlsplit(url), urlsplit(final_url)
+    return bool(final_url) and (a.netloc, a.path.rstrip("/"), a.query) == (
+        b.netloc,
+        b.path.rstrip("/"),
+        b.query,
+    )
+
+
 def _ranked(
     ctx: _Ctx, groups: dict[tuple[str, str, str], dict[str, Exchange]]
 ) -> list[tuple[Any, tuple[str, str, str], dict[str, Exchange]]]:
@@ -643,6 +652,11 @@ def _ranked(
         ok = sum(1 for ex in exs if ex.status and 200 <= ex.status < 300)
         if flow.inputs and not marker_hits and not real_hits and not out:
             continue
+        # Last on a tie: the page the run ended on, where the results were read (Remote OK's job page, not
+        # the home page it was opened from).
+        landed = sum(
+            1 for r in ctx.runs if r.run_id in by_run and _same_page(by_run[r.run_id].url, r.final_url)
+        )
         score = (
             round(out, 2),
             marker_hits + real_hits,
@@ -651,6 +665,7 @@ def _ranked(
             post,
             ok,
             json_resp,
+            landed,
         )
         scored.append((score, sig, by_run))
     if not scored:
