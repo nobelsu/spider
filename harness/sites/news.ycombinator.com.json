@@ -101,15 +101,6 @@
    "checks": [
     {
      "inputs": {
-      "page": 2
-     },
-     "min_items": 10,
-     "contains": [
-      "Ask HN"
-     ]
-    },
-    {
-     "inputs": {
       "page": 1
      },
      "min_items": 10,
@@ -117,7 +108,8 @@
       "Ask HN"
      ]
     }
-   ]
+   ],
+   "note": "2026-11-14: /ask had 27 posts and no page 2 (ask?p=2 is empty), so checks use page 1"
   },
   {
    "name": "list_show_hn",
@@ -151,26 +143,17 @@
    "name": "list_jobs",
    "task": "List job postings from YC companies. Each result shows the job title, company link and age.",
    "url": "https://news.ycombinator.com/jobs",
-   "map_inputs": {
-    "page": 1
-   },
+   "map_inputs": {},
    "checks": [
     {
-     "inputs": {
-      "page": 1
-     },
+     "inputs": {},
      "min_items": 10,
      "contains": [
       "YC"
      ]
-    },
-    {
-     "inputs": {
-      "page": 2
-     },
-     "min_items": 5
     }
-   ]
+   ],
+   "note": "2026-11-14: jobs pages by a cursor (jobs?next=<id>&n=31); ?p=2 is page 1 again, so no page input"
   },
   {
    "name": "list_best_stories",

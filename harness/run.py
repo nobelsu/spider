@@ -47,6 +47,7 @@ PRICES = {
     "claude-opus-5-5": (4.0, 20.0, 5.0, 0.20),
     "claude-opus-5": (5.0, 25.0, 6.25, 0.50),
     "claude-sonnet-5-5": (2.0, 10.0, 2.50, 0.10),
+    "claude-haiku-5-5": (0.10, 0.50, 0.125, 0.01),  # search re-ranking; no cache writes (1.25x input)
     "claude-fable-5-1": (10.0, 50.0, 12.50, 0.25),
 }
 USAGE_HOOK = HERE / "usage"
@@ -169,13 +170,57 @@ async def gateway(work: Path):
 
 
 class Tools:
-    """The gateway's MCP tools, called as an agent would."""
+    """The gateway's MCP tools, called as an agent would. A dropped connection is one failed call, not the
+    end of the run: the next call opens a fresh MCP session."""
 
-    def __init__(self, client: Any) -> None:
-        self.client = client
+    def __init__(self, url: str, key: str) -> None:
+        self.url, self.key = url, key
+        self.client: Any = None
+        self._task: asyncio.Task[None] | None = None
+        self._stop = asyncio.Event()
+
+    async def _open(self) -> None:
+        """Run one MCP session in its own task, so its transport failing can't take the run down with it."""
+        import httpx2
+        from mcp import Client
+        from mcp.client.streamable_http import streamable_http_client
+
+        ready: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+        self._stop = asyncio.Event()
+
+        async def session() -> None:
+            # No read timeout: actions and map jobs take minutes; check_action's own limit catches a hang.
+            http = httpx2.AsyncClient(
+                headers={"Authorization": f"Bearer {self.key}"}, timeout=httpx2.Timeout(30, read=None)
+            )
+            try:
+                async with (
+                    http,
+                    Client(
+                        streamable_http_client(self.url, http_client=http), mode="auto", cache=None
+                    ) as client,
+                ):
+                    ready.set_result(client)
+                    await self._stop.wait()
+            except BaseException as e:  # noqa: BLE001 - the transport's errors end this session only
+                if not ready.done():
+                    ready.set_exception(RuntimeError(f"MCP session failed: {type(e).__name__}"))
+            finally:
+                self.client = None
+
+        self._task = asyncio.create_task(session())
+        self.client = await ready
+
+    async def close(self) -> None:
+        self._stop.set()
+        if self._task is not None:
+            await asyncio.gather(self._task, return_exceptions=True)
 
     async def call(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
-        try:  # a dropped connection is one failed call, not the end of the run
+        try:
+            if self.client is None:
+                await self.close()
+                await self._open()
             result = await self.client.call_tool(name, args)
         except Exception as e:
             return {"status": "ERROR", "error": f"{name} failed: {type(e).__name__}: {str(e)[:200]}"}
@@ -188,14 +233,12 @@ class Tools:
 
 @asynccontextmanager
 async def tools(url: str, key: str):
-    import httpx2
-    from mcp import Client
-    from mcp.client.streamable_http import streamable_http_client
-
-    http = httpx2.AsyncClient(headers={"Authorization": f"Bearer {key}"}, timeout=120)
-    transport = streamable_http_client(url, http_client=http)
-    async with http, Client(transport, mode="auto", cache=None) as client:
-        yield Tools(client)
+    t = Tools(url, key)
+    await t._open()
+    try:
+        yield t
+    finally:
+        await t.close()
 
 
 # ---------- grading ----------

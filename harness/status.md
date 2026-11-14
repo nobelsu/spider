@@ -3,7 +3,7 @@
 | Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |
 |---|---|---|---|---|---|---|
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
-| openlibrary.org | 17/26 | 5/5 | 8/12 | 9/12 | $0.90 | 2026-11-14 13:02 8024d5e |
+| openlibrary.org | 15/18 | 0/5 | 10/12 | 11/12 | $0.52 | 2026-11-14 20:00 1e734a5 |
 | remoteok.com | 4/9 | 3/5 | 4/10 | 4/10 | $1.33 | 2026-11-14 11:20 646872d |
 | themoviedb.org | 23/25 | 0/5 | 5/11 | 5/11 | $1.44 | 2026-11-14 11:40 646872d |
 | ycombinator.com | 8/13 | 3/3 | 4/11 | 6/11 | $1.01 | 2026-11-13 16:22 0229d05 |
@@ -41,17 +41,26 @@
 
 ## openlibrary.org
 
-- advanced_search_books: map: the agent gave up: After submitting the search, Open Library showed a "Verify you are human" check. I stopped there and did not click it.
-- list_work_editions: check 2 {'work_id': 'OL893415W'}: ERROR: {'code': 'ERROR', 'message': "HTTP 404 from GET /works/OL893415W/editions.json; the action's example returned SUCCESS, so the input was probably bad", 'hint': N
-- browse_subject: check 1 {'subject': 'romance'}: missing ['Romance']
-- list_subjects: different inputs gave the same results
-- browse_lists: map: the agent gave up: Loading /lists?page=1 redirected to a "Verify you are human" check. I didn't click or try to get past it.
-- library_explorer: map: the agent gave up: The site redirected /explore to a "Verify you are human" check. I can't complete or bypass that check.
-- browse_collections: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
-- view_page_history: map: the agent gave up: The history page redirects to a "Verify you are human" check. I didn't click or try to get past it, so the revision history isn't available.
-- view_book_talks: map: the agent gave up: /booktalks redirects to an archive.org collection page that shows only "Loading..." with no book talk listings.
-- search: who wrote dune and when were they born: got []
-- search: all books by Agatha Christie: got ['random_book', 'search_books', 'search_books_filtered']
+- search_books_page: map: the agent gave up: The site redirected to a "Human Verification" page (verify you are human), a bot check I can't complete.
+- advanced_search_books: map: the agent gave up: After I submitted the search, Open Library showed a "Human Verification" page that asks me to verify I'm human. I didn't click it, so I got no search results.
+- browse_lists: map: the agent gave up: Loading /lists?page=1 redirected to a "verify_human" check. I can't get past a bot check, so I stopped.
+- browse_publisher: not run: https://openlibrary.org/ didn't answer for 10 minutes
+- browse_language: not run: the site was down
+- library_explorer: not run: the site was down
+- browse_collections: not run: the site was down
+- recent_changes: not run: the site was down
+- view_page_history: not run: the site was down
+- random_book: not run: the site was down
+- view_book_talks: not run: the site was down
+- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't complete this. Every call to Open Library failed with a connection error ("could not connect: All connection attempts failed"). That included the author search, which I tried three times, a
+- Search books for 'Pride and Prejudice', open the work, and r: answer lacks ['Jane Austen', '1813']: I couldn't complete this. Open Library's search failed every time I tried it, so I have no author or first-publication year from the site.
+
+I ran the book search twice and a filtered search once. Each
+- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['Dune', 'Frank Herbert', '1920']: I couldn't complete this lookup. Every request to Open Library failed with a connection error ("could not connect: All connection attempts failed"). That includes the ISBN lookup, which I tried twice,
+- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I couldn't find the author. Open Library didn't respond to any of my requests, so I never got to the whales subject or its top book.
+
+The subject search for "whales" failed with a connection error, an
+- Search books for 'Adventures of Huckleberry Finn', open the : the answer has ['Mark Twain', 'Samuel (Langhorne )?Clemens'], but no run_action returned it (known, not looked up)
 
 ## remoteok.com
 
