@@ -205,6 +205,8 @@ def test_a_typed_value_given_as_its_text_is_converted() -> None:
     }
     given = {"page": " 2 ", "price": "1.5", "nonstop": "True", "query": "2"}
     assert coerce_params(specs, given) == ({"page": 2, "price": 1.5, "nonstop": True, "query": "2"}, {})
+    # and the other way: a number for a text param (Hacker News' page, mapped as text through the API)
+    assert coerce_params(specs, {"page": 2, "price": 1, "nonstop": False, "query": 2})[0]["query"] == "2"
     _, errs = coerce_params(specs, {"page": "2.5", "price": "cheap", "nonstop": "yes", "query": "x"})
     assert errs == {"page": "must be an integer", "price": "must be a number", "nonstop": "must be a boolean"}
 

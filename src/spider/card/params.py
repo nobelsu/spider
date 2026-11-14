@@ -17,8 +17,11 @@ BOOLEANS = {"true": True, "false": False}
 
 def _from_text(spec: Param, value: Any) -> Any:
     """A value given as its exact text form, as the typed value: "2" for an integer, "1.5" for a number,
-    "true" for a boolean. Agents often send numbers as strings, and a mapper's examples are the text it typed.
-    Anything else is returned as it is (and then fails the type check)."""
+    "true" for a boolean; and a number given for a text param, as its text. Agents often send numbers as
+    strings and strings as numbers, and a mapper's examples are the text it typed. Anything else is returned
+    as it is (and then fails the type check)."""
+    if spec.type == "string" and isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)  # a page number or an id sent as a number, for a text param
     if not isinstance(value, str):
         return value
     text = value.strip()

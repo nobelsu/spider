@@ -105,7 +105,7 @@ async def test_cookie_set_in_step_one_is_sent_in_step_two(executor: Executor, st
     ("args", "message"),
     [
         ({}, "query: required"),
-        ({"query": 5}, "query: must be a string"),
+        ({"query": ["lamp"]}, "query: must be a string"),
         ({"query": "x", "page": "two"}, "page: must be an integer"),  # "2" is taken as 2
         ({"query": "x", "color": "red"}, "color: unknown param"),
         (
