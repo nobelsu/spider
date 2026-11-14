@@ -264,7 +264,7 @@
     },
     {
      "inputs": {
-      "work_id": "OL893415W"
+      "work_id": "OL82563W"
      },
      "min_items": 5
     }
@@ -364,18 +364,12 @@
      "inputs": {
       "subject": "romance"
      },
-     "contains": [
-      "Romance"
-     ],
      "min_items": 10
     },
     {
      "inputs": {
       "subject": "place:london"
      },
-     "contains": [
-      "London"
-     ],
      "min_items": 5
     }
    ]

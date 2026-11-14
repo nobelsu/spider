@@ -321,7 +321,8 @@ async def check_action(t: Tools, site: dict[str, Any], action: dict[str, Any]) -
         if why:
             return Result(name, "action", False, f"check {i + 1} {check['inputs']}: {why}")
         seen.append(json.dumps(env.get("data"), sort_keys=True))
-    if len(seen) > 1 and len(set(seen)) == 1:
+    distinct_inputs = len({json.dumps(c["inputs"], sort_keys=True) for c in action["checks"]})
+    if distinct_inputs > 1 and len(set(seen)) == 1:  # the same inputs twice may well give the same results
         return Result(name, "action", False, "different inputs gave the same results")
     return Result(name, "action", True)
 
