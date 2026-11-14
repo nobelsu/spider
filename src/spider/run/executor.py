@@ -17,7 +17,7 @@ from spider.card.model import Action, Card, ConnectProvider, Expect, Request, St
 from spider.card.params import CONFIRMATION_ARG, coerce_params, confirmation_summary, format_field_errors
 from spider.card.placeholders import parse_step_ref
 from spider.run.confirm import Confirmer, canonical_params
-from spider.run.pacing import PACER, site_of
+from spider.run.pacing import PACER, bot_check, site_of
 from spider.run.redact import redact_headers, scrub
 from spider.run.request.extract import ExtractError, ResponseView, jsonpath_all, project, run_extract
 from spider.run.request.signals import content_type_ok, match_signal
@@ -738,6 +738,7 @@ async def paced_send(session: Any, built: BuiltRequest, timeout_s: float, card: 
     await PACER.wait(built.url)
     resp: HttpResponse = await session.send(built, max(0.001, timeout_s - (time.monotonic() - started)))
     blocked = match_signal(card.blocked_signals, resp) is not None
+    blocked = blocked or bot_check(resp.final_url or "")  # redirected to a bot check on the same site
     PACER.report(built.url, resp.status, resp.headers.get("retry-after"), blocked=blocked)
     return resp
 

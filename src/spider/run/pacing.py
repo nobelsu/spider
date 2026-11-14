@@ -2,9 +2,11 @@
 
 Hacker News answered "Sorry." to a map that loaded hundreds of its pages in a few minutes, while a person
 reading it was fine. So every request we make to a site (the mapper's browser loading pages, the executor
-running an action) waits its turn: at least ``SITE_GAP_S`` after the previous one to that host. A 429, a 503
-or a bot-block page doubles the gap (up to ``MAX_GAP_S``); a 429 or 503 also holds the site for its
-Retry-After (a block page doesn't, so the executor can still retry it on a stronger tier at once). Each answer
+running an action) waits its turn: at least ``SITE_GAP_S`` after the previous one to that host.
+
+Push-back doubles the gap (up to ``MAX_GAP_S``): a 429, a 503, a bot-block page, or being sent to a bot
+check (Open Library's /verify_human, a captcha page). All but a block page also hold the site for its
+Retry-After; a block page doesn't, so the executor can still retry it on a stronger tier at once. Each answer
 that comes back fine narrows the gap again. One pacer per process, so map jobs and actions share it. Sites on
 this machine (localhost, test sites) aren't paced: nobody there rate-limits us.
 """
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import time
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -27,6 +30,19 @@ def base_gap() -> float:
         return max(0.0, float(os.environ.get("SITE_GAP_S", "0.5")))
     except ValueError:
         return 0.5
+
+
+# A page whose address says it is a bot check (Open Library redirected to /verify_human with a 200).
+BOT_CHECK = re.compile(
+    r"captcha|verify[_-]?human|human[_-]?verification|are[_-]?you[_-]?(a[_-]?)?(robot|human)|"
+    r"/(challenge|sorry|blocked)(/|$|\?)",
+    re.IGNORECASE,
+)
+
+
+def bot_check(url: str) -> bool:
+    parts = urlsplit(url)
+    return bool(BOT_CHECK.search(parts.path + "?" + parts.query))
 
 
 LOCAL = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -89,12 +105,13 @@ class Pacer:
         if not paced(url):
             return
         site, now = self._site(url), self._now()  # type: ignore[operator]
-        if status in PUSHBACK or blocked:
+        checked = bot_check(url)  # sent to a bot check: as good as a 429, and retrying elsewhere won't help
+        if status in PUSHBACK or blocked or checked:
             site.gap = min(MAX_GAP_S, max(site.gap * 2, 2.0))
-        if status in PUSHBACK:
+        if status in PUSHBACK or checked:
             hold = _seconds(retry_after)
             site.next_at = max(site.next_at, now + min(MAX_HOLD_S, hold if hold is not None else site.gap))
-        elif status < 400 and not blocked:
+        elif status < 400 and not blocked:  # (checked holds, so it never gets here)
             site.gap = max(self.gap_floor, site.gap * 0.8)
 
 

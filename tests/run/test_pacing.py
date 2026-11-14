@@ -62,3 +62,14 @@ async def test_a_site_held_past_the_time_left_fails_without_sending(monkeypatch:
 
     with pytest.raises(TransportTimeout, match="pushed back"):
         await executor.paced_send(Never(), Built(), 30, None)  # type: ignore[arg-type]
+
+
+def test_being_sent_to_a_bot_check_holds_the_site() -> None:
+    """Open Library redirected its pages to /verify_human (a 200), then refused every connection."""
+    clock = Clock()
+    pacer = Pacer(0.5, clock)
+    pacer.report("https://openlibrary.org/verify_human?next=/lists", 200)
+    assert pacer.delay("https://openlibrary.org/search.json") == pytest.approx(2)
+    assert pacer._site("https://openlibrary.org/").gap == 2
+    pacer.report("https://openlibrary.org/books/challenger-deep", 200)  # a title, not a check
+    assert pacer._site("https://openlibrary.org/").gap < 2
