@@ -459,15 +459,21 @@ async def check_search(t: Tools, report: SiteReport, searches: list[dict[str, An
                 report.results.append(
                     Result(f"search: {s['query']}", "search", False, f"wanted nothing, got {names[:3]}")
                 )
+                print(f"  FAIL  search: {s['query']}  wanted nothing, got {names[:3]}", flush=True)
             continue
         report.top1 += names[:1] == [want]
         report.top3 += want in names[:3]
         if want not in names[:3]:
             report.results.append(Result(f"search: {s['query']}", "search", False, f"got {names[:3]}"))
+            print(f"  FAIL  search: {s['query']}  wanted {want}, got {names[:3]}", flush=True)
 
 
-async def check_site(site: dict[str, Any], only: str | None, again: bool = False) -> SiteReport:
-    """``again``: only the compound tasks and searches, on the cards the last run mapped."""
+async def check_site(
+    site: dict[str, Any], only: str | None, again: bool = False, search: bool = False
+) -> SiteReport:
+    """``again``: only the compound tasks and searches, on the cards the last run mapped. ``search``: only
+    the searches on those cards (nothing reaches the site)."""
+    again = again or search
     report = SiteReport(site["site"])
     start = time.monotonic()
     work = WORK / site["site"]
@@ -495,7 +501,7 @@ async def check_site(site: dict[str, Any], only: str | None, again: bool = False
             print(f"  {mark}  {result.name}  {result.why}", flush=True)
             report.results.append(result)
         if not only:
-            for task in site.get("compound", []):
+            for task in [] if search else site.get("compound", []):
                 result = await check_compound(t, task, work / "compound-trail.jsonl")
                 print(
                     f"  {'pass' if result.ok else 'FAIL'}  compound: {result.name}  {result.why}", flush=True
@@ -615,6 +621,7 @@ def main() -> None:
     parser.add_argument(
         "--again", action="store_true", help="only compound tasks and searches, on the last run's cards"
     )
+    parser.add_argument("--search", action="store_true", help="only searches, on the last run's cards")
     parser.add_argument("--only", help="check these actions, comma-separated (not recorded in status.md)")
     parser.add_argument("--env", type=Path, help="a .env to take ANTHROPIC_* from")
     parser.add_argument("--note", default="")
@@ -624,8 +631,8 @@ def main() -> None:
     for name in names:
         site = json.loads((SITES / f"{name}.json").read_text())
         print(f"{name}:", flush=True)
-        report = asyncio.run(check_site(site, args.only, args.again))
-        record(report, args.note, partial=bool(args.only or args.again))
+        report = asyncio.run(check_site(site, args.only, args.again, args.search))
+        record(report, args.note, partial=bool(args.only or args.again or args.search))
         a, an = report.count("action")
         c, cn = report.count("compound")
         print(
