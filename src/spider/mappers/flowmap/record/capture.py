@@ -276,10 +276,13 @@ async def _visible(page: Any, flow: Flow, wait_ms: int) -> list[str]:
         return []
     loc = resolve(page, flow.results_selector)
     try:
-        await loc.first.wait_for(state="visible", timeout=wait_ms)
+        # Any shown match: a page can hold hidden ones first (TMDB's search keeps every tab's results)
+        await loc.filter(visible=True).first.wait_for(state="visible", timeout=wait_ms)
     except Exception:
         return []  # nothing shown (a marker search finds nothing)
-    texts = await loc.evaluate_all(f"els => els.map({NAME_JS})")
+    texts = await loc.evaluate_all(
+        f"els => els.filter(e => !e.checkVisibility || e.checkVisibility()).map({NAME_JS})"
+    )
     return [t for t in (_normalise(s) for s in texts) if t]
 
 
