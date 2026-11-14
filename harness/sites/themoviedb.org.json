@@ -813,12 +813,6 @@
       "page": "1"
      },
      "min_items": 1
-    },
-    {
-     "inputs": {
-      "page": "2"
-     },
-     "min_items": 1
     }
    ]
   },
