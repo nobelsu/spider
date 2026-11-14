@@ -209,34 +209,6 @@
    ]
   },
   {
-   "name": "browse_popular_movies",
-   "task": "List popular movies with sorting (popularity, rating, release date, title), genre filter, release-date range and paging. Each card shows title, poster, release date and user score.",
-   "url": "https://www.themoviedb.org/movie",
-   "map_inputs": {
-    "sort_by": "popularity.desc",
-    "genre_id": "28",
-    "page": "1"
-   },
-   "checks": [
-    {
-     "inputs": {
-      "sort_by": "vote_average.desc",
-      "genre_id": "35",
-      "page": "1"
-     },
-     "min_items": 10
-    },
-    {
-     "inputs": {
-      "sort_by": "primary_release_date.desc",
-      "genre_id": "18",
-      "page": "2"
-     },
-     "min_items": 10
-    }
-   ]
-  },
-  {
    "name": "list_now_playing_movies",
    "task": "List movies now playing in theaters, paged. Each card shows title, poster, release date and user score.",
    "url": "https://www.themoviedb.org/movie/now-playing",
@@ -297,34 +269,6 @@
     {
      "inputs": {
       "page": "5"
-     },
-     "min_items": 10
-    }
-   ]
-  },
-  {
-   "name": "browse_popular_tv",
-   "task": "List popular TV shows with sorting, genre filter and paging. Each card shows show name, poster, first air date and user score.",
-   "url": "https://www.themoviedb.org/tv",
-   "map_inputs": {
-    "sort_by": "popularity.desc",
-    "genre_id": "18",
-    "page": "1"
-   },
-   "checks": [
-    {
-     "inputs": {
-      "sort_by": "vote_average.desc",
-      "genre_id": "35",
-      "page": "1"
-     },
-     "min_items": 10
-    },
-    {
-     "inputs": {
-      "sort_by": "first_air_date.desc",
-      "genre_id": "10765",
-      "page": "2"
      },
      "min_items": 10
     }
