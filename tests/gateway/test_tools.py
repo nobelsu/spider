@@ -41,6 +41,37 @@ def test_site_lists_all_its_actions(cards: dict[str, StoredCard]) -> None:
     assert search["needs_sign_in"] is False
 
 
+def test_query_finds_an_action_by_the_fields_it_returns_and_its_rare_words(
+    cards: dict[str, StoredCard], fixture_card: dict[str, Any]
+) -> None:
+    """TMDB: "actor biography and birthday" found the cast lists ("actor" is in many descriptions) instead
+    of the person page, which returns birth_date and biography. The fields an action returns are searched,
+    words shared by most actions weigh less, and "and" counts for nothing."""
+    import copy
+
+    card = copy.deepcopy(fixture_card)
+    base = next(a for a in card["actions"] if a["name"] == "search_products")
+    person = copy.deepcopy(base)
+    person.update(name="get_person", description="Open a person's page.")
+    person["output"] = {
+        **person["output"],
+        "fields": {"name": "$.name", "birth_date": "$.b", "biography": "$.d"},
+    }
+    cast = []
+    for n in range(3):
+        a = copy.deepcopy(base)
+        a.update(name=f"list_cast_{n}", description="List the actor names and roles of a film.")
+        cast.append(a)
+    card["actions"] = [person, *cast]
+    films = {
+        "films.test": StoredCard(
+            "films.test", 1, load_card({**card, "domain": "films.test"}), True, "now", None
+        )
+    }
+    found = find_actions(films, query="actor biography and birthday")["actions"]
+    assert found[0]["action"] == "get_person"
+
+
 def test_query_ranks_matching_actions(cards: dict[str, StoredCard]) -> None:
     orders = find_actions(cards, query="list my orders")["actions"]
     assert orders[0]["action"] in ("list_orders", "browser_orders") and orders[0]["needs_sign_in"] is True
