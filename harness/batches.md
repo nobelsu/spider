@@ -120,3 +120,11 @@ First try total: 6/76 actions.
   9/12. Four actions sit behind its "Verify you are human" check (the recorder stops there, as it must);
   book talks moved to archive.org. Hacker News served pages again at 12:52, then "Sorry." mid-run; the
   harness crashed on a dropped gateway stream (`8024d5e` makes a failed call an error result).
+- 2026-11-14 evening: `37252db` find_actions re-ranks a query's results with Claude Haiku (word ranking
+  picks candidates; any failure keeps it). `1e734a5` requests are paced per site (0.5 s gap, doubled on
+  429/503/block pages, held for Retry-After); `236ba0b` a redirect to a bot check (/verify_human) counts as
+  push-back. Open Library 20:00: 15/18 actions, search top-1 10/12 and top-3 11/12 (were 8 and 9), compound
+  0/5: three maps hit its /verify_human page, then it refused every connection (still refusing at 20:10).
+  Hacker News served real pages throughout: 13/13 actions over two runs (the first crashed when the MCP
+  stream's read timeout tore down its session; `232e338` reopens the session). HN's /ask has no page 2 and
+  /jobs pages by a cursor; those checks were fixed in the site file.
