@@ -52,3 +52,4 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-14 05:59	db852b4	themoviedb.org	0/2	0/0	0/0	0/0	1.8	check wander rule	12	0.27
 2026-11-14 06:32	af82e23	themoviedb.org	1/1	0/0	0/0	0/0	1.0	genre page	5	0.05
 2026-11-14 07:06	af82e23	themoviedb.org	36/36	1/5	6/11	7/11	34.0	full run, 36 actions	218	2.22
+2026-11-14 07:35	c4d453b	themoviedb.org	4/4	0/0	0/0	0/0	3.3	structured data	20	0.23

@@ -108,3 +108,7 @@ First try total: 6/76 actions.
 - 2026-11-14 07:07: TMDB full run, every action passes (36/36). Left on TMDB: compound 1/5 (detail actions
   return a title and a link, not the page's details: birthplace, director, year) and search 7/11 top-3.
   Next causes: detail pages read in full (every labelled detail, any layout); find_actions ranking.
+- 2026-11-14 07:50: `db852b4` the recorder asks once to finish on the address that held every input;
+  TMDB's popular lists removed (the site 301s its filtered address to the unfiltered list); `c4d453b` a page
+  about one thing is read from its schema.org JSON-LD: TMDB's person, film and TV details now return birth
+  date, release date, duration, rating, genres and more (were every link on the page).
