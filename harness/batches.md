@@ -128,3 +128,10 @@ First try total: 6/76 actions.
   Hacker News served real pages throughout: 13/13 actions over two runs (the first crashed when the MCP
   stream's read timeout tore down its session; `232e338` reopens the session). HN's /ask has no page 2 and
   /jobs pages by a cursor; those checks were fixed in the site file.
+- 2026-11-14 21:20: Hacker News passes everything (13/13 actions in one full run at 20:39; compound 3/3 and
+  search 11/11 on reruns of its cards). `48bcd1b` when the re-ranker says nothing fits, find_actions returns
+  nothing (the "buy a t-shirt" searches); `d902fb5` the action that returns what was asked comes first.
+  Search on kept cards (`--search`, no site traffic): TMDB 9/11, Remote OK 6/10, Open Library 11/12; every
+  remaining miss is an action that run never mapped. `20e01ec` on a tie, the page the run ended on wins
+  (Remote OK's job page). Next runs after midnight: Remote OK, TMDB (if its 429 has passed), Open Library
+  (if it accepts connections again).
