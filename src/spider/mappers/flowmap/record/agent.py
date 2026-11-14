@@ -647,6 +647,7 @@ async def record_with_agent(
     results: list[dict[str, Any]] = []  # tool_result blocks with a snapshot, oldest first
     alternatives: dict[str, list[str]] = {}  # input -> another option of the dropdown it was chosen from
     choices: dict[str, list[str]] = {}  # input -> every option of that dropdown
+    warned: set[str] = set()  # checks done asks only once
     dropped: set[int] = set()
     nudges = 0
 
@@ -698,6 +699,7 @@ async def record_with_agent(
                     alternatives=alternatives,
                     hold=hold,
                     choices=choices,
+                    warned=warned,
                 )
             except AgentError as e:
                 note(f"refused {name}: {e}")
@@ -782,6 +784,7 @@ async def _act(
     alternatives: dict[str, list[str]],
     hold: HoldBack | None = None,
     choices: dict[str, list[str]] | None = None,
+    warned: set[str] | None = None,
 ) -> str | _Finished:
     if name == "goto":
         target_url = str(args.get("url") or "")
@@ -872,6 +875,26 @@ async def _act(
                 "nothing has been done yet: this is a change, so click the button that does it (it's held "
                 "back, the site won't get it), then call done"
             )
+        # An address opened with every input, then clicks that use none: the page the inputs opened is the
+        # action, unless it didn't show the results (TMDB's popular lists clicked on to a genre page). Ask
+        # once.
+        if not write and inputs and warned is not None and "address" not in warned:
+            last = max(
+                (
+                    i
+                    for i, st in enumerate(steps)
+                    if isinstance(st, Goto) and set(inputs) <= set(placeholders(st))
+                ),
+                default=-1,
+            )
+            if last >= 0 and last < len(steps) - 1 and not any(placeholders(st) for st in steps[last + 1 :]):
+                warned.add("address")
+                opened = render(steps[last].url, inputs, url=True)
+                raise AgentError(
+                    f"you opened {opened} with every input, then went on to {page.url}, which takes none of "
+                    "them. If that address showed the results, open it again (goto) and call done there; if "
+                    "it didn't, call done here."
+                )
         pointed = [e for e in args.get("result_elements") or [] if e.get("by") not in (None, "none")]
         texts = [str(t) for t in args.get("results") or []]
         selector: str | None

@@ -418,6 +418,42 @@ async def test_a_link_alone_in_its_cell_finds_another_option_in_its_table() -> N
             await browser.close()
 
 
+@pytest.mark.browser
+async def test_done_after_wandering_off_the_inputs_address_is_asked_once(bookshop: str) -> None:
+    """TMDB's popular lists: the agent opened the address with every input, then clicked on to a page that
+    takes none of them. done is refused once, pointing back at that address; finishing there works."""
+    pytest.importorskip("playwright.async_api")
+    from playwright.async_api import async_playwright
+
+    with_input = bookshop + "/book/b1?q=harbour"
+    client = FakeClient(
+        [
+            {"name": "goto", "input": {"url": with_input}},
+            {"name": "goto", "input": {"url": bookshop + "/authors"}},
+            {"name": "done", "input": {"summary": "s", "results": [], "next_page": NONE}},
+            {"name": "goto", "input": {"url": with_input}},
+            {"name": "done", "input": {"summary": "s", "results": [], "next_page": NONE}},
+        ]
+    )
+    async with async_playwright() as p:
+        browser, page = await _page(p)
+        try:
+            rec = await record_with_agent(
+                page,
+                url=bookshop + "/",
+                task="open a book",
+                action="open_book",
+                inputs={"query": "harbour"},
+                domain="bookshop.test",
+                client=client,
+            )
+        finally:
+            await browser.close()
+    refusal = text_of(client.calls[3]["messages"][-1]["content"])
+    assert "with every input" in refusal and "/authors" in refusal
+    assert rec.flow.steps[-1].url.endswith("/book/b1?q={{query}}")
+
+
 def test_a_shortcut_keeps_the_steps_before_any_input() -> None:
     """Google Flights: the agent rejected cookies, then opened the search address. The shortcut keeps the
     cookie click, or every replay stops on consent.google.com."""
