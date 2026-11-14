@@ -5,7 +5,7 @@
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
 | openlibrary.org | 13/22 | 0/5 | 4/12 | 6/12 | $0.79 | 2026-11-13 16:04 0229d05 |
 | remoteok.com | 3/9 | 2/5 | 5/10 | 5/10 | $1.35 | 2026-11-14 04:30 41052e3 |
-| themoviedb.org | 29/38 | 1/5 | 6/11 | 7/11 | $2.44 | 2026-11-14 03:13 d2a0295 |
+| themoviedb.org | 36/36 | 1/5 | 6/11 | 7/11 | $2.22 | 2026-11-14 07:06 af82e23 |
 | ycombinator.com | 8/13 | 3/3 | 4/11 | 6/11 | $1.01 | 2026-11-13 16:22 0229d05 |
 
 ## google.com
@@ -83,21 +83,12 @@
 
 ## themoviedb.org
 
-- search_collections: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
-- browse_popular_movies: map: the request that shows the results doesn't use the inputs (sort_by, genre_id, page never reach it: the results may come from a page opened before them)
-- list_upcoming_movies: check 2 {'page': '3'}: EMPTY: 
-- browse_popular_tv: map: the request that shows the results doesn't use the inputs (sort_by, genre_id, page never reach it: the results may come from a page opened before them)
-- list_tv_airing_today: check 2 {'page': '3'}: 3 rows, wanted 5
-- list_genre_movies: map: the agent gave up: TMDB's genre URLs (/genre/28/movies and /discover/movie?with_genres=28) either show "Page Not Found" or redirect to the unfiltered Popular Movies list. That list includes non-action titles like Coco, so I couldn't get a list filtered to genre 28.
-- list_upcoming_awards: check 2 {'page': '2'}: EMPTY: 
-- view_leaderboard: different inputs gave the same results
-- browse_support_forums: different inputs gave the same results
 - Search movies for 'Fight Club', open the 1999 film's details: the answer has ['1999'], but no run_action returned it (known, not looked up)
-- Search people for 'Tom Hanks', open his profile, and state h: the answer has ['Concord, California', '1956'], but no run_action returned it (known, not looked up)
+- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I searched for "Tom Hanks" and opened his profile (TMDB person ID 31), but I can't give you his birthplace or birth year from it. The profile data the tool returned held only his name, known-for title
 - Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Neo'], but no run_action returned it (known, not looked up)
-- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter Collection is **Harry Potter and the Philosopher's Stone**. The site has no dedicated collection search, so I used a general search for "Harry Potter". It returned t
-- search: actor biography and birthday: got ['browse_support_forums', 'get_collection_details', 'get_company_details']
-- search: all films in the Star Wars franchise: got ['list_tv_on_the_air', 'search_all', 'list_popular_awards']
+- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter Collection (id 1241) on TMDB is **Harry Potter and the Philosopher's Stone**. I searched collections for "Harry Potter", opened that collection, and it lists eight f
+- search: actor biography and birthday: got ['get_tv_cast_crew', 'browse_support_forums', 'get_collection_details']
+- search: all films in the Star Wars franchise: got ['search_all', 'list_tv_on_the_air', 'list_popular_awards']
 
 ## ycombinator.com
 

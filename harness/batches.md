@@ -10,7 +10,7 @@ the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with
 | news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1); since 06:50 it serves "Sorry." to us (runs at 06:50 and 09:00 don't count) |
 | openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
 | remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | 4/9, 1/5, 3/10 (fixes 1-14, $1.28) |
-| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 35/38 (29/38 full run at 03:14, then checks fixed and fixes 22-23: 6 more pass) |
+| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 36/36 actions in one full run (07:07), compound 1/5, search top-3 7/11 |
 | google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | 0/15 (fixes 1-6); Google now answers the headless browser with "Oops, something went wrong"; run at milestones only |
 
 First try total: 6/76 actions.
@@ -105,3 +105,6 @@ First try total: 6/76 actions.
   reaches the request isn't mapped (Remote OK's sort is applied by the page's scripts), and an enum value
   matches its option by its words; `74da560` a replay reads shown results, not hidden matches first (TMDB's
   search keeps every tab's results): search_collections passes. TMDB 35/38.
+- 2026-11-14 07:07: TMDB full run, every action passes (36/36). Left on TMDB: compound 1/5 (detail actions
+  return a title and a link, not the page's details: birthplace, director, year) and search 7/11 top-3.
+  Next causes: detail pages read in full (every labelled detail, any layout); find_actions ranking.
