@@ -38,7 +38,9 @@ from spider.run.executor import Executor
 log = logging.getLogger(__name__)
 
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", re.I)
-PHONE = re.compile(r"^\+?[\d\s().-]{8,}$")
+# A phone number is written as one: a leading + or 0, or digits split by spaces, dashes, dots or brackets. A
+# bare run of digits is an id (a 13-digit ISBN, an 8-digit post id), not a phone number.
+PHONE = re.compile(r"^(?=.*[+\s().-]|0)\+?[\d\s().-]{8,}$")
 NAME = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$")
 TIME = re.compile(r"^\d{1,2}:\d{2}(:\d{2})?$")

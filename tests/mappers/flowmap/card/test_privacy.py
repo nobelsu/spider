@@ -119,7 +119,9 @@ async def test_a_fixed_value_without_a_working_stand_in_drops_the_action(
 def test_dates_times_and_small_numbers_are_never_personal() -> None:
     for value in ("2026-12-04", "2026-12-04T09:30:00Z", "09:30", "25", "1.5", "true"):
         assert not by_rule(value), value  # a date has a phone number's characters, but it isn't one
-    assert by_rule("+44 20 7946 0958") and by_rule("020 7946 0958")
+    assert by_rule("+44 20 7946 0958") and by_rule("020 7946 0958") and by_rule("02079460958")
+    # a bare run of digits is an id: an ISBN, a Hacker News item, a product number
+    assert not by_rule("9780140328721") and not by_rule("50472038") and not by_rule("4006381333931")
 
 
 async def test_a_date_input_is_not_checked_or_dropped(fixture_card: dict[str, Any]) -> None:
