@@ -3,7 +3,7 @@
 | Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |
 |---|---|---|---|---|---|---|
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
-| openlibrary.org | 14/20 | 0/5 | 9/12 | 9/12 | $0.61 | 2026-11-14 09:22 4a3a7ab |
+| openlibrary.org | 17/26 | 5/5 | 8/12 | 9/12 | $0.90 | 2026-11-14 13:02 8024d5e |
 | remoteok.com | 4/9 | 3/5 | 4/10 | 4/10 | $1.33 | 2026-11-14 11:20 646872d |
 | themoviedb.org | 23/25 | 0/5 | 5/11 | 5/11 | $1.44 | 2026-11-14 11:40 646872d |
 | ycombinator.com | 8/13 | 3/3 | 4/11 | 6/11 | $1.01 | 2026-11-13 16:22 0229d05 |
@@ -41,27 +41,17 @@
 
 ## openlibrary.org
 
-- advanced_search_books: map: the agent gave up: The search led to a "Human Verification" page asking me to verify I am human. I did not attempt it.
+- advanced_search_books: map: the agent gave up: After submitting the search, Open Library showed a "Verify you are human" check. I stopped there and did not click it.
 - list_work_editions: check 2 {'work_id': 'OL893415W'}: ERROR: {'code': 'ERROR', 'message': "HTTP 404 from GET /works/OL893415W/editions.json; the action's example returned SUCCESS, so the input was probably bad", 'hint': N
-- browse_subject: check 2 {'subject': 'place:london'}: missing ['London']
+- browse_subject: check 1 {'subject': 'romance'}: missing ['Romance']
 - list_subjects: different inputs gave the same results
-- browse_lists: map: the agent gave up: Loading page 1 of the lists (/lists?page=1) redirected to a "Verify you are human" check. I did not click or try to get past it.
-- browse_language: check 1 {'lang': 'spa'}: 1 rows, wanted 5
-- library_explorer: not run: https://openlibrary.org/ didn't answer for 10 minutes
-- browse_collections: not run: the site was down
-- recent_changes: not run: the site was down
-- view_page_history: not run: the site was down
-- random_book: not run: the site was down
-- view_book_talks: not run: the site was down
-- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't complete this task. Every Open Library request failed with "could not connect: All connection attempts failed". That includes the author search for "J.R.R. Tolkien", which I tried twice. It
-- Search books for 'Pride and Prejudice', open the work, and r: the answer has ['Jane Austen', '1813'], but no run_action returned it (known, not looked up)
-- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['1920']: I couldn't complete this lookup. Open Library didn't respond to any of my requests.
-
-I tried the ISBN lookup twice and then a search on the ISBN. Each attempt failed with the same error: "could not co
-- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I couldn't complete this task. Open Library didn't respond to any of my requests. The subject search for "whales" failed twice, and so did opening the "whales" subject page directly. Each time the err
-- Search books for 'Adventures of Huckleberry Finn', open the : the answer has ['Mark Twain', 'Samuel (Langhorne )?Clemens'], but no run_action returned it (known, not looked up)
+- browse_lists: map: the agent gave up: Loading /lists?page=1 redirected to a "Verify you are human" check. I didn't click or try to get past it.
+- library_explorer: map: the agent gave up: The site redirected /explore to a "Verify you are human" check. I can't complete or bypass that check.
+- browse_collections: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
+- view_page_history: map: the agent gave up: The history page redirects to a "Verify you are human" check. I didn't click or try to get past it, so the revision history isn't available.
+- view_book_talks: map: the agent gave up: /booktalks redirects to an archive.org collection page that shows only "Loading..." with no book talk listings.
 - search: who wrote dune and when were they born: got []
-- search: all books by Agatha Christie: got ['search_books', 'search_books_filtered', 'search_books_page']
+- search: all books by Agatha Christie: got ['random_book', 'search_books', 'search_books_filtered']
 
 ## remoteok.com
 

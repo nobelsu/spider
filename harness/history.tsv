@@ -60,3 +60,4 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-14 10:40	646872d	themoviedb.org	2/2	0/0	0/0	0/0	2.4	check card field	11	0.12
 2026-11-14 11:20	646872d	remoteok.com	4/9	3/5	4/10	4/10	7.8	card field, search ranking	66	1.33
 2026-11-14 11:40	646872d	themoviedb.org	23/25	0/5	5/11	5/11	27.9	card field, structured data, search ranking	159	1.44
+2026-11-14 13:02	8024d5e	openlibrary.org	17/26	5/5	8/12	9/12	9.7	every fix through 646872d	90	0.90

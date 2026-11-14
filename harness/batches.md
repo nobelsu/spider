@@ -8,7 +8,7 @@ the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with
 | Site | Kind | First try | Now |
 |---|---|---|---|
 | news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1); since 06:50 it serves "Sorry." to us (runs at 06:50 and 09:00 don't count) |
-| openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
+| openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | 17/26, compound 5/5, search top-3 9/12 (2026-11-14 13:00) |
 | remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | 4/9, 1/5, 3/10 (fixes 1-14, $1.28) |
 | themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 36/36 actions in one full run (07:07), compound 1/5, search top-3 7/11 |
 | google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | 0/15 (fixes 1-6); Google now answers the headless browser with "Oops, something went wrong"; run at milestones only |
@@ -116,3 +116,7 @@ First try total: 6/76 actions.
   TMDB's cast gives name and role, collections give title and year. Remote OK 4/9, compound 3/5 (was 1/5).
 - 2026-11-14 11:40: TMDB answered 429 partway through its run (about ten runs today): 23/25 tested, compound
   failed on rate limits; the run doesn't count. The loop now runs a site at most 3 times a day.
+- 2026-11-14 13:00: Open Library 17/26 with compound 5/5 (first site to pass every compound task) and search
+  9/12. Four actions sit behind its "Verify you are human" check (the recorder stops there, as it must);
+  book talks moved to archive.org. Hacker News served pages again at 12:52, then "Sorry." mid-run; the
+  harness crashed on a dropped gateway stream (`8024d5e` makes a failed call an error result).
