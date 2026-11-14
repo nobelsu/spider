@@ -3,9 +3,9 @@
 | Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |
 |---|---|---|---|---|---|---|
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
-| openlibrary.org | 13/22 | 0/5 | 4/12 | 6/12 | $0.79 | 2026-11-13 16:04 0229d05 |
-| remoteok.com | 3/9 | 2/5 | 5/10 | 5/10 | $1.35 | 2026-11-14 04:30 41052e3 |
-| themoviedb.org | 36/36 | 1/5 | 6/11 | 7/11 | $2.22 | 2026-11-14 07:06 af82e23 |
+| openlibrary.org | 14/20 | 0/5 | 9/12 | 9/12 | $0.61 | 2026-11-14 09:22 4a3a7ab |
+| remoteok.com | 4/9 | 3/5 | 4/10 | 4/10 | $1.33 | 2026-11-14 11:20 646872d |
+| themoviedb.org | 23/25 | 0/5 | 5/11 | 5/11 | $1.44 | 2026-11-14 11:40 646872d |
 | ycombinator.com | 8/13 | 3/3 | 4/11 | 6/11 | $1.01 | 2026-11-13 16:22 0229d05 |
 
 ## google.com
@@ -41,54 +41,68 @@
 
 ## openlibrary.org
 
-- search_books_filtered: check 1 {'q': 'harry potter', 'language': 'spa', 'sort': 'old'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'has_fulltext: required', 'hint': None, 'step': None, 'retry_after_s': None}
-- advanced_search_books: map: the agent gave up: Search redirected to a "Verify you are human" check page. I can't complete that check, so I couldn't get the results.
+- advanced_search_books: map: the agent gave up: The search led to a "Human Verification" page asking me to verify I am human. I did not attempt it.
 - list_work_editions: check 2 {'work_id': 'OL893415W'}: ERROR: {'code': 'ERROR', 'message': "HTTP 404 from GET /works/OL893415W/editions.json; the action's example returned SUCCESS, so the input was probably bad", 'hint': N
-- lookup_isbn: map: lookup_isbn wasn't saved: it would hold personal data (isbn), with no public stand-in
-- browse_subject: check 1 {'subject': 'romance'}: missing ['Romance']
+- browse_subject: check 2 {'subject': 'place:london'}: missing ['London']
 - list_subjects: different inputs gave the same results
-- view_list: map: the agent gave up: The page /people/seabelis/lists/OL1L returned "404 - Page Not Found". That list doesn't exist on openlibrary.org, so there's no list name, description, owner or contents to read.
-- browse_lists: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- library_explorer: map: every replay of the recording failed: step 1 (goto) failed: TimeoutError: Page.goto: Timeout 30000ms exceeded.
-- browse_collections: not run: https://openlibrary.org/ didn't answer for 10 minutes
+- browse_lists: map: the agent gave up: Loading page 1 of the lists (/lists?page=1) redirected to a "Verify you are human" check. I did not click or try to get past it.
+- browse_language: check 1 {'lang': 'spa'}: 1 rows, wanted 5
+- library_explorer: not run: https://openlibrary.org/ didn't answer for 10 minutes
+- browse_collections: not run: the site was down
 - recent_changes: not run: the site was down
 - view_page_history: not run: the site was down
 - random_book: not run: the site was down
 - view_book_talks: not run: the site was down
-- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't complete this task. Every Open Library request failed with a connection error ("could not connect: All connection attempts failed"). That includes the author search, which I tried three tim
-- Search books for 'Pride and Prejudice', open the work, and r: answer lacks ['Jane Austen', '1813']: I couldn't complete this. Open Library's search failed every time I tried it. `search_books` failed twice and `search_books_page` failed once, each with the error "could not connect: All connection at
-- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['1920']: I couldn't complete this lookup. Every Open Library search I tried failed with a connection error, and none of the tools can look up an ISBN directly. I tried the book search three ways and an author 
-- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I couldn't find the author, because Open Library wouldn't load. The subject search for "whales" failed twice, and opening the "whales" subject page directly failed once. Each time the error was "could
+- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't complete this task. Every Open Library request failed with "could not connect: All connection attempts failed". That includes the author search for "J.R.R. Tolkien", which I tried twice. It
+- Search books for 'Pride and Prejudice', open the work, and r: the answer has ['Jane Austen', '1813'], but no run_action returned it (known, not looked up)
+- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['1920']: I couldn't complete this lookup. Open Library didn't respond to any of my requests.
+
+I tried the ISBN lookup twice and then a search on the ISBN. Each attempt failed with the same error: "could not co
+- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I couldn't complete this task. Open Library didn't respond to any of my requests. The subject search for "whales" failed twice, and so did opening the "whales" subject page directly. Each time the err
 - Search books for 'Adventures of Huckleberry Finn', open the : the answer has ['Mark Twain', 'Samuel (Langhorne )?Clemens'], but no run_action returned it (known, not looked up)
-- search: who wrote dune and when were they born: got ['browse_language', 'browse_lists', 'browse_publisher']
-- search: look up a book from its ISBN number: got ['browse_subject', 'search_subjects', 'browse_language']
-- search: what's popular this week: got ['browse_language', 'browse_lists', 'browse_publisher']
+- search: who wrote dune and when were they born: got []
 - search: all books by Agatha Christie: got ['search_books', 'search_books_filtered', 'search_books_page']
 
 ## remoteok.com
 
 - filter_jobs_by_location: map: too unsure to write a card (confidence 0.25) (the page renders its results on the server: they're read from its HTML; query 'location' changes per run and I can't find where it comes from; dropped header 'accept': it changes per run and I can't find where it comes from)
-- filter_jobs_by_salary: check 1 {'min_salary': '150000', 'query': 'developer'}: EMPTY: 
-- sort_jobs: check 1 {'sort': 'latest', 'query': 'javascript'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': "sort: must be one of ['highest paid', 'default']", 'hint': None, 'step': None, 'retry_after_s': None}
-- view_job_details: check 1 {'job_title': 'Product Designer'}: missing ['Designer']
+- sort_jobs: map: a choice never reaches the request (sort: the page may apply it with scripts, so the action couldn't)
+- view_job_details: map: two requests fit equally well (GET remoteok.com/; GET remoteok.com/remote-jobs/remote-senior-software-engineer-klardaten-1137571)
 - view_company_jobs: map: the request that shows the results doesn't use the inputs (company never reach it: the results may come from a page opened before them)
-- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261114T042848-463c-real0: 'td.company.position a.preventLink' finds 44% of the visible results (the page may fill them in with scripts))
-- List remote design jobs open to Europe, open one, and say wh: the answer has ['(?i)europe|worldwide|timezone'], but no run_action returned it (known, not looked up)
-- Find engineering jobs paying at least $150,000 sorted by hig: the answer has ['\\$\\s?1[5-9]\\d|\\$\\s?[2-9]\\d\\d'], but no run_action returned it (known, not looked up)
+- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261114T111855-e765-real0: 'td.company.position a.preventLink' finds 44% of the visible results (the page may fill them in with scripts))
+- Search for remote Python jobs, pick the first result, and op: answer lacks ['(?i)company|\\$']: The first result for "python" on RemoteOK is **Research Engineer Privacy and Anonymization** at **Pragmatike**. The listing shows no salary. Both the minimum and maximum come back as 0, which usually 
 - Open GitLab's company page, pick one of its jobs and list it: the answer has ['(?i)gitlab'], but no run_action returned it (known, not looked up)
 - search: remote rust developer jobs: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
 - search: jobs I can do from Europe: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
 - search: only show roles paying over 120k: got []
+- search: sort by highest paying: got []
+- search: full description of this job posting: got ['load_more_jobs', 'filter_jobs_by_salary', 'search_jobs']
 - search: all openings at Automattic: got []
 
 ## themoviedb.org
 
-- Search movies for 'Fight Club', open the 1999 film's details: the answer has ['1999'], but no run_action returned it (known, not looked up)
-- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I searched for "Tom Hanks" and opened his profile (TMDB person ID 31), but I can't give you his birthplace or birth year from it. The profile data the tool returned held only his name, known-for title
-- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Neo'], but no run_action returned it (known, not looked up)
-- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter Collection (id 1241) on TMDB is **Harry Potter and the Philosopher's Stone**. I searched collections for "Harry Potter", opened that collection, and it lists eight f
-- search: actor biography and birthday: got ['get_tv_cast_crew', 'browse_support_forums', 'get_collection_details']
-- search: all films in the Star Wars franchise: got ['search_all', 'list_tv_on_the_air', 'list_popular_awards']
+- get_tv_episode_details: map: the agent gave up: The episode page keeps returning "Too Many Requests (429)". TMDB is throttling the requests, so the episode details never loaded.
+- get_tv_cast_crew: map: the agent gave up: TMDb keeps returning 429 Too Many Requests for the cast page after two tries, so the cast and crew list never loaded.
+- get_person_details: not run: the site answers 429
+- get_collection_details: not run: the site was down
+- list_keyword_movies: not run: the site was down
+- list_genre_movies: not run: the site was down
+- get_company_details: not run: the site was down
+- list_popular_awards: not run: the site was down
+- list_upcoming_awards: not run: the site was down
+- list_discussions: not run: the site was down
+- list_movie_discussions: not run: the site was down
+- view_leaderboard: not run: the site was down
+- browse_support_forums: not run: the site was down
+- Search movies for 'Fight Club', open the 1999 film's details: answer lacks ['David Fincher', '1999']: I couldn't get the director or release year. TMDB rate-limited every request I made, and the site said to retry in about 10,300 seconds (nearly 3 hours). That covered both movie searches and the detai
+- Search TV shows for 'Breaking Bad', open the show, list its : answer lacks ['Felina']: I couldn't get the final episode title for season 5. TMDB rate-limited every request I made with HTTP 429. That covered the search for "Breaking Bad", the season list for the show (ID 1396), and the s
+- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I couldn't get Tom Hanks's birthplace or birth year. The People search on themoviedb.org returned a rate-limit error (HTTP 429) both times I tried. The site says to retry in about 10,270 seconds, whic
+- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Keanu Reeves', 'Neo'], but no run_action returned it (known, not looked up)
+- Search collections for 'Harry Potter', open the collection, : answer lacks ["Philosopher's Stone|Sorcerer's Stone", '2001']: I couldn't do this. TMDB's collection search returned a rate-limit error (HTTP 429) on both attempts. It says to retry in about 10,250 seconds, or roughly 2.8 hours. Because the search failed, I could
+- search: find a film by its title: got ['list_popular_people', 'get_movie_details', 'get_movie_reviews']
+- search: actor biography and birthday: got ['get_movie_cast_crew', 'list_popular_people', 'search_people']
+- search: movies coming out soon in cinemas: got ['get_movie_cast_crew', 'get_movie_details', 'get_movie_release_dates']
+- search: all films in the Star Wars franchise: got ['list_popular_people', 'list_now_playing_movies', 'list_top_rated_movies']
 
 ## ycombinator.com
 

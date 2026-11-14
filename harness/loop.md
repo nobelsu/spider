@@ -85,4 +85,5 @@ Work goes in batches of five sites, recorded in `harness/batches.md` (create it 
   News, Open Library and Google all started turning us away after a few runs close together. A site that
   answers 403/429 gets skipped as "not run"; leave it for a few hours. Before a full run, fetch one of
   the site file's own pages with curl and check it shows real content (Hacker News serves "Sorry." with
-  status 200 while it's limiting us); if it doesn't, run another site.
+  status 200 while it's limiting us); if it doesn't, run another site. At most 3 full runs of a site per day
+  (TMDB answered 429 after about ten on 2026-11-14); between them, check only the actions a fix touches.

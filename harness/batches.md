@@ -112,3 +112,7 @@ First try total: 6/76 actions.
   TMDB's popular lists removed (the site 301s its filtered address to the unfiltered list); `c4d453b` a page
   about one thing is read from its schema.org JSON-LD: TMDB's person, film and TV details now return birth
   date, release date, duration, rating, genres and more (were every link on the page).
+- 2026-11-14 10:40: `646872d` card spec: css matches carry `card` (their whole result card's text):
+  TMDB's cast gives name and role, collections give title and year. Remote OK 4/9, compound 3/5 (was 1/5).
+- 2026-11-14 11:40: TMDB answered 429 partway through its run (about ten runs today): 23/25 tested, compound
+  failed on rate limits; the run doesn't count. The loop now runs a site at most 3 times a day.

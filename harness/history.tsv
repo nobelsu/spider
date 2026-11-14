@@ -53,3 +53,10 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-14 06:32	af82e23	themoviedb.org	1/1	0/0	0/0	0/0	1.0	genre page	5	0.05
 2026-11-14 07:06	af82e23	themoviedb.org	36/36	1/5	6/11	7/11	34.0	full run, 36 actions	218	2.22
 2026-11-14 07:35	c4d453b	themoviedb.org	4/4	0/0	0/0	0/0	3.3	structured data	20	0.23
+2026-11-14 09:12	4a3a7ab	remoteok.com	4/9	1/5	5/10	5/10	8.7	fixes through d90e44f	71	1.64
+2026-11-14 09:22	4a3a7ab	openlibrary.org	14/20	0/5	9/12	9/12	19.1	fixes through d90e44f	78	0.61
+2026-11-14 09:52	7aff202	themoviedb.org	33/36	2/5	5/11	6/11	43.3	fixes through d90e44f	214	2.14
+2026-11-14 09:56	7aff202	themoviedb.org	3/3	0/0	0/0	0/0	3.6	check 7aff202	18	0.22
+2026-11-14 10:40	646872d	themoviedb.org	2/2	0/0	0/0	0/0	2.4	check card field	11	0.12
+2026-11-14 11:20	646872d	remoteok.com	4/9	3/5	4/10	4/10	7.8	card field, search ranking	66	1.33
+2026-11-14 11:40	646872d	themoviedb.org	23/25	0/5	5/11	5/11	27.9	card field, structured data, search ranking	159	1.44
