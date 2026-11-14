@@ -759,6 +759,29 @@ def test_a_detail_page_is_read_from_its_structured_data() -> None:
     assert grabbed["birthDate"] == "1956-07-09"  # the Person block, not the WebSite one
 
 
+def test_a_list_page_whose_structured_data_names_a_few_of_its_results_is_read_from_its_html() -> None:
+    """TMDB's cast page: ten actors listed, and the film's Movie block naming a few of them. It's a list."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        cast = [f"{v.title()} Actor {n}" for n in range(10)] if kind == "real" else []
+        b.run.visible = cast
+        ld = json.dumps(
+            {
+                "@type": "Movie",
+                "name": "Film",
+                "datePublished": "1999",
+                "actor": [{"name": a} for a in cast[:2]],
+            }
+        )
+        rows = "".join(f'<li class="r"><a href="/p/{n}">{a}</a></li>' for n, a in enumerate(cast))
+        head = f'<head><script type="application/ld+json">{ld}</script></head>'
+        body = f"<html>{head}<body><ul>{rows}</ul></body></html>"
+        b.add(SITE + "/movie/" + quote(v) + "/cast", rtype="document", ctype="text/html", body=body)
+
+    out = infer(flow(results_selector="li.r a"), runs_with(make))
+    assert out.steps[-1]["extract"]["items"]["type"] == "css"
+
+
 def test_a_list_page_with_several_things_is_read_from_its_html() -> None:
     def make(b: Builder, v: str, i: int, kind: str) -> None:
         shown = names(v, kind)

@@ -680,6 +680,7 @@ SITE_TYPES = {
     "SiteNavigationElement",
 }
 MIN_THING_FIELDS = 3
+MAX_DETAILS_SHOWN = 3  # more results shown than this is a list, unless the item holds most
 
 
 def ld_expr(type_name: str) -> str:
@@ -718,13 +719,16 @@ def _structured_thing(ctx: _Ctx, main: dict[str, Exchange]) -> tuple[str, dict[s
     if any(len(f) != 1 for f in found) or len({f[0][0] for f in found}) != 1:
         return None
     kind, item = found[0][0]
-    text = json.dumps(item, ensure_ascii=False).casefold()
     for r, f in zip(real, found, strict=True):
-        if r.visible and not any(
-            v.casefold()[:40] in json.dumps(f[0][1], ensure_ascii=False).casefold() for v in r.visible
-        ):
-            return None  # what the page showed isn't in it: it's not what the action reads
-    return (kind, item) if text else None
+        if not r.visible:
+            continue
+        held = json.dumps(f[0][1], ensure_ascii=False).casefold()
+        share = sum(1 for v in r.visible if v.casefold()[:40] in held) / len(r.visible)
+        # A few details of one thing, or most of what the page showed. A list the item only names a few of
+        # (a film's cast page: ten actors, the Movie block lists some) is read from the HTML.
+        if share == 0 or (len(r.visible) > MAX_DETAILS_SHOWN and share < OUTPUT_MATCH):
+            return None
+    return kind, item
 
 
 def _html_score(body: str | None, selector: str, visible: list[str]) -> float:
