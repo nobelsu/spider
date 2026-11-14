@@ -52,6 +52,7 @@ PRICES = {
 USAGE_HOOK = HERE / "usage"
 
 MAP_TIMEOUT_S = 900
+ACTION_TIMEOUT_S = 1500  # mapping (15 min at most) plus the checks
 COMPOUND_TURNS = 12
 MIN_TEXT = 3
 REAL_SHARE = 0.8
@@ -407,7 +408,12 @@ async def check_site(site: dict[str, Any], only: str | None) -> SiteReport:
             if site.get("_down"):
                 report.results.append(Result(action["name"], "skipped", False, "not run: the site was down"))
                 continue
-            result = await check_action(t, site, action)
+            try:  # one stuck map (a hung call) mustn't hold up the whole round
+                result = await asyncio.wait_for(check_action(t, site, action), ACTION_TIMEOUT_S)
+            except TimeoutError:
+                result = Result(
+                    action["name"], "action", False, f"no result in {ACTION_TIMEOUT_S // 60} minutes"
+                )
             recent = [r for r in report.results if r.kind == "action"][-2:] + [result]
             if not result.ok and len(recent) == 3 and not any(r.ok for r in recent):
                 status = await home_status(site["url"])

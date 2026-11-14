@@ -3,10 +3,10 @@
 | Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |
 |---|---|---|---|---|---|---|
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
-| openlibrary.org | 0/3 | 0/5 | 2/12 | 2/12 | $0.10 | 2026-11-13 09:41 f7ae7ba |
-| remoteok.com | 4/9 | 1/5 | 3/10 | 3/10 | $1.28 | 2026-11-13 08:55 ade0658 |
+| openlibrary.org | 13/22 | 0/5 | 4/12 | 6/12 | $0.79 | 2026-11-13 16:04 0229d05 |
+| remoteok.com | 3/9 | 1/5 | 3/10 | 3/10 | $1.95 | 2026-11-13 16:40 0229d05 |
 | themoviedb.org | 27/34 | 0/5 | 6/11 | 8/11 | $1.73 | 2026-11-13 08:23 b2a513b |
-| ycombinator.com | 2/13 | 0/3 | 2/11 | 2/11 | $0.54 | 2026-11-13 09:06 4131bb8 |
+| ycombinator.com | 8/13 | 3/3 | 4/11 | 6/11 | $1.01 | 2026-11-13 16:22 0229d05 |
 
 ## google.com
 
@@ -41,57 +41,39 @@
 
 ## openlibrary.org
 
-- search_books: map: no real run to infer from
-- search_books_filtered: map: internal error (TimeoutError)
-- search_books_page: map: the agent gave up: Open Library redirects to a human verification page, and the page then failed to load. I can't reach the search results.
-- advanced_search_books: not run: https://openlibrary.org/ didn't answer for 10 minutes
-- search_authors: not run: the site was down
-- search_subjects: not run: the site was down
-- search_lists: not run: the site was down
-- search_inside_books: not run: the site was down
-- view_work: not run: the site was down
-- list_work_editions: not run: the site was down
-- view_edition: not run: the site was down
-- lookup_isbn: not run: the site was down
-- view_author: not run: the site was down
-- list_author_works: not run: the site was down
-- browse_subject: not run: the site was down
-- list_subjects: not run: the site was down
-- view_trending: not run: the site was down
-- view_list: not run: the site was down
-- browse_lists: not run: the site was down
-- browse_publisher: not run: the site was down
-- browse_language: not run: the site was down
-- library_explorer: not run: the site was down
-- browse_collections: not run: the site was down
+- search_books_filtered: check 1 {'q': 'harry potter', 'language': 'spa', 'sort': 'old'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'has_fulltext: required', 'hint': None, 'step': None, 'retry_after_s': None}
+- advanced_search_books: map: the agent gave up: Search redirected to a "Verify you are human" check page. I can't complete that check, so I couldn't get the results.
+- list_work_editions: check 2 {'work_id': 'OL893415W'}: ERROR: {'code': 'ERROR', 'message': "HTTP 404 from GET /works/OL893415W/editions.json; the action's example returned SUCCESS, so the input was probably bad", 'hint': N
+- lookup_isbn: map: lookup_isbn wasn't saved: it would hold personal data (isbn), with no public stand-in
+- browse_subject: check 1 {'subject': 'romance'}: missing ['Romance']
+- list_subjects: different inputs gave the same results
+- view_list: map: the agent gave up: The page /people/seabelis/lists/OL1L returned "404 - Page Not Found". That list doesn't exist on openlibrary.org, so there's no list name, description, owner or contents to read.
+- browse_lists: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
+- library_explorer: map: every replay of the recording failed: step 1 (goto) failed: TimeoutError: Page.goto: Timeout 30000ms exceeded.
+- browse_collections: not run: https://openlibrary.org/ didn't answer for 10 minutes
 - recent_changes: not run: the site was down
 - view_page_history: not run: the site was down
 - random_book: not run: the site was down
 - view_book_talks: not run: the site was down
-- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't do this task. The tools show no available sites, and a search for author actions returned nothing. I have no way to search authors, open an author page, list works or look up the first publ
-- Search books for 'Pride and Prejudice', open the work, and r: answer lacks ['Jane Austen', '1813']: I couldn't do this. The tools showed no available sites or book-search actions, so I couldn't search for "Pride and Prejudice" or open the work. I haven't looked up its author or first publication yea
-- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['Dune', 'Frank Herbert', '1920']: I couldn't look up ISBN 9780441013593. The tools list no available sites, and a search for an ISBN lookup action returned nothing. That means I couldn't get to the book's work page or the author page,
-- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I can't do this. The tools show no available sites or actions, so I couldn't search subjects for "whales", open a subject page, or find a top book and its author.
-- Search books for 'Adventures of Huckleberry Finn', open the : answer lacks ['Samuel (Langhorne )?Clemens']: I can't do this task. `find_actions` returned no available sites or actions, so I have no way to search for books, open the work or look up the author. I haven't found Mark Twain's real name through t
-- search: find books about the french revolution: got []
-- search: who wrote dune and when were they born: got []
-- search: look up a book from its ISBN number: got []
-- search: what's popular this week: got []
-- search: every edition of Moby Dick: got []
-- search: find a quote inside the text of books: got []
-- search: spanish-language books sorted newest first: got []
-- search: all books by Agatha Christie: got []
-- search: browse the fantasy subject: got []
-- search: reader lists of mystery novels: got []
+- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't complete this task. Every Open Library request failed with a connection error ("could not connect: All connection attempts failed"). That includes the author search, which I tried three tim
+- Search books for 'Pride and Prejudice', open the work, and r: answer lacks ['Jane Austen', '1813']: I couldn't complete this. Open Library's search failed every time I tried it. `search_books` failed twice and `search_books_page` failed once, each with the error "could not connect: All connection at
+- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['1920']: I couldn't complete this lookup. Every Open Library search I tried failed with a connection error, and none of the tools can look up an ISBN directly. I tried the book search three ways and an author 
+- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I couldn't find the author, because Open Library wouldn't load. The subject search for "whales" failed twice, and opening the "whales" subject page directly failed once. Each time the error was "could
+- Search books for 'Adventures of Huckleberry Finn', open the : the answer has ['Mark Twain', 'Samuel (Langhorne )?Clemens'], but no run_action returned it (known, not looked up)
+- search: who wrote dune and when were they born: got ['browse_language', 'browse_lists', 'browse_publisher']
+- search: look up a book from its ISBN number: got ['browse_subject', 'search_subjects', 'browse_language']
+- search: what's popular this week: got ['browse_language', 'browse_lists', 'browse_publisher']
+- search: all books by Agatha Christie: got ['search_books', 'search_books_filtered', 'search_books_page']
 
 ## remoteok.com
 
-- filter_jobs_by_location: map: too unsure to write a card (confidence 0.45) (the page renders its results on the server: they're read from its HTML; dropped header 'accept': it changes per run and I can't find where it comes from; query 'tags' is sent in some runs only)
-- sort_jobs: map: the agent gave up: The "python" search is sorted by Highest paid (URL has order_by=salary), but the recorder would not accept it. It says the "highest paid" sort value was never used. The dropdown option is labelled "💵 Highest paid", and selecting by the plain text "highest paid" timed out.
-- view_job_details: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
+- search_jobs: check 1 {'query': 'react'}: ERROR: {'code': 'ERROR', 'message': 'timeout on GET /api: no response within 10.0s (after one retry)', 'hint': None, 'step': 'api', 'retry_after_s': None}
+- filter_jobs_by_location: map: too unsure to write a card (confidence 0.25) (the page renders its results on the server: they're read from its HTML; query 'location' changes per run and I can't find where it comes from; dropped header 'accept': it changes per run and I can't find where it comes from)
+- sort_jobs: map: too unsure to write a card (confidence 0.45) (the chosen request was sent before the inputs were entered; the page renders its results on the server: they're read from its HTML; dropped header 'accept': it changes per run and I can't find where it comes from)
+- view_job_details: map: every replay of the recording failed: step 1 (goto) failed: TimeoutError: Page.goto: Timeout 30000ms exceeded.
 - view_company_jobs: map: the request that shows the results doesn't use the inputs (company never reach it: the results may come from a page opened before them)
-- view_related_jobs: map: input 'job_title' is chosen from a list: give a second real value for it
-- Search for remote Python jobs, pick the first result, and op: the answer has ['(?i)company|\\$'], but no run_action returned it (known, not looked up)
+- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261113T163810-b130-real0: 'td.company.position a.preventLink' finds 42% of the visible results (the page may fill them in with scripts))
+- Search for remote Python jobs, pick the first result, and op: answer lacks ['(?i)company|\\$']: The first result for "python" on RemoteOK is **Research Engineer Privacy and Anonymization** at **Pragmatike**. The listing shows no salary. Both the minimum and maximum come back as 0, so none was pu
 - List remote design jobs open to Europe, open one, and say wh: the answer has ['(?i)europe|worldwide|timezone'], but no run_action returned it (known, not looked up)
 - Find engineering jobs paying at least $150,000 sorted by hig: the answer has ['\\$\\s?1[5-9]\\d|\\$\\s?[2-9]\\d\\d'], but no run_action returned it (known, not looked up)
 - Open GitLab's company page, pick one of its jobs and list it: the answer has ['(?i)gitlab'], but no run_action returned it (known, not looked up)
@@ -99,7 +81,7 @@
 - search: jobs I can do from Europe: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
 - search: only show roles paying over 120k: got []
 - search: sort by highest paying: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'search_jobs']
-- search: full description of this job posting: got ['search_jobs', 'browse_jobs_by_category', 'filter_jobs_by_salary']
+- search: full description of this job posting: got ['filter_jobs_by_salary', 'load_more_jobs', 'search_jobs']
 - search: all openings at Automattic: got []
 
 ## themoviedb.org
@@ -126,24 +108,11 @@ There's also no tool for searching collections by name. I
 
 ## ycombinator.com
 
-- list_newest_stories: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
-- list_past_front_page: map: the mapped actions don't work yet
-- list_newest_comments: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
-- list_ask_hn: map: the agent gave up: The Ask HN page at news.ycombinator.com/ask only shows "Sorry." and no posts. I tried the plain URL and the version with ?p=1, and both gave the same result.
-- list_jobs: map: no request carries the inputs or what the page showed (is the action's request sent from another site, or does the page render it on the server?)
-- list_best_stories: map: the agent gave up: Loading the best page with the page=1 parameter (best?p=1) returned a "Sorry." error page. The default /best page already showed page 1, but the parameter couldn't be applied.
-- list_stories_from_site: map: replaying example {"site": "Jensen Huang resigns"} gave PAGE_CHANGED (GET /from returned content type 'text/plain; charset=utf-8', expected html; needs SUCCESS with at least 1 items)
+- list_newest_stories: check 1 {'page': 2}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: must be a string', 'hint': None, 'step': None, 'retry_after_s': None}
+- list_ask_hn: check 1 {'page': 2}: 5 rows, wanted 10
+- list_jobs: map: the mapped actions don't work yet
 - get_item: map: get_item wasn't saved: it would hold personal data (id), with no public stand-in
-- get_user_profile: map: the agent gave up: The profile page for id=PaulHoule only shows "Sorry." in place of the user's profile details, so I couldn't read them.
-- list_user_submissions: map: the agent gave up: The site returns only "Sorry." for the submitted page for PaulHoule, so I couldn't list the stories.
-- list_user_comments: map: the agent gave up: The site returned only "Sorry." for both the threads and comments pages for PaulHoule, so no comments could be listed.
-- On Hacker News, open the profile of user pg and tell me when: answer lacks ['(?i)2006|oct']: I couldn't get pg's profile. The only Hacker News actions available to me are `list_front_page` and `list_show_hn`, and neither one looks up a user profile. So I can't tell you when the account was cr
-- On Hacker News, list the stories submitted from rust-lang.or: the answer has ['(?i)comment'], but no run_action returned it (known, not looked up)
-- On Hacker News, find the newest Ask HN post, open it, and te: the answer has ['(?i)ask hn'], but no run_action returned it (known, not looked up)
-- search: latest submissions just posted: got ['list_show_hn']
-- search: HN front page from last week on a certain date: got ['list_front_page', 'list_show_hn']
-- search: show me Ask HN questions: got ['list_show_hn']
-- search: startup job openings at YC companies: got ['list_show_hn']
-- search: read the comment thread on a story: got ['list_front_page', 'list_show_hn']
-- search: how much karma does this user have: got []
-- search: all articles submitted from nature.com: got ['list_front_page', 'list_show_hn']
+- list_user_comments: check 1 {'id': 'gumby'}: missing ['gumby']
+- search: latest submissions just posted: got ['list_user_submissions', 'get_user_profile', 'list_ask_hn']
+- search: startup job openings at YC companies: got ['list_ask_hn', 'list_best_stories']
+- search: read the comment thread on a story: got ['list_newest_comments', 'get_user_profile', 'list_front_page']

@@ -37,3 +37,6 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-13 09:06	4131bb8	ycombinator.com	2/13	0/3	2/11	2/11	6.0	fixes 1-15	58	0.54
 2026-11-13 09:41	f7ae7ba	openlibrary.org	0/3	0/5	2/12	2/12	22.3	first full run, fixes 1-15 (not a clean first try)	22	0.10
 2026-11-13 10:36	3897bc8	remoteok.com	0/3	0/0	0/0	0/0	2.4	front door	14	0.29
+2026-11-13 16:04	0229d05	openlibrary.org	13/22	0/5	4/12	6/12	21.6	fixes 1-15, fewer requests, front door	90	0.79
+2026-11-13 16:22	0229d05	ycombinator.com	8/13	3/3	4/11	6/11	17.9	fixes 1-15, fewer requests, front door	85	1.01
+2026-11-13 16:40	0229d05	remoteok.com	3/9	1/5	3/10	3/10	18.0	fixes 1-15, fewer requests, front door	75	1.95
