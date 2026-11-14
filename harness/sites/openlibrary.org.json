@@ -46,7 +46,8 @@
      "inputs": {
       "q": "harry potter",
       "language": "spa",
-      "sort": "old"
+      "sort": "old",
+      "has_fulltext": "true"
      },
      "contains": [
       "Harry Potter"
@@ -57,7 +58,8 @@
      "inputs": {
       "q": "tolkien",
       "sort": "editions",
-      "has_fulltext": "true"
+      "has_fulltext": "true",
+      "language": "fre"
      },
      "contains": [
       "Tolkien"
@@ -108,7 +110,9 @@
     {
      "inputs": {
       "title": "emma",
-      "author": "austen"
+      "author": "austen",
+      "publisher": "penguin",
+      "subject": "whales"
      },
      "contains": [
       "Emma"
@@ -118,7 +122,9 @@
     {
      "inputs": {
       "subject": "whales",
-      "publisher": "penguin"
+      "publisher": "penguin",
+      "title": "the hobbit",
+      "author": "tolkien"
      },
      "min_items": 1
     }
@@ -421,7 +427,9 @@
    },
    "checks": [
     {
-     "inputs": {},
+     "inputs": {
+      "page": "1"
+     },
      "min_items": 5
     },
     {
@@ -536,7 +544,9 @@
      "min_items": 1
     },
     {
-     "inputs": {},
+     "inputs": {
+      "kind": "add-book"
+     },
      "min_items": 10
     }
    ]

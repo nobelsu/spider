@@ -787,7 +787,9 @@
    },
    "checks": [
     {
-     "inputs": {},
+     "inputs": {
+      "page": "1"
+     },
      "min_items": 5
     },
     {
@@ -807,7 +809,9 @@
    },
    "checks": [
     {
-     "inputs": {},
+     "inputs": {
+      "page": "1"
+     },
      "min_items": 1
     },
     {
@@ -871,7 +875,9 @@
    },
    "checks": [
     {
-     "inputs": {},
+     "inputs": {
+      "page": "1"
+     },
      "min_items": 10
     },
     {
