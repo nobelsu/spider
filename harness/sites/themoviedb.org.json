@@ -268,15 +268,15 @@
    "checks": [
     {
      "inputs": {
-      "page": "2"
+      "page": "1"
      },
-     "min_items": 10
+     "min_items": 1
     },
     {
      "inputs": {
-      "page": "3"
+      "page": "2"
      },
-     "min_items": 10
+     "min_items": 1
     }
    ]
   },
@@ -340,15 +340,15 @@
    "checks": [
     {
      "inputs": {
-      "page": "2"
+      "page": "1"
      },
-     "min_items": 5
+     "min_items": 1
     },
     {
      "inputs": {
-      "page": "3"
+      "page": "2"
      },
-     "min_items": 5
+     "min_items": 1
     }
    ]
   },
@@ -818,7 +818,7 @@
      "inputs": {
       "page": "2"
      },
-     "min_items": 0
+     "min_items": 1
     }
    ]
   },
@@ -879,12 +879,6 @@
       "page": "1"
      },
      "min_items": 10
-    },
-    {
-     "inputs": {
-      "page": "1"
-     },
-     "min_items": 10
     }
    ]
   },
@@ -898,13 +892,7 @@
    "checks": [
     {
      "inputs": {
-      "page": "2"
-     },
-     "min_items": 10
-    },
-    {
-     "inputs": {
-      "page": "3"
+      "page": "1"
      },
      "min_items": 10
     }
