@@ -175,7 +175,10 @@ class Tools:
         self.client = client
 
     async def call(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
-        result = await self.client.call_tool(name, args)
+        try:  # a dropped connection is one failed call, not the end of the run
+            result = await self.client.call_tool(name, args)
+        except Exception as e:
+            return {"status": "ERROR", "error": f"{name} failed: {type(e).__name__}: {str(e)[:200]}"}
         text = result.content[-1].text if result.content else "{}"
         try:
             return json.loads(text)
