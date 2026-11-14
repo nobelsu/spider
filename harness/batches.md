@@ -97,3 +97,7 @@ First try total: 6/76 actions.
 - TMDB full run: 29/38 (best). Left: paging (page 2 same as page 1 on two lists; checks asking later pages
   for as many rows as the first), two popular lists whose results come from a page opened before the inputs,
   search_collections, list_genre_movies.
+- 2026-11-14 04:00: TMDB's "paging" failures were checks asking for pages the site doesn't have
+  (leaderboard, forums and upcoming awards aren't paged; upcoming movies has two pages). Checks fixed with
+  the evidence; list_upcoming_movies, list_tv_airing_today, view_leaderboard, browse_support_forums pass:
+  TMDB 33/38.
