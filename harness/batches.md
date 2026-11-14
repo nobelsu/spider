@@ -10,7 +10,7 @@ the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with
 | news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1); since 06:50 it serves "Sorry." to us (runs at 06:50 and 09:00 don't count) |
 | openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
 | remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | 4/9, 1/5, 3/10 (fixes 1-14, $1.28) |
-| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 29/38, search top-3 7/11 (2026-11-14 03:14, every fix, $2.44) |
+| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 35/38 (29/38 full run at 03:14, then checks fixed and fixes 22-23: 6 more pass) |
 | google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | 0/15 (fixes 1-6); Google now answers the headless browser with "Oops, something went wrong"; run at milestones only |
 
 First try total: 6/76 actions.
@@ -101,3 +101,7 @@ First try total: 6/76 actions.
   (leaderboard, forums and upcoming awards aren't paged; upcoming movies has two pages). Checks fixed with
   the evidence; list_upcoming_movies, list_tv_airing_today, view_leaderboard, browse_support_forums pass:
   TMDB 33/38.
+- 2026-11-14 05:00: `b796165` a dropdown input takes any of its options; `fe40358` a choice that never
+  reaches the request isn't mapped (Remote OK's sort is applied by the page's scripts), and an enum value
+  matches its option by its words; `74da560` a replay reads shown results, not hidden matches first (TMDB's
+  search keeps every tab's results): search_collections passes. TMDB 35/38.
