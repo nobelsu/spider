@@ -97,7 +97,7 @@ Rules:
 |---|---|---|
 | `jsonpath` | `expr` = JSONPath | `jsonpath_ng.ext.parse` (supports filters like `[?(@.type=="company")]`) |
 | `regex` | `expr` = regex, optional `parse: "json"`, optional `resolve: "rows"`, optional `then` = JSONPath | Every match's capture group 1 (like `re.findall`). With `parse: "json"`, each is parsed as JSON; `then` picks from each, and the results are flattened into one list. `resolve: "rows"`: see Streamed rows below |
-| `css` | `expr` = CSS selector | HTML pages only (`from: body`); each match is `{text, href}` (below) |
+| `css` | `expr` = CSS selector | HTML pages only (`from: body`); each match is `{text, href, card}` (below) |
 
 - `extract.from` is `body`, `headers` or `cookies`.
 - **Every extract produces a list of matches.**
@@ -110,6 +110,10 @@ Rules:
   `from` must be `body` (an HTML page), no `parse`/`then`. Each matching element becomes
   `{"text": its text with whitespace collapsed, "href": its own href, else its first link's, else null}`, so
   `output.fields` read them as `$.text` and `$.href`. A selector that matches nothing gives an empty list.
+  - `card` (added 2026-11-14): the text of the match's whole result card, whitespace collapsed: the largest
+    element around it that holds no other match (a cast member's name and character, a film's title and year).
+    It equals `text` when the match is its own card (one match, or matches side by side in one parent).
+    `$.text` and `$.href` are unchanged, so existing cards read the same.
 - **Streamed rows** (`resolve: "rows"`; needs `type: "regex"`, `parse: "json"`, `from: "body"`): for answers made of
   data rows, one `<hex id>:<payload>` per line (the React Server Components format, often labelled
   `application/octet-stream`; LinkedIn's web app, Next.js App Router sites). One result is often spread over

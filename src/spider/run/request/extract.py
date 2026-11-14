@@ -152,15 +152,36 @@ def _labelled_row(node: Any) -> Any:
     return row if not inside_first and node_text(cells[0]).endswith(":") else node
 
 
-def css_items(html: str, selector: str) -> list[dict[str, Any]]:
-    """Each element ``selector`` matches in ``html``: its text (``node_text``) and its link (its own href,
-    else the first link inside it, else null)."""
+def _inside(node: Any, outer: Any) -> bool:
+    while node is not None:
+        if node.mem_id == outer.mem_id:
+            return True
+        node = node.parent
+    return False
 
+
+def _card(node: Any, matches: list[Any]) -> Any:
+    """The largest element around ``node`` that holds no other of ``matches``: its whole result card."""
+    card = node
+    while card.parent is not None and card.parent.tag not in ("body", "html"):
+        if sum(1 for o in matches if _inside(o, card.parent)) != 1:
+            break
+        card = card.parent
+    return card
+
+
+def css_items(html: str, selector: str) -> list[dict[str, Any]]:
+    """Each element ``selector`` matches in ``html``: its text (``node_text``), its link (its own href, else
+    the first link inside it, else null) and its card's text (CARD_SPEC "css": the largest element around it
+    that holds no other match, so a result carries the details around its title)."""
+    matches = list(parse_html(html).css(selector))
     out: list[dict[str, Any]] = []
-    for node in parse_html(html).css(selector):
+    for node in matches:
         link = node if node.tag == "a" else node.css_first("a[href]")
         href = link.attributes.get("href") if link is not None else None
-        out.append({"text": node_text(node), "href": href})
+        text = node_text(node)
+        card = _card(node, matches) if len(matches) > 1 else node
+        out.append({"text": text, "href": href, "card": node_text(card) if card is not node else text})
     return out
 
 

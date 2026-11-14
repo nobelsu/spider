@@ -14,18 +14,20 @@ PAGE = """<div class="hit"><h3><a href="/book/b1">The  Quiet
 
 def test_each_match_is_its_text_and_link() -> None:
     assert css_items(PAGE, ".hit h3") == [
-        {"text": "The Quiet Harbour", "href": "/book/b1"},
-        {"text": "No link", "href": None},
+        {"text": "The Quiet Harbour", "href": "/book/b1", "card": "The Quiet Harbour"},
+        {"text": "No link", "href": None, "card": "No link"},
     ]
-    assert css_items(PAGE, ".hit a") == [{"text": "The Quiet Harbour", "href": "/book/b1"}]
+    assert css_items(PAGE, ".hit a") == [
+        {"text": "The Quiet Harbour", "href": "/book/b1", "card": "The Quiet Harbour"}
+    ]
     assert css_items(PAGE, ".nothing") == []
 
 
 def test_an_element_with_no_text_gives_its_aria_label() -> None:
     """Google Flights' result rows are empty divs: the whole flight is in their aria-label."""
     page = '<div class="row" aria-label="From 15 British pounds. Nonstop flight with Ryanair UK."></div>'
-    assert css_items(page, ".row") == [
-        {"text": "From 15 British pounds. Nonstop flight with Ryanair UK.", "href": None}
+    assert [(i["text"], i["href"]) for i in css_items(page, ".row")] == [
+        ("From 15 British pounds. Nonstop flight with Ryanair UK.", None)
     ]
     shown = '<div class="row" aria-label="label">Shown text</div>'
     assert css_items(shown, ".row")[0]["text"] == "Shown text"  # the text wins when there is some
@@ -79,6 +81,20 @@ def test_a_fragment_of_table_rows_is_read() -> None:
     ]
     built = html_selector(rows, ["Data Engineer", "Senior Vue Developer", "Software Engineer"])
     assert built is not None and len(css_items(rows, built)) == 3
+
+
+def test_each_match_carries_its_whole_card() -> None:
+    """TMDB's cast list: the name link is the result, the character sits beside it in the same card. The
+    card is read too, so "who plays Neo" can be answered; the name stays clean for chaining."""
+    page = "".join(
+        f'<li class="person"><a class="name" href="/p/{n}">{name}</a><p class="role">{role}</p></li>'
+        for n, (name, role) in enumerate([("Keanu Reeves", "Neo"), ("Laurence Fishburne", "Morpheus")])
+    )
+    items = css_items(f"<ul>{page}</ul>", "li.person a.name")
+    assert [(i["text"], i["card"]) for i in items] == [
+        ("Keanu Reeves", "Keanu Reeves Neo"),
+        ("Laurence Fishburne", "Laurence Fishburne Morpheus"),
+    ]
 
 
 def test_css_extracts_are_checked(fixture_card: dict[str, Any]) -> None:
