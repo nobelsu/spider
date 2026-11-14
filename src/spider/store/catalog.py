@@ -99,6 +99,23 @@ def _weights(pool: list[StoredCard], query_words: set[str]) -> dict[str, float]:
     return out
 
 
+def ranked(pool: list[StoredCard], query: str) -> list[tuple[float, Card, Action]]:
+    """Every action in ``pool`` with its word score, best first (unmatched ones last, by name)."""
+    query_words = _words(query) - STOP
+    weight = _weights(pool, query_words)
+    scored = [(_score(s.card, a, query_words, weight), s.card, a) for s in pool for a in s.card.actions]
+    scored.sort(key=lambda t: (-t[0], t[1].domain, t[2].name))
+    return scored
+
+
+def search_pool(cards: Mapping[str, StoredCard], site: str | None) -> list[StoredCard]:
+    """The cards a search looks in: the one site's, or all of them."""
+    if site is not None:
+        key = site_key(site, cards)
+        return [cards[key]] if key in cards else []
+    return [s for _, s in sorted(cards.items())]
+
+
 def site_key(site: str, cards: Mapping[str, StoredCard]) -> str:
     """The registry key for what an agent typed: "https://www.linkedin.com/feed" finds linkedin.com."""
     text = site.strip().lower()
@@ -138,19 +155,11 @@ def find_actions(
         return {"error": f"unknown site {site!r}; known sites: {known}"}
     if not query and site is None:
         return {"sites": [describe_site(s.card) for _, s in sorted(cards.items())]}
-    pool = [cards[site]] if site is not None else [s for _, s in sorted(cards.items())]
+    pool = search_pool(cards, site)
     if not query:
         return {"actions": [describe_action(s.card, a) for s in pool for a in s.card.actions]}
-    query_words = _words(query) - STOP
-    weight = _weights(pool, query_words)
-    scored = [
-        (score, s.card.domain, a.name, s.card, a)
-        for s in pool
-        for a in s.card.actions
-        if (score := _score(s.card, a, query_words, weight)) > 0
-    ]
-    scored.sort(key=lambda t: (-t[0], t[1], t[2]))
-    found = [describe_action(card, action) for _, _, _, card, action in scored[:MAX_RESULTS]]
+    found = [describe_action(card, action) for score, card, action in ranked(pool, query) if score > 0]
+    found = found[:MAX_RESULTS]
     out: dict[str, Any] = {"actions": found}
     if not found:
         out["hint"] = "nothing matched; call find_actions with no arguments to see the available sites"

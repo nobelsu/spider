@@ -69,3 +69,9 @@ def fixture_card(site_url: str) -> dict[str, Any]:
 
 def hits(site_url: str) -> dict[str, int]:
     return httpx.get(f"{site_url}/_admin/hits").json()
+
+
+@pytest.fixture(autouse=True)
+def _no_search_reranking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Search re-ranking calls Claude when a key is set; tests pass a fake client instead."""
+    monkeypatch.setenv("SEARCH_RERANK", "0")
