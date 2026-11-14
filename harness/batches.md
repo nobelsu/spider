@@ -10,7 +10,7 @@ the rule that facts must come from run_action, so they overcount (TMDB: 4/5 with
 | news.ycombinator.com | server-rendered | 3/13 actions, 2/3 compound, search top-3 3/11 | 8/13, 2/3, 6/11 (fix 1); since 06:50 it serves "Sorry." to us (runs at 06:50 and 09:00 don't count) |
 | openlibrary.org | json-app | not run: refusing connections since 2026-11-12 22:23 | |
 | remoteok.com | filters-and-paging | 1/9 actions, 4/5 compound, search top-3 3/10 | 4/9, 1/5, 3/10 (fixes 1-14, $1.28) |
-| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 27/34 tested, search top-3 8/11 (fixes 1-13, $1.73; TMDB rate-limited the last 4 actions and the compound tasks) |
+| themoviedb.org | list-to-detail | 2/38 actions, 4/5 compound, search top-3 0/11 | 29/38, search top-3 7/11 (2026-11-14 03:14, every fix, $2.44) |
 | google.com (Flights) | hard | 0/16 actions, 2/4 compound, search top-3 2/12 | 0/15 (fixes 1-6); Google now answers the headless browser with "Oops, something went wrong"; run at milestones only |
 
 First try total: 6/76 actions.
@@ -83,3 +83,17 @@ First try total: 6/76 actions.
   per-input proof now catches).
 - Open Library refuses connections from this machine again (10:25), so its front door (search.json) is
   untested on the real site; Hacker News still serves "Sorry.".
+
+### 2026-11-13 evening to 11-14 night
+
+- Round with the front door: Open Library 13/22 (14 of 18 saved actions on its public API), Hacker News
+  8/13 with 3/3 compound, Remote OK 3/9 (search_jobs regressed onto a slow API), TMDB stalled on a hung
+  Claude call.
+- `eb6348c` a number for a text param is its text; `ac50537` slow APIs fail the front door, public ids are
+  public, every Claude call times out (180 s); `8a886d9` 25-minute limit per harness action.
+- `ef157af` the recorder gives up on any CAPTCHA or human-verification page (it had reported "verifying"
+  Open Library's); `fc25443` a bare run of digits is an id, not a phone number.
+- Checked: Remote OK search_jobs passes again; Open Library lookup_isbn and search_books_filtered pass.
+- TMDB full run: 29/38 (best). Left: paging (page 2 same as page 1 on two lists; checks asking later pages
+  for as many rows as the first), two popular lists whose results come from a page opened before the inputs,
+  search_collections, list_genre_movies.

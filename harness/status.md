@@ -5,7 +5,7 @@
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
 | openlibrary.org | 13/22 | 0/5 | 4/12 | 6/12 | $0.79 | 2026-11-13 16:04 0229d05 |
 | remoteok.com | 3/9 | 1/5 | 3/10 | 3/10 | $1.95 | 2026-11-13 16:40 0229d05 |
-| themoviedb.org | 27/34 | 0/5 | 6/11 | 8/11 | $1.73 | 2026-11-13 08:23 b2a513b |
+| themoviedb.org | 29/38 | 1/5 | 6/11 | 7/11 | $2.44 | 2026-11-14 03:13 d2a0295 |
 | ycombinator.com | 8/13 | 3/3 | 4/11 | 6/11 | $1.01 | 2026-11-13 16:22 0229d05 |
 
 ## google.com
@@ -87,24 +87,20 @@
 ## themoviedb.org
 
 - search_collections: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
-- browse_popular_movies: different inputs gave the same results
-- list_upcoming_movies: check 1 {'page': '2'}: 9 rows, wanted 10
-- browse_popular_tv: different inputs gave the same results
-- get_movie_release_dates: map: the page renders its results on the server, but the replay saw no results on it (the replay may have stopped on a cookie banner or a sign-in page)
-- list_popular_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- list_upcoming_awards: check 2 {'page': '2'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: unknown param', 'hint': None, 'step': None, 'retry_after_s': None}
-- list_discussions: not run: the site answers 429
-- list_movie_discussions: not run: the site was down
-- view_leaderboard: not run: the site was down
-- browse_support_forums: not run: the site was down
-- Search movies for 'Fight Club', open the 1999 film's details: answer lacks ['David Fincher', '1999']: I couldn't find the director or release year for 'Fight Club'. Both TMDB searches I tried (`search_movies` and `search_all`) came back rate-limited (HTTP 429). The site said to retry in about 26,000 s
-- Search TV shows for 'Breaking Bad', open the show, list its : answer lacks ['Felina']: I couldn't get the final episode title of Breaking Bad season 5. themoviedb.org rate-limited every request I made (HTTP 429): the search, the season list and the season 5 episode list. It asked me to 
-- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I couldn't do this. The People search on themoviedb.org returned a rate-limit error (HTTP 429) and asked me to retry in about 7 hours. Because of that I never got Tom Hanks's profile link. The tools I
-- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Keanu Reeves', 'Neo'], but no run_action returned it (known, not looked up)
-- Search collections for 'Harry Potter', open the collection, : answer lacks ["Philosopher's Stone|Sorcerer's Stone", '2001']: I couldn't finish this. The site rate-limited the collection page request (HTTP 429) and asked for a retry in about 7 hours (25,966 seconds).
-
-There's also no tool for searching collections by name. I
-- search: find a film by its title: got ['browse_popular_movies', 'browse_popular_tv', 'get_collection_details']
+- browse_popular_movies: map: the request that shows the results doesn't use the inputs (sort_by, genre_id, page never reach it: the results may come from a page opened before them)
+- list_upcoming_movies: check 2 {'page': '3'}: EMPTY: 
+- browse_popular_tv: map: the request that shows the results doesn't use the inputs (sort_by, genre_id, page never reach it: the results may come from a page opened before them)
+- list_tv_airing_today: check 2 {'page': '3'}: 3 rows, wanted 5
+- list_genre_movies: map: the agent gave up: TMDB's genre URLs (/genre/28/movies and /discover/movie?with_genres=28) either show "Page Not Found" or redirect to the unfiltered Popular Movies list. That list includes non-action titles like Coco, so I couldn't get a list filtered to genre 28.
+- list_upcoming_awards: check 2 {'page': '2'}: EMPTY: 
+- view_leaderboard: different inputs gave the same results
+- browse_support_forums: different inputs gave the same results
+- Search movies for 'Fight Club', open the 1999 film's details: the answer has ['1999'], but no run_action returned it (known, not looked up)
+- Search people for 'Tom Hanks', open his profile, and state h: the answer has ['Concord, California', '1956'], but no run_action returned it (known, not looked up)
+- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Neo'], but no run_action returned it (known, not looked up)
+- Search collections for 'Harry Potter', open the collection, : answer lacks ['2001']: The first film in the Harry Potter Collection is **Harry Potter and the Philosopher's Stone**. The site has no dedicated collection search, so I used a general search for "Harry Potter". It returned t
+- search: actor biography and birthday: got ['browse_support_forums', 'get_collection_details', 'get_company_details']
+- search: all films in the Star Wars franchise: got ['list_tv_on_the_air', 'search_all', 'list_popular_awards']
 
 ## ycombinator.com
 
