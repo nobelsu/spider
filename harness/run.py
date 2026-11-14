@@ -133,15 +133,16 @@ def _env(work: Path, port: int, key: str) -> dict[str, str]:
 
 
 @asynccontextmanager
-async def gateway(work: Path):
-    """A fresh gateway on a free port; yields (mcp url, api key)."""
+async def gateway(work: Path, fresh: bool = True):
+    """A gateway on a free port; yields (mcp url, api key). ``fresh``: an empty work folder (no cards);
+    otherwise the cards the last run mapped are kept."""
     import httpx
 
-    if work.exists():
+    if fresh and work.exists():
         shutil.rmtree(work)
-    work.mkdir(parents=True)
+    work.mkdir(parents=True, exist_ok=True)
     port, key = _free_port(), secrets.token_urlsafe(24)
-    log = (work / "gateway.log").open("w")
+    log = (work / "gateway.log").open("w" if fresh else "a")
     proc = subprocess.Popen(
         [sys.executable, "-m", "spider.gateway", "--port", str(port)],
         cwd=work,
@@ -375,14 +376,22 @@ Start with find_actions. Never confirm a write. When done, give the answer in on
 specific values you found. If the tools can't do it, say so."""
 
 
-async def check_compound(t: Tools, task: dict[str, Any]) -> Result:
+async def check_compound(t: Tools, task: dict[str, Any], trail: Path | None = None) -> Result:
+    """``trail``: where a failed task's tool calls are written, to see what the agent did."""
     import anthropic
 
+    calls: list[dict[str, Any]] = []
     async with anthropic.AsyncAnthropic() as client:  # closed here, before the event loop ends
-        return await _compound(t, task, client)
+        result = await _compound(t, task, client, calls)
+    if trail is not None and not result.ok:
+        with trail.open("a") as f:
+            f.write(json.dumps({"task": task["task"], "why": result.why, "calls": calls}) + "\n")
+    return result
 
 
-async def _compound(t: Tools, task: dict[str, Any], client: Any) -> Result:
+async def _compound(
+    t: Tools, task: dict[str, Any], client: Any, calls: list[dict[str, Any]] | None = None
+) -> Result:
 
     from spider.gateway.tools import FIND_ACTIONS_TOOL, RUN_ACTION_TOOL
 
@@ -418,6 +427,16 @@ async def _compound(t: Tools, task: dict[str, Any], client: Any) -> Result:
             args = dict(use.input)
             args.pop("confirmation_id", None)
             out = await t.call(use.name, args)
+            if calls is not None:
+                shown = out.get("actions") or out.get("data") or out.get("error")
+                calls.append(
+                    {
+                        "tool": use.name,
+                        "args": args,
+                        "status": out.get("status"),
+                        "out": json.dumps(shown, ensure_ascii=False)[:600],
+                    }
+                )
             if use.name == "run_action" and out.get("status") == "SUCCESS":
                 seen += json.dumps(out.get("data"), ensure_ascii=False) + "\n"
             results.append(
@@ -433,9 +452,13 @@ async def check_search(t: Tools, report: SiteReport, searches: list[dict[str, An
         names = [a.get("action") for a in found.get("actions", [])]
         want = s.get("expect")
         report.searches += 1
-        if want is None:
+        if want is None:  # nothing on the site does it: nothing should come back
             report.top1 += not names
             report.top3 += not names
+            if names:
+                report.results.append(
+                    Result(f"search: {s['query']}", "search", False, f"wanted nothing, got {names[:3]}")
+                )
             continue
         report.top1 += names[:1] == [want]
         report.top3 += want in names[:3]
@@ -443,14 +466,15 @@ async def check_search(t: Tools, report: SiteReport, searches: list[dict[str, An
             report.results.append(Result(f"search: {s['query']}", "search", False, f"got {names[:3]}"))
 
 
-async def check_site(site: dict[str, Any], only: str | None) -> SiteReport:
+async def check_site(site: dict[str, Any], only: str | None, again: bool = False) -> SiteReport:
+    """``again``: only the compound tasks and searches, on the cards the last run mapped."""
     report = SiteReport(site["site"])
     start = time.monotonic()
     work = WORK / site["site"]
-    async with gateway(work) as (url, key), tools(url, key) as t:
+    async with gateway(work, fresh=not again) as (url, key), tools(url, key) as t:
         use_hook(work / "usage.jsonl")
         for action in site["actions"]:
-            if only and action["name"] not in only.split(","):
+            if again or (only and action["name"] not in only.split(",")):
                 continue
             if site.get("_down"):
                 report.results.append(Result(action["name"], "skipped", False, "not run: the site was down"))
@@ -472,7 +496,7 @@ async def check_site(site: dict[str, Any], only: str | None) -> SiteReport:
             report.results.append(result)
         if not only:
             for task in site.get("compound", []):
-                result = await check_compound(t, task)
+                result = await check_compound(t, task, work / "compound-trail.jsonl")
                 print(
                     f"  {'pass' if result.ok else 'FAIL'}  compound: {result.name}  {result.why}", flush=True
                 )
@@ -588,6 +612,9 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--site", help="a site file's name in harness/sites/, without .json")
     group.add_argument("--all", action="store_true")
+    parser.add_argument(
+        "--again", action="store_true", help="only compound tasks and searches, on the last run's cards"
+    )
     parser.add_argument("--only", help="check these actions, comma-separated (not recorded in status.md)")
     parser.add_argument("--env", type=Path, help="a .env to take ANTHROPIC_* from")
     parser.add_argument("--note", default="")
@@ -597,8 +624,8 @@ def main() -> None:
     for name in names:
         site = json.loads((SITES / f"{name}.json").read_text())
         print(f"{name}:", flush=True)
-        report = asyncio.run(check_site(site, args.only))
-        record(report, args.note, partial=bool(args.only))
+        report = asyncio.run(check_site(site, args.only, args.again))
+        record(report, args.note, partial=bool(args.only or args.again))
         a, an = report.count("action")
         c, cn = report.count("compound")
         print(

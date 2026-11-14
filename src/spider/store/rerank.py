@@ -108,8 +108,8 @@ async def find_actions(
     cards: Any, query: str | None, site: str | None, *, can_map: bool = False, client: Any = None
 ) -> dict[str, Any]:
     """`catalog.find_actions`, with a query's results ordered by Claude: its picks first, then any word
-    matches it left out (so nothing the word ranking found is lost). Without a query, or when Claude can't
-    answer, the word ranking stands."""
+    matches it left out. When Claude says none fits, nothing is returned (with the no-match hint). Without a
+    query, or when Claude can't answer, the word ranking stands."""
     from spider.store import catalog
 
     out = catalog.find_actions(cards, query, site, can_map=can_map)
@@ -124,8 +124,10 @@ async def find_actions(
         for cid, (card, action) in list(by_id.items())[:MAX_CANDIDATES]
     ]
     ids = await rerank(query, candidates, client)
-    if not ids:  # couldn't say, or says nothing fits: the word matches are still worth showing
+    if ids is None:  # Claude couldn't say: the word ranking stands
         return out
+    if not ids:  # Claude says nothing here does it: shared words alone ("buy a t-shirt") aren't a match
+        return {**out, "actions": [], "hint": catalog.no_match_hint(can_map)}
     picked = [catalog.describe_action(*by_id[i]) for i in ids]
     seen = set(ids)
     rest = [a for a in out["actions"] if f"{a['site']}/{a['action']}" not in seen]

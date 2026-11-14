@@ -6,7 +6,7 @@
 | openlibrary.org | 15/18 | 0/5 | 10/12 | 11/12 | $0.52 | 2026-11-14 20:00 1e734a5 |
 | remoteok.com | 4/9 | 3/5 | 4/10 | 4/10 | $1.33 | 2026-11-14 11:20 646872d |
 | themoviedb.org | 23/25 | 0/5 | 5/11 | 5/11 | $1.44 | 2026-11-14 11:40 646872d |
-| ycombinator.com | 8/13 | 3/3 | 4/11 | 6/11 | $1.01 | 2026-11-13 16:22 0229d05 |
+| ycombinator.com | 13/13 | 2/3 | 9/11 | 9/11 | $1.41 | 2026-11-14 20:39 18aee74 |
 
 ## google.com
 
@@ -105,11 +105,4 @@ The subject search for "whales" failed with a connection error, an
 
 ## ycombinator.com
 
-- list_newest_stories: check 1 {'page': 2}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': 'page: must be a string', 'hint': None, 'step': None, 'retry_after_s': None}
-- list_ask_hn: check 1 {'page': 2}: 5 rows, wanted 10
-- list_jobs: map: the mapped actions don't work yet
-- get_item: map: get_item wasn't saved: it would hold personal data (id), with no public stand-in
-- list_user_comments: check 1 {'id': 'gumby'}: missing ['gumby']
-- search: latest submissions just posted: got ['list_user_submissions', 'get_user_profile', 'list_ask_hn']
-- search: startup job openings at YC companies: got ['list_ask_hn', 'list_best_stories']
-- search: read the comment thread on a story: got ['list_newest_comments', 'get_user_profile', 'list_front_page']
+- On Hacker News, list the stories submitted from rust-lang.or: no answer in 12 turns

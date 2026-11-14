@@ -80,11 +80,13 @@ async def test_word_matches_claude_left_out_still_follow(cards: dict[str, Stored
     assert names[0] == "search_movies" and "search_people" in names
 
 
-async def test_an_unknown_id_is_ignored_and_an_empty_answer_keeps_the_words(
-    cards: dict[str, StoredCard],
-) -> None:
-    out = await find_actions(cards, "search people", None, client=Claude(["evil.test/x"]))
-    assert out["actions"][0]["action"] == "search_people"
+async def test_none_fits_means_no_results(cards: dict[str, StoredCard]) -> None:
+    """Hacker News: "buy a hacker news t-shirt" shares words with its actions but none of them sells anything.
+    An id Claude made up counts for nothing too."""
+    for answer in ([], ["evil.test/x"]):
+        rerank._cache.clear()
+        out = await find_actions(cards, "search people for a t-shirt", None, client=Claude(answer))
+        assert out["actions"] == [] and "nothing matched" in out["hint"]
 
 
 @pytest.mark.parametrize("claude", [Claude(fail=True), Claude(hang=True)])

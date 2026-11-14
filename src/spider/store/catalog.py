@@ -162,10 +162,15 @@ def find_actions(
     found = found[:MAX_RESULTS]
     out: dict[str, Any] = {"actions": found}
     if not found:
-        out["hint"] = "nothing matched; call find_actions with no arguments to see the available sites"
-        if can_map:
-            out["hint"] += (
-                ". If the site you need isn't set up, call request_map(site=...) to set it up instead of "
-                "using a browser"
-            )
+        out["hint"] = no_match_hint(can_map)
     return out
+
+
+def no_match_hint(can_map: bool) -> str:
+    hint = "nothing matched; call find_actions with no arguments to see the available sites"
+    if can_map:
+        hint += (
+            ". If the site you need isn't set up, call request_map(site=...) to set it up instead of "
+            "using a browser"
+        )
+    return hint
