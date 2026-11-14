@@ -715,6 +715,72 @@ def test_a_choice_that_never_reaches_the_request_is_not_mapped() -> None:
         infer(choosing, runs)
 
 
+def _person_page(name: str, born: str, extra: str = "") -> str:
+    ld = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            "name": name,
+            "birthDate": born,
+            "jobTitle": "Actor",
+            "description": f"{name} is an actor.",
+        }
+    )
+    site = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": "Films", "url": SITE})
+    return (
+        f'<html><head><script type="application/ld+json">{ld}</script>'
+        f'<script type="application/ld+json">{site}</script></head>'
+        f'<body><h1 class="r">{name}</h1><p>Born {born}</p>{extra}<a href="/x">Home</a></body></html>'
+    )
+
+
+def test_a_detail_page_is_read_from_its_structured_data() -> None:
+    """TMDB's person page read every link on it; the page's schema.org Person holds the details (birth date,
+    job, description), so a page about one thing is read from that, every field of it."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        name = v.title()
+        b.run.visible = [name] if kind == "real" else []
+        b.add(
+            SITE + "/person/" + quote(v),
+            rtype="document",
+            ctype="text/html",
+            body=_person_page(name, f"19{50 + i}-07-09"),
+        )
+
+    out = infer(flow(results_selector="h1.r"), runs_with(make))
+    step = out.steps[-1]
+    assert step["extract"]["items"]["type"] == "regex" and step["extract"]["items"]["parse"] == "json"
+    assert {"$.name", "$.birthDate", "$.jobTitle"} <= set(out.output["fields"].values())
+    import re as _re
+
+    body = _person_page("Tom Hanks", "1956-07-09")
+    grabbed = json.loads(_re.search(step["extract"]["items"]["expr"], body).group(1))
+    assert grabbed["birthDate"] == "1956-07-09"  # the Person block, not the WebSite one
+
+
+def test_a_list_page_with_several_things_is_read_from_its_html() -> None:
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        shown = names(v, kind)
+        b.run.visible = shown
+        lds = "".join(
+            '<script type="application/ld+json">'
+            + json.dumps({"@type": "Product", "name": n, "sku": n, "brand": "B"})
+            + "</script>"
+            for n in shown
+        )
+        rows = "".join(f'<li class="r"><a href="/p/{n}">{n}</a></li>' for n in shown)
+        b.add(
+            SITE + "/search?q=" + quote(v),
+            rtype="document",
+            ctype="text/html",
+            body=f"<html><head>{lds}</head><body><ul>{rows}</ul></body></html>",
+        )
+
+    out = infer(flow(results_selector="li.r a"), runs_with(make))
+    assert out.steps[-1]["extract"]["items"]["type"] == "css"
+
+
 def test_a_held_back_tie_goes_against_background_chatter() -> None:
     """LinkedIn's follow: the live-update subscription and a beacon with a random-token path are held back
     too (they're after the click); the follow itself wins the tie, and a write's stand-in response isn't

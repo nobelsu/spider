@@ -337,7 +337,16 @@ def infer(flow: Flow, runs: list[Run], prefer: tuple[str, str, str] | None = Non
     extract: dict[str, Any] = {}
     expect_paths: list[str] = []
     page = content_kind(main[real[0].run_id]) == "html" and kind == "read"
-    if page:  # the page itself holds the results (rendered on the server): read them with CSS (level 2)
+    thing = _structured_thing(ctx, main) if page else None
+    if thing is not None:  # a page about one thing that describes it as structured data (schema.org)
+        kind_name, item = thing
+        extract["items"] = {"from": "body", "type": "regex", "expr": ld_expr(kind_name), "parse": "json"}
+        fields, field_samples = _fields([item], ())
+        output = {"from": f"steps.{main_id}.items", "fields": fields}
+        ctx.reasons.append(
+            f"the page describes its {kind_name} as structured data: its fields are read from it"
+        )
+    elif page:  # the page itself holds the results (rendered on the server): read them with CSS (level 2)
         selector, items = _html_output(ctx, main)
         extract["items"] = {"from": "body", "type": "css", "expr": selector}
         fields, field_samples = _fields(items, ("text",))
@@ -657,6 +666,65 @@ def _ranked(
 
 
 MIN_SERVED = 3  # results the HTML must hold for its first page to count on its own
+
+# Structured data (schema.org JSON-LD) a page carries about itself. The site's own blocks (its name, its
+# search box, breadcrumbs, a list of links) aren't the thing the page is about.
+LD_BLOCK = re.compile(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', re.S | re.I)
+SITE_TYPES = {
+    "WebSite",
+    "WebPage",
+    "Organization",
+    "BreadcrumbList",
+    "SearchAction",
+    "ItemList",
+    "SiteNavigationElement",
+}
+MIN_THING_FIELDS = 3
+
+
+def ld_expr(type_name: str) -> str:
+    """A regex for the JSON-LD block about a ``type_name`` (its JSON as group 1)."""
+    t = re.escape(type_name)
+    return (
+        r'(?s)<script[^>]+type="application/ld\+json"[^>]*>\s*(\{(?:(?!</script>).)*?"@type"\s*:\s*"'
+        + t
+        + r'"(?:(?!</script>).)*?)\s*</script>'
+    )
+
+
+def _things(body: str | None) -> list[tuple[str, dict[str, Any]]]:
+    """The page's own structured-data items: (type, item) for each JSON-LD object that isn't the site's."""
+    out = []
+    for raw in LD_BLOCK.findall(body or ""):
+        try:
+            doc = json.loads(raw)
+        except ValueError:
+            continue
+        for item in doc if isinstance(doc, list) else [doc]:
+            kind = item.get("@type") if isinstance(item, dict) else None
+            if isinstance(kind, str) and kind not in SITE_TYPES and len(item) >= MIN_THING_FIELDS:
+                out.append((kind, item))
+    return out
+
+
+def _structured_thing(ctx: _Ctx, main: dict[str, Exchange]) -> tuple[str, dict[str, Any]] | None:
+    """The one thing a detail page is about, as its structured data: in every real run's page exactly one
+    item of the same type (a Person, a Movie, a Product), and it holds the name the page showed when the page
+    showed one. A list page (several items, or none) is read from its HTML instead."""
+    real = [r for r in ctx.runs if r.kind == "real" and r.run_id in main]
+    if not real:
+        return None
+    found = [_things(main[r.run_id].body) for r in real]
+    if any(len(f) != 1 for f in found) or len({f[0][0] for f in found}) != 1:
+        return None
+    kind, item = found[0][0]
+    text = json.dumps(item, ensure_ascii=False).casefold()
+    for r, f in zip(real, found, strict=True):
+        if r.visible and not any(
+            v.casefold()[:40] in json.dumps(f[0][1], ensure_ascii=False).casefold() for v in r.visible
+        ):
+            return None  # what the page showed isn't in it: it's not what the action reads
+    return (kind, item) if text else None
 
 
 def _html_score(body: str | None, selector: str, visible: list[str]) -> float:
