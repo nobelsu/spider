@@ -688,6 +688,33 @@ def test_a_clear_winner_needs_no_blocking_test() -> None:
     assert not clear_winner(flow(), runs_with(two))
 
 
+def test_a_choice_that_never_reaches_the_request_is_not_mapped() -> None:
+    """Remote OK's sort: chosen from a dropdown with two values, but the request is the same for both (the
+    page sorts with scripts), so the card's sort would change nothing."""
+    sorts = ["newest", "oldest"]
+    runs = []
+    for i in range(2):
+        b = Builder("marker", i, {"query": M[i], "sort": sorts[i]}, {"query": M[i]})
+        b.add(SITE + "/api/search?q=" + quote(M[i]), body=results([]))
+        runs.append(b.run)
+    for i in range(2):
+        b = Builder("real", i, {"query": REAL[i], "sort": sorts[i]})
+        b.run.visible = names(REAL[i], "real")
+        b.add(SITE + "/api/search?q=" + quote(REAL[i]), body=results(names(REAL[i], "real")))
+        runs.append(b.run)
+    choosing = flow(
+        inputs={"query": Input(examples=REAL), "sort": Input(marker=False, examples=sorts)},
+        steps=[
+            Goto(url=SITE + "/"),
+            Fill(target="#q", value="{{query}}"),
+            Select(target="#sort", value="{{sort}}"),
+            Press(target="#q", key="Enter"),
+        ],
+    )
+    with pytest.raises(InferError, match="choice never reaches"):
+        infer(choosing, runs)
+
+
 def test_a_held_back_tie_goes_against_background_chatter() -> None:
     """LinkedIn's follow: the live-update subscription and a beacon with a random-token path are held back
     too (they're after the click); the follow itself wins the tie, and a write's stand-in response isn't

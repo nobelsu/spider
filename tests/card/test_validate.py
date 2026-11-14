@@ -211,6 +211,18 @@ def test_a_typed_value_given_as_its_text_is_converted() -> None:
     assert errs == {"page": "must be an integer", "price": "must be a number", "nonstop": "must be a boolean"}
 
 
+def test_an_enum_value_is_its_option_whatever_the_case_or_icon() -> None:
+    """Remote OK's sort options are "🆕 Latest", "💵 Highest paid": "latest" is the first."""
+    from spider.card.model import Param
+
+    specs = {"sort": Param(type="enum", required=True, values=["🆕 Latest", "💵 Highest paid", "date"])}
+    assert coerce_params(specs, {"sort": "latest"}) == ({"sort": "🆕 Latest"}, {})
+    assert coerce_params(specs, {"sort": "HIGHEST PAID"})[0] == {"sort": "💵 Highest paid"}
+    assert coerce_params(specs, {"sort": "oldest"})[1] == {
+        "sort": "must be one of ['🆕 Latest', '💵 Highest paid', 'date']"
+    }
+
+
 def test_input_schema() -> None:
     card = Card.model_validate(EXAMPLE)
     schema = input_schema(card.actions[0].params, requires_confirmation=False)

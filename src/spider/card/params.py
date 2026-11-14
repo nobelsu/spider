@@ -31,7 +31,16 @@ def _from_text(spec: Param, value: Any) -> Any:
         return int(text) if INTEGER.fullmatch(text) else float(text)
     if spec.type == "boolean" and text.lower() in BOOLEANS:
         return BOOLEANS[text.lower()]
+    if spec.type == "enum" and value not in (spec.values or []):
+        # "latest" for the option "🆕 Latest": the same letters and digits, case and icons aside
+        same = [v for v in spec.values or [] if isinstance(v, str) and _words(v) == _words(text)]
+        if len(same) == 1:
+            return same[0]
     return value
+
+
+def _words(text: str) -> str:
+    return " ".join(re.sub(r"[^\w]+", " ", text).split()).casefold()
 
 
 def _type_error(spec: Param, value: Any) -> str | None:

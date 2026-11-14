@@ -410,6 +410,15 @@ def infer(flow: Flow, runs: list[Run], prefer: tuple[str, str, str] | None = Non
             )
         if unused:
             ctx.doubt(f"inputs {', '.join(unused)} never reach the request", 0.2)
+        # A choice (a dropdown's or a clicked option's) recorded with two different values that never reaches
+        # the request changes nothing either: the page sorts or filters by its scripts (Remote OK's sort).
+        chosen = [n for n, inp in flow.inputs.items() if not inp.marker and len(set(inp.examples)) > 1]
+        ignored = [n for n in chosen if "{{params." + n not in sent]
+        if ignored:
+            raise InferError(
+                "a choice never reaches the request",
+                [f"{', '.join(ignored)}: the page may apply it with scripts, so the action couldn't"],
+            )
     confidence = round(max(0.0, 1.0 - ctx.penalty), 2)
     if confidence < MIN_CONFIDENCE:
         raise InferError(f"too unsure to write a card (confidence {confidence})", ctx.reasons)
