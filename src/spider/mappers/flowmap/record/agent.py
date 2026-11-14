@@ -48,6 +48,7 @@ from spider.mappers.flowmap.infer.label import (
     cached,
     cached_system,
     cached_tools,
+    claude_client,
     model_for,
 )
 from spider.mappers.flowmap.record.flows import (
@@ -607,9 +608,7 @@ async def record_with_agent(
     if client is None:
         if not _has_credentials():
             raise AgentError("recording with an agent needs ANTHROPIC_API_KEY")
-        import anthropic
-
-        client = anthropic.AsyncAnthropic()
+        client = claude_client()
     model = model_for("record")
     lines: list[str] = []
 

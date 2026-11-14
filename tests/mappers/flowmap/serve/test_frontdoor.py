@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from spider.mappers.flowmap.serve.frontdoor import allowed, build, front_door
+from spider.mappers.flowmap.serve.frontdoor import allowed, build, front_door, prove, with_action
 from spider.run.confirm import Confirmer
 from spider.run.executor import Executor
 from spider.store.sessions import InMemorySessionStore
@@ -97,6 +97,26 @@ async def test_an_input_the_api_ignores_is_caught(site_url: str) -> None:
         client=Proposer(answer),
     )
     assert out is None
+
+
+async def test_a_slow_api_is_not_used() -> None:
+    """Remote OK's /api answers every job at once and timed out in use; a proof run over 5 seconds fails."""
+    from spider.card.envelope import Envelope, Meta, ResultCode
+
+    class Slow:
+        async def run_internal(self, card: Any, version: int, name: str, args: Any, user: str) -> Envelope:
+            rows = [{"name": f"{args['query']} job {n}"} for n in range(3)]
+            return Envelope(
+                status=ResultCode.SUCCESS, data=rows, meta=Meta(ms=8_000, tier="http", run_id="r")
+            )
+
+    action = build(
+        "search_jobs", proposal("https://remoteok.com/api?tag={{params.query}}"), {"query": "react"}
+    )
+    assert action is not None
+    card = with_action(None, "remoteok.com", "https://remoteok.com/", action)
+    why = await prove(card, "search_jobs", {"query": "react"}, {"query": "rust"}, Slow(), "u")  # type: ignore[arg-type]
+    assert why is not None and "took 8.0s" in why
 
 
 def test_only_the_sites_own_hosts_are_allowed() -> None:

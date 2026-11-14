@@ -26,7 +26,7 @@ from urllib.parse import parse_qsl, urljoin, urlsplit
 from spider.card import validate_card
 from spider.card.envelope import ResultCode
 from spider.mappers.flowmap.infer.actions import registrable
-from spider.mappers.flowmap.infer.label import FALLBACK_BETA, FALLBACK_MODELS, model_for
+from spider.mappers.flowmap.infer.label import FALLBACK_BETA, FALLBACK_MODELS, claude_client, model_for
 from spider.mappers.flowmap.record.agent import _get, _tool
 from spider.run.executor import Executor
 
@@ -35,6 +35,7 @@ log = logging.getLogger(__name__)
 HINT = re.compile(r"\b(api|developers?|docs?|documentation|json|rss|feed|atom|data|export|graphql)\b", re.I)
 MAX_HINTS = 40
 MIN_TEXT = 3
+MAX_MS = 5_000  # half the executor's timeout: a slower API would time out when the network is slow
 
 PROPOSE_TOOL = _tool(
     "propose_api",
@@ -203,6 +204,8 @@ async def prove(
         data = env.data if isinstance(env.data, list) else [env.data] if env.data else []
         if env.status != ResultCode.SUCCESS or not _real(data):
             return f"{json.dumps(values)} gave {env.status} with {len(data)} rows"
+        if env.meta.ms > MAX_MS:  # an API that dumps everything (Remote OK's /api) times out in use
+            return f"it took {env.meta.ms / 1000:.1f}s (at most {MAX_MS / 1000:.0f}s)"
         return data
 
     base = await results(inputs)
@@ -306,9 +309,7 @@ async def _propose(
     found: dict[str, Any],
 ) -> dict[str, Any] | None:
     if client is None:
-        import anthropic
-
-        client = anthropic.AsyncAnthropic()
+        client = claude_client()
     model = model_for("frontdoor")
     content = (
         f"Site: {site}\nStart page: {start_url}\nAction: {action}: {task}\n"

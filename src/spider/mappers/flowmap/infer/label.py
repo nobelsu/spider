@@ -43,6 +43,16 @@ FALLBACK_MODELS = {"claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "clau
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
+CALL_TIMEOUT_S = 180  # one Claude call; a stuck one would otherwise hold a map job for an hour
+
+
+def claude_client() -> Any:
+    """The Claude client every flowmap step uses: a call that hangs fails in minutes, retried twice."""
+    import anthropic
+
+    return anthropic.AsyncAnthropic(timeout=CALL_TIMEOUT_S, max_retries=2)
+
+
 def model_for(step: str) -> str:
     """The model for one Claude step (``STEP_MODELS``), unless the environment names another."""
     return (
@@ -289,9 +299,7 @@ async def label(
     model = model_for("label")
     try:
         if client is None:
-            import anthropic
-
-            client = anthropic.AsyncAnthropic()
+            client = claude_client()
         kwargs: dict[str, Any] = {
             "model": model,
             "max_tokens": 8000,

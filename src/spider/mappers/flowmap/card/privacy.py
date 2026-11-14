@@ -31,7 +31,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 from spider.card import validate_card
 from spider.jobs.heal import example_passes
-from spider.mappers.flowmap.infer.label import FALLBACK_BETA, FALLBACK_MODELS, model_for
+from spider.mappers.flowmap.infer.label import FALLBACK_BETA, FALLBACK_MODELS, claude_client, model_for
 from spider.mappers.flowmap.record.agent import _get, _has_credentials, _tool
 from spider.run.executor import Executor
 
@@ -97,7 +97,9 @@ it, and its examples are replayed now and then to check the action still works.
 Example values: say whether each identifies or is about a private individual: a person's profile id or
 username, their name, email, phone, address, an order or account number. Public things are fine: companies,
 organisations, products, places, topics, search terms, dates, prices, settings, and the public pages of
-well-known public figures. A value only counts as personal if it would point to a particular private person.
+well-known public figures; so are the ids of public things (a book's ISBN, a post's, film's or product's
+number, a public list's id). A value only counts as personal if it would point to a particular private
+person.
 For each personal value give a replacement of the same kind and format that is public, so the action still
 works with it: for a person's profile id, the profile id of a very well-known public figure on that site; for
 a person's name in a search, a common topic.
@@ -283,9 +285,7 @@ async def _ask(
     client: Any, card: dict[str, Any], action: dict[str, Any], values: dict[str, str], fixed: list[str]
 ) -> tuple[dict[str, str], dict[str, tuple[str, str]]]:
     if client is None:
-        import anthropic
-
-        client = anthropic.AsyncAnthropic()
+        client = claude_client()
     model = model_for("privacy")
     content = (
         f"Site: {card['domain']}\nAction: {action['name']}: {action.get('description', '')}\n"

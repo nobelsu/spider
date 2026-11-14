@@ -30,6 +30,7 @@ from spider.mappers.flowmap.infer.label import (
     FALLBACK_MODELS,
     cached_system,
     cached_tools,
+    claude_client,
     model_for,
 )
 from spider.mappers.flowmap.record.agent import WRITES, AgentError, _get, _has_credentials, _tool
@@ -135,9 +136,7 @@ async def propose_tasks(
     if client is None:
         if not _has_credentials():
             raise ExploreError("exploring needs ANTHROPIC_API_KEY")
-        import anthropic
-
-        client = anthropic.AsyncAnthropic()
+        client = claude_client()
     model = model_for("explore")
     if via:
         ask = (
