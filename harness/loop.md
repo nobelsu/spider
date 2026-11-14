@@ -71,6 +71,8 @@ Work goes in batches of five sites, recorded in `harness/batches.md` (create it 
   changed or the check was wrong, and say so in the commit.
 - Something that truly can't work (a CAPTCHA wall, sign-in only): remove it from the site file with the
   evidence in the commit message. Keep these rare; a batch where most of a site is removed doesn't pass.
+- Never get past a CAPTCHA or human-verification page, in the harness or in spider: no clicking, solving
+  or working around it. A site that shows one is skipped for that run.
 - Never send, post, buy, follow, delete or create accounts on a live site. Writes are only mapped, and a
   write passes on NEEDS_CONFIRMATION; never confirm one.
 - Never touch `/Users/nobel/Code/htb/runtime.db`, its gateway, or anyone's sign-ins. The harness runs its
