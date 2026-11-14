@@ -136,6 +136,9 @@ class Input(_Model):
     marker: bool = True
     examples: list[str] = Field(min_length=1)
     description: str | None = None
+    # Every option of the dropdown it's chosen from (values and labels), when it is one: the action takes
+    # any of them, not just the examples recorded.
+    choices: list[str] | None = None
 
     @model_validator(mode="after")
     def _examples(self) -> Input:

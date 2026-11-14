@@ -45,3 +45,4 @@ time	commit	site	actions	compound	search_top1	search_top3	minutes	note
 2026-11-14 02:32	d2a0295	openlibrary.org	2/2	0/0	0/0	0/0	0.5	check privacy fix	4	0.02
 2026-11-14 03:13	d2a0295	themoviedb.org	29/38	1/5	6/11	7/11	41.8	all fixes, timeouts	227	2.44
 2026-11-14 03:50	762bc9d	themoviedb.org	4/5	0/0	0/0	0/0	5.1	paging checks fixed	30	0.35
+2026-11-14 04:30	41052e3	remoteok.com	3/9	2/5	5/10	5/10	7.7	every fix	71	1.35

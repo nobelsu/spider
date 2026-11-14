@@ -143,6 +143,8 @@ async def test_a_dropdown_input_gets_its_second_example_from_the_dropdown(booksh
         finally:
             await browser.close()
     assert rec.flow.inputs["sort"].examples == ["Relevance", "price"]
+    # every option of the dropdown, so the action takes any of them (Remote OK's sort refused "latest")
+    assert {"relevance", "price", "Relevance", "Price"} <= set(rec.flow.inputs["sort"].choices or [])
     assert not rec.flow.inputs["sort"].marker and rec.flow.inputs["query"].examples == ["the"]
 
 

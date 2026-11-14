@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
 | openlibrary.org | 13/22 | 0/5 | 4/12 | 6/12 | $0.79 | 2026-11-13 16:04 0229d05 |
-| remoteok.com | 3/9 | 1/5 | 3/10 | 3/10 | $1.95 | 2026-11-13 16:40 0229d05 |
+| remoteok.com | 3/9 | 2/5 | 5/10 | 5/10 | $1.35 | 2026-11-14 04:30 41052e3 |
 | themoviedb.org | 29/38 | 1/5 | 6/11 | 7/11 | $2.44 | 2026-11-14 03:13 d2a0295 |
 | ycombinator.com | 8/13 | 3/3 | 4/11 | 6/11 | $1.01 | 2026-11-13 16:22 0229d05 |
 
@@ -67,21 +67,18 @@
 
 ## remoteok.com
 
-- search_jobs: check 1 {'query': 'react'}: ERROR: {'code': 'ERROR', 'message': 'timeout on GET /api: no response within 10.0s (after one retry)', 'hint': None, 'step': 'api', 'retry_after_s': None}
 - filter_jobs_by_location: map: too unsure to write a card (confidence 0.25) (the page renders its results on the server: they're read from its HTML; query 'location' changes per run and I can't find where it comes from; dropped header 'accept': it changes per run and I can't find where it comes from)
-- sort_jobs: map: too unsure to write a card (confidence 0.45) (the chosen request was sent before the inputs were entered; the page renders its results on the server: they're read from its HTML; dropped header 'accept': it changes per run and I can't find where it comes from)
-- view_job_details: map: every replay of the recording failed: step 1 (goto) failed: TimeoutError: Page.goto: Timeout 30000ms exceeded.
+- filter_jobs_by_salary: check 1 {'min_salary': '150000', 'query': 'developer'}: EMPTY: 
+- sort_jobs: check 1 {'sort': 'latest', 'query': 'javascript'}: BAD_PARAMS: {'code': 'BAD_PARAMS', 'message': "sort: must be one of ['highest paid', 'default']", 'hint': None, 'step': None, 'retry_after_s': None}
+- view_job_details: check 1 {'job_title': 'Product Designer'}: missing ['Designer']
 - view_company_jobs: map: the request that shows the results doesn't use the inputs (company never reach it: the results may come from a page opened before them)
-- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261113T163810-b130-real0: 'td.company.position a.preventLink' finds 42% of the visible results (the page may fill them in with scripts))
-- Search for remote Python jobs, pick the first result, and op: answer lacks ['(?i)company|\\$']: The first result for "python" on RemoteOK is **Research Engineer Privacy and Anonymization** at **Pragmatike**. The listing shows no salary. Both the minimum and maximum come back as 0, so none was pu
+- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261114T042848-463c-real0: 'td.company.position a.preventLink' finds 44% of the visible results (the page may fill them in with scripts))
 - List remote design jobs open to Europe, open one, and say wh: the answer has ['(?i)europe|worldwide|timezone'], but no run_action returned it (known, not looked up)
 - Find engineering jobs paying at least $150,000 sorted by hig: the answer has ['\\$\\s?1[5-9]\\d|\\$\\s?[2-9]\\d\\d'], but no run_action returned it (known, not looked up)
 - Open GitLab's company page, pick one of its jobs and list it: the answer has ['(?i)gitlab'], but no run_action returned it (known, not looked up)
 - search: remote rust developer jobs: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
 - search: jobs I can do from Europe: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
 - search: only show roles paying over 120k: got []
-- search: sort by highest paying: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'search_jobs']
-- search: full description of this job posting: got ['filter_jobs_by_salary', 'load_more_jobs', 'search_jobs']
 - search: all openings at Automattic: got []
 
 ## themoviedb.org

@@ -646,6 +646,7 @@ async def record_with_agent(
     messages: list[dict[str, Any]] = [{"role": "user", "content": first}]
     results: list[dict[str, Any]] = []  # tool_result blocks with a snapshot, oldest first
     alternatives: dict[str, list[str]] = {}  # input -> another option of the dropdown it was chosen from
+    choices: dict[str, list[str]] = {}  # input -> every option of that dropdown
     dropped: set[int] = set()
     nudges = 0
 
@@ -696,6 +697,7 @@ async def record_with_agent(
                     sign_in=sign_in,
                     alternatives=alternatives,
                     hold=hold,
+                    choices=choices,
                 )
             except AgentError as e:
                 note(f"refused {name}: {e}")
@@ -725,6 +727,7 @@ async def record_with_agent(
                     [*before_inputs(steps), direct] if direct is not None else steps,
                     inputs=inputs,
                     examples=_with(examples, alternatives),
+                    choices=choices,
                     no_marker=no_marker,
                     domain=domain or site,
                     action=action,
@@ -778,6 +781,7 @@ async def _act(
     sign_in: SignIn | None,
     alternatives: dict[str, list[str]],
     hold: HoldBack | None = None,
+    choices: dict[str, list[str]] | None = None,
 ) -> str | _Finished:
     if name == "goto":
         target_url = str(args.get("url") or "")
@@ -842,8 +846,13 @@ async def _act(
         value = option_value(chosen, option, inputs)
         steps.append(Select(target=target, value=value))
         if value.startswith("{{"):  # an input chosen from a list: another option is its second example
-            others = await loc.locator("option").evaluate_all("os => os.map(o => o.value)")
+            options = await loc.locator("option").evaluate_all(
+                "os => os.map(o => [o.value, (o.label || o.textContent || '').trim()])"
+            )
+            others = [v for v, _ in options]
             alternatives[value[2:-2]] = [o for o in others if o and o != chosen][:1]
+            if choices is not None:  # the action takes any of the options, by value or by label
+                choices[value[2:-2]] = list(dict.fromkeys(t for pair in options for t in pair if t))
         return f"chose {json.dumps(option)} (value {json.dumps(chosen)}) in {describe(args['element'])}"
     if name == "done":
         used = {n for step in steps for n in placeholders(step)}
@@ -907,6 +916,7 @@ def _build_flow(
     examples: dict[str, list[str]] | None,
     no_marker: set[str] | None,
     domain: str,
+    choices: dict[str, list[str]] | None = None,
     action: str,
     description: str | None,
     auth_provider: str | None,
@@ -924,7 +934,7 @@ def _build_flow(
         marker = name not in no_marker
         if not marker and not extra:
             raise AgentError(f"input {name!r} is chosen from a list: give a second real value for it", lines)
-        built[name] = Input(marker=marker, examples=[value, *extra])
+        built[name] = Input(marker=marker, examples=[value, *extra], choices=(choices or {}).get(name))
     try:
         return Flow(
             domain=domain,

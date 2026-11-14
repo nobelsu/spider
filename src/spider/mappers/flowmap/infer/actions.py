@@ -1258,7 +1258,7 @@ def _params(ctx: _Ctx, page_param: str | None) -> dict[str, dict[str, Any]]:
             out[name] = {
                 "type": "enum",
                 "required": True,
-                "values": list(dict.fromkeys(inp.examples)),
+                "values": list(dict.fromkeys([*inp.examples, *(inp.choices or [])])),
                 "example": inp.examples[0],
             }
         elif all(e.lstrip("-").isdigit() for e in inp.examples):
