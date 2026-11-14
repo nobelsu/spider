@@ -129,6 +129,7 @@ class BrowserSetup:
             shared = await pw.chromium.launch_persistent_context(
                 str(self.profile_dir), **self._launch_args(), **self._context_args(None)
             )
+            await pace(shared)
             return Browser(self, None, shared, None)
         browser = await pw.chromium.launch(**self._launch_args())
         user_agent = await _headed_user_agent(browser) if self.headless and self.identity is None else None
@@ -154,6 +155,7 @@ class Browser:
         if s.storage_state is not None:
             kwargs["storage_state"] = str(s.storage_state)
         context = await self._browser.new_context(**kwargs)
+        await pace(context)
         await self._add_cookies(context)
         _IDENTITIES[id(context)] = s.identity
         context.on("close", lambda _c: _IDENTITIES.pop(id(context), None))
@@ -184,6 +186,27 @@ class Browser:
             await self.shared.close()
         if self._browser is not None:
             await self._browser.close()
+
+
+PACED = frozenset({"document", "xhr", "fetch"})  # the requests a site counts; not its images or scripts
+
+
+async def pace(context: Any) -> None:
+    """The context's page loads and API calls wait their turn for the site (run/pacing.py), and what the
+    site answers widens or narrows the gap."""
+    from spider.run.pacing import PACER
+
+    async def turn(route: Any) -> None:
+        if route.request.resource_type in PACED:
+            await PACER.wait(route.request.url)
+        await route.fallback()
+
+    def answered(response: Any) -> None:
+        if response.request.resource_type in PACED:
+            PACER.report(response.url, response.status, response.headers.get("retry-after"))
+
+    await context.route("**/*", turn)
+    context.on("response", answered)
 
 
 _IDENTITIES: dict[int, Any] = {}  # context id → the device identity its pages present

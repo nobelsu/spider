@@ -17,6 +17,7 @@ from spider.card.model import Action, Card, ConnectProvider, Expect, Request, St
 from spider.card.params import CONFIRMATION_ARG, coerce_params, confirmation_summary, format_field_errors
 from spider.card.placeholders import parse_step_ref
 from spider.run.confirm import Confirmer, canonical_params
+from spider.run.pacing import PACER, site_of
 from spider.run.redact import redact_headers, scrub
 from spider.run.request.extract import ExtractError, ResponseView, jsonpath_all, project, run_extract
 from spider.run.request.signals import content_type_ok, match_signal
@@ -243,7 +244,7 @@ class Executor:
             except TemplateError:
                 return R.ERROR, {}
             try:
-                resp = await session.send(built, DEFAULT_TIMEOUT_MS / 1000)
+                resp = await paced_send(session, built, DEFAULT_TIMEOUT_MS / 1000, card)
             except TransportError as e:
                 # A site that has ended a session often bounces every request in a loop (LinkedIn: /feed/ to
                 # /feed/, clearing its login cookie each time): on the sign-in check that means signed out.
@@ -539,7 +540,7 @@ class Executor:
                 problem, sent = "the action's 30 s budget is used up", False
             else:
                 try:
-                    resp = await run.session.send(built, budget)
+                    resp = await paced_send(run.session, built, budget, run.card)
                 except TransportTimeout as e:
                     problem = f"timeout on {where}: {e}"
                 except TransportError as e:
@@ -693,7 +694,7 @@ class Executor:
         if budget <= 0:
             return "no time left in the action's 30 s budget"
         try:
-            resp = await run.session.send(built, budget)
+            resp = await paced_send(run.session, built, budget, run.card)
         except (TransportTimeout, TransportError) as e:
             return f"{where}: {e}"
         if resp.status not in v.expect.status:
@@ -723,6 +724,22 @@ def _missing_paths(paths: list[str], text: str) -> list[str]:
     except ExtractError:
         return list(paths)
     return [p for p in paths if not jsonpath_all(p, data)]
+
+
+async def paced_send(session: Any, built: BuiltRequest, timeout_s: float, card: Card) -> HttpResponse:
+    """Send in the site's turn (run/pacing.py) and tell the pacer how the site answered. A site held for
+    longer than the time left is a timeout now, not a request that would push it further."""
+    pause = PACER.delay(built.url)
+    if pause >= timeout_s:
+        raise TransportTimeout(
+            f"{site_of(built.url)} pushed back; the next request is allowed in {pause:.0f}s"
+        )
+    started = time.monotonic()
+    await PACER.wait(built.url)
+    resp: HttpResponse = await session.send(built, max(0.001, timeout_s - (time.monotonic() - started)))
+    blocked = match_signal(card.blocked_signals, resp) is not None
+    PACER.report(built.url, resp.status, resp.headers.get("retry-after"), blocked=blocked)
+    return resp
 
 
 def _retry_after(value: str | None) -> int | None:
