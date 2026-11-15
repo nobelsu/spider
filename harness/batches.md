@@ -155,3 +155,6 @@ First try total: 6/76 actions.
   (one call in five had none, read as "none fits"); Remote OK search 8/10. Left in batch 1: Remote OK's
   sort (spec decision) and location (a suggestion must be picked), TMDB's birthplace (not in its
   structured data), Open Library's three actions behind "verify you are human", Google (blocks headless).
+- 2026-11-15 03:38: Open Library full run 7/10 tested: three maps hit /verify_human again, then it refused
+  every connection (compound 0/5 on connection errors; it passed 5/5 on 11-14 13:00). Same as 11-14 20:00:
+  it blocks this machine after a run's worth of browser visits. Left for several hours.
