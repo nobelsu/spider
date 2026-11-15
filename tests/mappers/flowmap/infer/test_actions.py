@@ -907,3 +907,35 @@ def test_a_streamed_answer_is_read_with_resolve_rows() -> None:
     assert any("stream" in r for r in out.reasons)
     got = run_extract(Extract.model_validate(items), ResponseView(stream(["Desk lamp", "Mug"]), {}, {}))
     assert [g["name"] for g in got] == ["Desk lamp", "Mug"]
+
+
+def _same_item_runs(page: str) -> list[Run]:
+    """Two real runs that opened the same item (one example), its page first, then the request for
+    the results."""
+    out = []
+    for i in range(2):
+        b = Builder("real", i, {"query": "lamp"})
+        b.run.visible = ["Lamp one", "Lamp two", "Lamp three"]
+        b.add(SITE + "/item?q=lamp", step=1, rtype="document", ctype="text/html", body=page)
+        b.add(
+            SITE + "/api/related?q=lamp&tags=golang&action=get_jobs",
+            body=results(["Lamp one", "Lamp two", "Lamp three"]),
+        )
+        out.append(b.run)
+    return out
+
+
+def test_a_value_the_inputs_page_shows_is_read_from_it_when_every_run_had_the_same_inputs() -> None:
+    """Remote OK's related jobs: every run opened job 1137713, so its tags (golang) looked fixed; another
+    job has other tags. A word the item's page shows is read from that page; script constants aren't."""
+    page = (
+        "<html><body><h1>Lamp</h1><a class=tag href='/t/golang'>golang</a>"
+        "<script>load({action: 'get_jobs'})</script></body></html>"
+    )
+    out = infer(flow(), _same_item_runs(page))
+    query = out.steps[-1]["request"]["query"]
+    assert query["tags"].startswith("{{steps.") and query["action"] == "get_jobs"
+    assert out.steps[0]["request"]["url"].endswith("/item")
+    # Not shown on the page (only in a script): it stays fixed.
+    hidden = "<html><body><h1>Lamp</h1><script>var tags = 'golang'</script></body></html>"
+    assert infer(flow(), _same_item_runs(hidden)).steps[-1]["request"]["query"]["tags"] == "golang"

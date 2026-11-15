@@ -30,7 +30,14 @@ from urllib.parse import parse_qsl, quote, quote_plus, unquote, urlsplit
 from spider.mappers.flowmap.record.capture import SECRET, Exchange, Run
 from spider.mappers.flowmap.record.flows import Flow, Goto, Select, placeholders, render
 from spider.mappers.flowmap.record.holdback import HELD_HEADER
-from spider.run.request.extract import STREAM_ROW, css_items, html_selector, resolve_rows, stream_rows
+from spider.run.request.extract import (
+    STREAM_ROW,
+    css_items,
+    html_selector,
+    parse_html,
+    resolve_rows,
+    stream_rows,
+)
 
 # Endpoints that sound like the page's background chatter, not an action: only ever a tie-breaker.
 BACKGROUND = re.compile(
@@ -1124,6 +1131,10 @@ def _template_value(
             linked = _ids_from_page(ctx, vals[0], rids, order, by_run)
             if linked is not None:
                 return linked
+        elif _same_inputs(ctx, rids, runs):
+            shown = _shown_on_input_page(ctx, vals[0], rids, order, by_run)
+            if shown is not None:
+                return shown
         return vals[0].replace(base, "{{base_url}}") if base in vals[0] else vals[0]
     # 3. changes per run (or is a session value): find where it comes from
     if (where in ("query", "form") and str(key).lower() in CACHE_BUSTER_KEYS) or all(
@@ -1155,6 +1166,49 @@ def _ids_from_page(
     if found:
         ctx.reasons.append(f"ids in {value[:60]!r} are read from the page the inputs opened")
     return out if found else None
+
+
+def _same_inputs(ctx: _Ctx, rids: list[str], runs: dict[str, Run]) -> bool:
+    """Every run that sent the request had the same inputs: a value that depends on them looks constant."""
+    seen = {tuple(runs[rid].values.get(name, "") for name in ctx.flow.inputs) for rid in rids}
+    return bool(ctx.flow.inputs) and len(seen) == 1
+
+
+WORDISH = re.compile(r"[^\W\d_][\w .'-]{2,60}")  # a tag, a category, a name: not a flag, a number or code
+
+
+def _shown_on_input_page(
+    ctx: _Ctx, value: str, rids: list[str], order: list[Run], by_run: dict[str, Exchange]
+) -> str | None:
+    """A read's fixed value that the page the inputs opened shows as text (Remote OK's related jobs: the
+    job's own tags, tags=golang): every run opened the same job, so it never changed, but another job has
+    other tags. It is read from that page instead. Only words a person sees on the page, not the page's
+    script constants (action=get_jobs) or flags (true, 0)."""
+    if not WORDISH.fullmatch(value) or value.lower() in {"true", "false", "null", "none", "undefined"}:
+        return None
+    run0 = next(r for r in order if r.run_id == rids[0])
+    inputs = [v for v in run0.values.values() if v]
+    shown = False
+    for ex in run0.exchanges:
+        if (
+            ex.id >= by_run[rids[0]].id
+            or content_kind(ex) != "html"
+            or not any(carries(ex, v) for v in inputs)
+        ):
+            continue
+        tree = parse_html(ex.body or "")
+        for junk in tree.css("script, style, noscript"):
+            junk.decompose()
+        text = " ".join((tree.body.text(separator=" ") if tree.body else "").split()).lower()
+        if re.search(rf"(?<!\w){re.escape(value.lower())}(?!\w)", text):
+            shown = True
+            break
+    if not shown:
+        return None
+    source = _find_source(ctx, {rid: value for rid in rids}, order, by_run, from_input_pages=True)
+    if source is not None:
+        ctx.reasons.append(f"{value[:40]!r} is read from the page the inputs opened (it shows it)")
+    return source
 
 
 def _looks_like_time(v: str) -> bool:
