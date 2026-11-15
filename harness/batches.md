@@ -165,3 +165,5 @@ First try total: 6/76 actions.
   picking it sends location=region_EU (Enter sends nothing). Same class as the sort (a label people say,
   a value the site sends), and likely Google Flights' airports. Needs (1) the enum-labels spec addition and
   (2) the recorder picking a suggestion and recording each one's label and value. Waiting on Nobel.
+- 2026-11-15 06:40: Open Library answers again. Compound and search on the 03:20 run's cards (`--again`,
+  mostly its public API): compound 5/5; the search misses are actions that run never mapped (blocked).
