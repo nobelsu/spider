@@ -345,6 +345,15 @@ def infer(flow: Flow, runs: list[Run], prefer: tuple[str, str, str] | None = Non
     expect_paths: list[str] = []
     page = content_kind(main[real[0].run_id]) == "html" and kind == "read"
     thing = _structured_thing(ctx, main) if page else None
+    listed: tuple[str, list[dict[str, Any]]] | None = None
+    if thing is not None and _shows_a_list(ctx):
+        # A list page whose structured data also names the list (a film's cast page: the Movie block names
+        # its actors): its HTML rows say more about each (the actor's role), so they come first.
+        try:
+            listed = _html_output(ctx, main)
+            thing = None
+        except InferError:
+            pass
     if thing is not None:  # a page about one thing that describes it as structured data (schema.org)
         kind_name, item = thing
         extract["items"] = {"from": "body", "type": "regex", "expr": ld_expr(kind_name), "parse": "json"}
@@ -354,7 +363,7 @@ def infer(flow: Flow, runs: list[Run], prefer: tuple[str, str, str] | None = Non
             f"the page describes its {kind_name} as structured data: its fields are read from it"
         )
     elif page:  # the page itself holds the results (rendered on the server): read them with CSS (level 2)
-        selector, items = _html_output(ctx, main)
+        selector, items = listed or _html_output(ctx, main)
         extract["items"] = {"from": "body", "type": "css", "expr": selector}
         fields, field_samples = _fields(items, ("text",))
         output = {"from": f"steps.{main_id}.items", "fields": fields}
@@ -728,6 +737,10 @@ def _things(body: str | None) -> list[tuple[str, dict[str, Any]]]:
             if isinstance(kind, str) and kind not in SITE_TYPES and len(item) >= MIN_THING_FIELDS:
                 out.append((kind, item))
     return out
+
+
+def _shows_a_list(ctx: _Ctx) -> bool:
+    return any(len(r.visible) > MAX_DETAILS_SHOWN for r in ctx.runs if r.kind == "real")
 
 
 def _structured_thing(ctx: _Ctx, main: dict[str, Exchange]) -> tuple[str, dict[str, Any]] | None:

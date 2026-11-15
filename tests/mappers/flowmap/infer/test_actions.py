@@ -795,6 +795,30 @@ def test_a_list_page_whose_structured_data_names_a_few_of_its_results_is_read_fr
     assert out.steps[-1]["extract"]["items"]["type"] == "css"
 
 
+def test_a_list_page_whose_structured_data_names_all_its_results_is_still_read_from_its_html() -> None:
+    """TMDB's cast page again: this time the Movie block named every actor, so the page was read as one
+    Movie (1 row, the roles lost). A page showing a list is read from its HTML rows when they hold it; the
+    structured data is the fallback when they don't."""
+
+    def make(b: Builder, v: str, i: int, kind: str, rows: bool = True) -> None:
+        cast = [f"{v.title()} Actor {n}" for n in range(10)] if kind == "real" else []
+        b.run.visible = cast
+        ld = json.dumps(
+            {"@type": "Movie", "name": "Film", "datePublished": "1999", "actor": [{"name": a} for a in cast]}
+        )
+        items = "".join(
+            f'<li class="r"><a href="/p/{n}">{a}</a> as Role {n}</li>' for n, a in enumerate(cast)
+        )
+        head = f'<head><script type="application/ld+json">{ld}</script></head>'
+        body = f"<html>{head}<body><ul>{items if rows else ''}</ul></body></html>"
+        b.add(SITE + "/movie/" + quote(v) + "/cast", rtype="document", ctype="text/html", body=body)
+
+    out = infer(flow(results_selector="li.r a"), runs_with(make))
+    assert out.steps[-1]["extract"]["items"]["type"] == "css"
+    no_rows = infer(flow(results_selector="li.r a"), runs_with(lambda *a: make(*a, rows=False)))
+    assert no_rows.steps[-1]["extract"]["items"]["parse"] == "json"
+
+
 def test_a_list_page_with_several_things_is_read_from_its_html() -> None:
     def make(b: Builder, v: str, i: int, kind: str) -> None:
         shown = names(v, kind)
