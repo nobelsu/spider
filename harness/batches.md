@@ -161,3 +161,7 @@ First try total: 6/76 actions.
 - 2026-11-15 03:45: TMDB's person page shows "Place of Birth" as a labelled row; its schema.org Person has
   no birthPlace, and a card reads one source per action. Second spec question for Nobel (an action's
   output combining two extracts), not changed.
+- 2026-11-15 04:45: Remote OK's location: typing "Europe" shows a suggestion `<div data-location="region_EU">`;
+  picking it sends location=region_EU (Enter sends nothing). Same class as the sort (a label people say,
+  a value the site sends), and likely Google Flights' airports. Needs (1) the enum-labels spec addition and
+  (2) the recorder picking a suggestion and recording each one's label and value. Waiting on Nobel.
