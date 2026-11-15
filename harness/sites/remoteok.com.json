@@ -164,29 +164,30 @@
   },
   {
    "name": "view_job_details",
-   "task": "Open one job listing. Shows the full job description, company, tags, location and timezone rules, salary, benefits, posting date and the apply link.",
-   "url": "https://remoteok.com/remote-jobs/",
+   "task": "Open one job listing by its id (the number at the end of a job's url). Shows the full job description, company, tags, location and timezone rules, salary, benefits, posting date and the apply link.",
+   "url": "https://remoteok.com/remote-jobs/1137796",
    "map_inputs": {
-    "job_title": "Senior Software Engineer"
+    "job_id": "1137796"
    },
    "checks": [
     {
      "inputs": {
-      "job_title": "Product Designer"
+      "job_id": "1137793"
      },
      "contains": [
-      "Designer"
+      "Supabase"
      ]
     },
     {
      "inputs": {
-      "job_title": "Customer Support"
+      "job_id": "1137714"
      },
      "contains": [
-      "Support"
+      "Addepto"
      ]
     }
-   ]
+   ],
+   "note": "2026-11-15: takes the job id search_jobs returns (as TMDB's details take movie_id); by title it was a search and a click"
   },
   {
    "name": "view_company_jobs",
@@ -216,25 +217,26 @@
   },
   {
    "name": "view_related_jobs",
-   "task": "From a job's detail page, list similar jobs shown alongside it. Each shows title, company and tags.",
-   "url": "https://remoteok.com/remote-jobs/",
+   "task": "From a job's detail page (by its id, the number at the end of a job's url), list the similar jobs shown alongside it. Each shows title, company and tags.",
+   "url": "https://remoteok.com/remote-jobs/1137713",
    "map_inputs": {
-    "job_title": "Backend Engineer"
+    "job_id": "1137713"
    },
    "checks": [
     {
      "inputs": {
-      "job_title": "Frontend Developer"
+      "job_id": "1137793"
      },
      "min_items": 1
     },
     {
      "inputs": {
-      "job_title": "Data Analyst"
+      "job_id": "1137714"
      },
      "min_items": 1
     }
-   ]
+   ],
+   "note": "2026-11-15: by job id, like view_job_details"
   }
  ],
  "compound": [
