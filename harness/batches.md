@@ -158,3 +158,6 @@ First try total: 6/76 actions.
 - 2026-11-15 03:38: Open Library full run 7/10 tested: three maps hit /verify_human again, then it refused
   every connection (compound 0/5 on connection errors; it passed 5/5 on 11-14 13:00). Same as 11-14 20:00:
   it blocks this machine after a run's worth of browser visits. Left for several hours.
+- 2026-11-15 03:45: TMDB's person page shows "Place of Birth" as a labelled row; its schema.org Person has
+  no birthPlace, and a card reads one source per action. Second spec question for Nobel (an action's
+  output combining two extracts), not changed.
