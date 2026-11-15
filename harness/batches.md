@@ -150,3 +150,8 @@ First try total: 6/76 actions.
   a card can't map the label an agent says to the value the site wants. Needs a spec decision (an optional
   `labels` list on enum params); raised with Nobel, not changed. Remote OK's location box sends nothing on
   Enter; a suggestion has to be picked (not fixed yet).
+- 2026-11-15 03:15: full runs confirm the night's fixes. TMDB 36/36 actions, compound 4/5, search 10/11.
+  Remote OK 7/9 (was 4/9), compound 4/5. `9564eef` re-rank: a Haiku answer with no list keeps the word ranking
+  (one call in five had none, read as "none fits"); Remote OK search 8/10. Left in batch 1: Remote OK's
+  sort (spec decision) and location (a suggestion must be picked), TMDB's birthplace (not in its
+  structured data), Open Library's three actions behind "verify you are human", Google (blocks headless).
