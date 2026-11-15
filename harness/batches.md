@@ -135,3 +135,12 @@ First try total: 6/76 actions.
   remaining miss is an action that run never mapped. `20e01ec` on a tie, the page the run ended on wins
   (Remote OK's job page). Next runs after midnight: Remote OK, TMDB (if its 429 has passed), Open Library
   (if it accepts connections again).
+- 2026-11-15 00:25-02:20: TMDB full run 35/36, compound 4/5 (was 1/5), search 10/11. Remote OK full run
+  4/9, compound 3/5. Fixes: `cb51887` Remote OK's detail actions take a job id like every other
+  list-to-detail action (the check was wrong; a job page by id holds a schema.org JobPosting):
+  view_job_details passes. `0cc3080` when every capture run had the same inputs, a fixed value the inputs'
+  page shows (the job's tags) is read from that page: view_related_jobs passes. `43f34b9` a page showing a
+  list is read from its HTML rows before its structured data: TMDB's cast pages pass again (the Movie block
+  named every actor and was read as one row). Left on TMDB: the person page's structured data has no
+  birthplace (the page shows one); "Star Wars franchise" ranks search_collections over the collection page.
+  Left on Remote OK: filter_jobs_by_location, sort_jobs, view_company_jobs.
