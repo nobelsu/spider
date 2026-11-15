@@ -103,7 +103,9 @@ async def _ask(query: str, candidates: list[tuple[str, str]], client: Any) -> li
     known = {cid for cid, _ in candidates}
     for block in getattr(response, "content", None) or []:
         if getattr(block, "type", None) == "tool_use" and getattr(block, "name", None) == TOOL["name"]:
-            ids = (getattr(block, "input", None) or {}).get("ids") or []
+            ids = (getattr(block, "input", None) or {}).get("ids")
+            if not isinstance(ids, list):  # a call with no list (it happens) says nothing, not "none fits"
+                return None
             return [i for i in ids if i in known][:10]
     return None
 

@@ -18,20 +18,23 @@ DOMAIN = "films.test"
 
 
 class Block:
-    def __init__(self, ids: list[str]) -> None:
-        self.type, self.name, self.input = "tool_use", "rank_actions", {"ids": ids}
+    def __init__(self, ids: list[str] | None) -> None:
+        self.type, self.name = "tool_use", "rank_actions"
+        self.input = {} if ids is None else {"ids": ids}
 
 
 class Response:
-    def __init__(self, ids: list[str]) -> None:
+    def __init__(self, ids: list[str] | None) -> None:
         self.content = [Block(ids)]
 
 
 class Claude:
     """Stands in for the API: answers with ``ids``, or raises, or hangs."""
 
-    def __init__(self, ids: list[str] | None = None, fail: bool = False, hang: bool = False) -> None:
-        self.ids, self.fail, self.hang, self.calls = ids or [], fail, hang, []
+    def __init__(
+        self, ids: list[str] | None = None, fail: bool = False, hang: bool = False, empty: bool = False
+    ) -> None:
+        self.ids, self.fail, self.hang, self.calls = None if empty else ids or [], fail, hang, []
         self.messages = self
 
     async def create(self, **kwargs: Any) -> Response:
@@ -89,7 +92,7 @@ async def test_none_fits_means_no_results(cards: dict[str, StoredCard]) -> None:
         assert out["actions"] == [] and "nothing matched" in out["hint"]
 
 
-@pytest.mark.parametrize("claude", [Claude(fail=True), Claude(hang=True)])
+@pytest.mark.parametrize("claude", [Claude(fail=True), Claude(hang=True), Claude(empty=True)])
 async def test_a_failure_keeps_the_word_ranking(
     cards: dict[str, StoredCard], claude: Claude, monkeypatch: pytest.MonkeyPatch
 ) -> None:
