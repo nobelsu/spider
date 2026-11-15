@@ -167,3 +167,8 @@ First try total: 6/76 actions.
   (2) the recorder picking a suggestion and recording each one's label and value. Waiting on Nobel.
 - 2026-11-15 06:40: Open Library answers again. Compound and search on the 03:20 run's cards (`--again`,
   mostly its public API): compound 5/5; the search misses are actions that run never mapped (blocked).
+- 2026-11-15 08:53: Open Library's second run today: its pages sent the browser to /verify_human from the
+  second action on, then it refused connections (1/4 tested, compound 0/5 on connection errors). Plain
+  requests get real results at the same time, so it is reacting to the browser, not the request rate;
+  pacing doesn't help and the rules don't allow working around it. Not run again today. Its compound tasks
+  pass 5/5 on the cards it let us map (06:40).
