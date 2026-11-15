@@ -144,3 +144,9 @@ First try total: 6/76 actions.
   named every actor and was read as one row). Left on TMDB: the person page's structured data has no
   birthplace (the page shows one); "Star Wars franchise" ranks search_collections over the collection page.
   Left on Remote OK: filter_jobs_by_location, sort_jobs, view_company_jobs.
+- 2026-11-15 01:40: `fdb2361` a typed value is found in a request whatever its case (Remote OK's company
+  page asks for company=Gitlab when "GitLab" was typed): view_company_jobs passes. Remote OK's sort sends
+  the chosen option's value (order_by=salary for "Highest paid"); the card spec's enum has values only, so
+  a card can't map the label an agent says to the value the site wants. Needs a spec decision (an optional
+  `labels` list on enum params); raised with Nobel, not changed. Remote OK's location box sends nothing on
+  Enter; a suggestion has to be picked (not fixed yet).
