@@ -144,13 +144,26 @@ def escape_restli(value: str) -> str:
     return out
 
 
+def find_value(hay: str, needle: str, start: int = 0) -> int:
+    """Where ``needle`` (a typed value) is in ``hay``, or -1. A page may change its case before sending it
+    (Remote OK sends "GitLab" as company=Gitlab): matched without case too, when that keeps positions."""
+    i = hay.find(needle, start)
+    if i < 0 and len(hay.lower()) == len(hay) and len(needle.lower()) == len(needle):
+        i = hay.lower().find(needle.lower(), start)
+    return i
+
+
+def has_value(hay: str, needle: str) -> bool:
+    return bool(needle) and find_value(hay, needle) >= 0
+
+
 def splice(value: str, replacements: list[tuple[str, str]]) -> str:
     """Replace each needle in ``value`` by its placeholder, left to right, without overlaps.
     Adapted from mappers/harmap/infer/provenance.py (DECISIONS M3)."""
     spans: list[tuple[int, int, str]] = []
     for needle, placeholder in replacements:
         start = 0
-        while needle and (i := value.find(needle, start)) >= 0:
+        while needle and (i := find_value(value, needle, start)) >= 0:
             if not any(s < i + len(needle) and i < e for s, e, _ in spans):
                 spans.append((i, i + len(needle), placeholder))
             start = i + len(needle)
@@ -276,10 +289,10 @@ def parts(ex: Exchange) -> list[Part]:
 def carries(ex: Exchange, value: str) -> bool:
     if not value:
         return False
-    if any(value in p.value for p in parts(ex)):
+    if any(has_value(p.value, value) for p in parts(ex)):
         return True
     raw = ex.url + (ex.post_data or "")
-    return any(f in raw for f in value_forms(value))
+    return any(has_value(raw, f) for f in value_forms(value))
 
 
 def partially_carries(ex: Exchange, marker: str) -> bool:
@@ -290,7 +303,7 @@ def partially_carries(ex: Exchange, marker: str) -> bool:
 def path_shape(ex: Exchange, values: Iterable[str]) -> tuple[str, str, str]:
     url = urlsplit(ex.url)
     vals = [v for v in values if v]
-    segs = ["*" if any(v in unquote(s) for v in vals) else s for s in url.path.split("/")]
+    segs = ["*" if any(has_value(unquote(s), v) for v in vals) else s for s in url.path.split("/")]
     return ex.method, url.hostname or "", "/".join(segs)
 
 
@@ -601,7 +614,7 @@ def request_sig(method: str, url: str, values: Iterable[str]) -> tuple[str, str,
     """A live request's (method, host, path shape), as candidates() names them."""
     parts = urlsplit(url)
     vals = [v for v in values if v]
-    segs = ["*" if any(v in unquote(s) for v in vals) else s for s in parts.path.split("/")]
+    segs = ["*" if any(has_value(unquote(s), v) for v in vals) else s for s in parts.path.split("/")]
     return method, parts.hostname or "", "/".join(segs)
 
 
@@ -1123,7 +1136,7 @@ def _template_value(
     replacements: list[tuple[str, str]] = []
     for name in ctx.flow.inputs:
         needles = [runs[rid].values.get(name, "") for rid in rids]
-        if all(n and n in v for n, v in zip(needles, vals, strict=True)):
+        if all(has_value(v, n) for n, v in zip(needles, vals, strict=True)):
             filt = _filter_for(where, vals[0], needles[0])
             replacements.append((name, filt))
     if replacements:

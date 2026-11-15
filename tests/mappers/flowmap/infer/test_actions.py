@@ -963,3 +963,16 @@ def test_a_value_the_inputs_page_shows_is_read_from_it_when_every_run_had_the_sa
     # Not shown on the page (only in a script): it stays fixed.
     hidden = "<html><body><h1>Lamp</h1><script>var tags = 'golang'</script></body></html>"
     assert infer(flow(), _same_item_runs(hidden)).steps[-1]["request"]["query"]["tags"] == "golang"
+
+
+def test_an_input_whose_case_the_page_changed_is_still_the_input() -> None:
+    """Remote OK's company page asks for its jobs with company=Gitlab when "GitLab" was typed: matched
+    without case, the request carries the input, sent as typed (the site ignores case)."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/", rtype="document", ctype="text/html", body="<html><body>jobs</body></html>", step=1)
+        b.add(SITE + "/?company=" + quote(v.capitalize()) + "&action=get_jobs", body=results(names(v, kind)))
+
+    out = infer(flow(), runs_with(make))
+    query = out.steps[-1]["request"]["query"]
+    assert query["company"] == "{{params.query}}" and query["action"] == "get_jobs"
