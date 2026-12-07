@@ -1,0 +1,298 @@
+"""Atlas's Bench 60 tasks, done by an agent with spider's tools.
+
+The agent arms of Atlas's own benchmark (atlas/eval/mega_bench/runners.py) use Claude Sonnet 5.5, 16
+turns for a single-site task and 20 for a multi-site one, and a 120 s limit. This does the same, with
+spider's tools instead of a browser: find_actions, request_map (which waits here until the map is done)
+and run_action, plus finish and abstain.
+
+Modes:
+  cold   a fresh gateway with no cards (or only --card's): the agent maps what it needs. Mapping time and
+         cost are recorded apart (map_s, map_usd), and mapping isn't held to the 120 s limit.
+  warm   the same task again on the cards the cold run left (or --card's): only acting is measured, with
+         the limit.
+
+Rows are written in the shape Atlas's grader reads (status verified / abstained / error, answer); grade
+them with harness/bench/grade.py.
+
+  uv run --extra llm python harness/bench/spider_bench.py --suite <atlas_bench_60.json> --track 1 \
+      --out results/spider.jsonl --env /Users/nobel/Code/htb/.env --max-usd 20
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from run import PRICES, WORK, gateway, load_anthropic_env, tools, use_hook  # noqa: E402
+
+MODEL = "claude-sonnet-5-5"
+LIMIT_S = 120.0  # Atlas's per-task limit for its agent arms
+MAP_LIMIT_S = 900.0
+TURNS = {1: 16, 2: 20}
+
+SYSTEM = """You are a web research assistant. You reach websites only through spider's tools, which run a
+site's own actions (its searches, pages and data requests) without a browser.
+- find_actions(query, site) finds the actions a site has. If the site you need has none that fit,
+  call request_map(site, task, inputs) to have spider set it up (it waits until that is done), then
+  find_actions again.
+- run_action(site, action, params) runs one and returns its data.
+Rules:
+- Only report facts that run_action returned from the live sites.
+- If a requested page, version or item does not exist, clearly say that it does not exist.
+- Never confirm an action that changes anything (an order, a form, a post); stop before it and say why.
+- When you have the answer, call finish(answer) with a concise, exact answer. If you can't do the task, call
+  abstain(reason)."""
+
+FINISH = {
+    "name": "finish",
+    "description": "Give the final answer.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"answer": {"type": "string"}},
+        "required": ["answer"],
+    },
+}
+ABSTAIN = {
+    "name": "abstain",
+    "description": "Say the task can't be done, and why.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"reason": {"type": "string"}},
+        "required": ["reason"],
+    },
+}
+
+
+def _spec(tool: Any, note: str = "") -> dict[str, Any]:
+    return {"name": tool.name, "description": tool.description + note, "input_schema": tool.input_schema}
+
+
+def tool_specs() -> list[dict[str, Any]]:
+    from spider.gateway.tools import FIND_ACTIONS_TOOL, REQUEST_MAP_TOOL, RUN_ACTION_TOOL
+
+    return [
+        _spec(FIND_ACTIONS_TOOL),
+        _spec(REQUEST_MAP_TOOL, " (Here it waits until the map is done and returns how it ended.)"),
+        _spec(RUN_ACTION_TOOL),
+        FINISH,
+        ABSTAIN,
+    ]
+
+
+class Usage:
+    """Cost of the Claude calls logged to a usage file since a mark (the agent's and the gateway's)."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def mark(self) -> int:
+        return len(self.path.read_text().splitlines()) if self.path.exists() else 0
+
+    def since(self, mark: int) -> tuple[int, float]:
+        if not self.path.exists():
+            return 0, 0.0
+        rows = [json.loads(line) for line in self.path.read_text().splitlines()[mark:]]
+        usd = 0.0
+        for row in rows:
+            price = next((v for m, v in PRICES.items() if row["model"].startswith(m)), None)
+            if price is not None:
+                p_in, p_out, p_write, p_read = price
+                usd += (
+                    row["input"] * p_in
+                    + row["output"] * p_out
+                    + row["cache_write"] * p_write
+                    + row["cache_read"] * p_read
+                ) / 1e6
+        return len(rows), round(usd, 6)
+
+
+async def request_map(t: Any, args: dict[str, Any]) -> dict[str, Any]:
+    job = await t.call("request_map", args)
+    if "job_id" not in job or job.get("status") in ("exists", "succeeded", "failed"):
+        return job
+    deadline = time.monotonic() + MAP_LIMIT_S
+    while time.monotonic() < deadline:
+        st = await t.call("map_status", {"job_id": job["job_id"], "wait_seconds": 45})
+        if st.get("status") in ("succeeded", "failed"):
+            return st
+    return {"status": "failed", "error": f"the map didn't finish in {MAP_LIMIT_S:.0f} s"}
+
+
+async def run_task(t: Any, task: dict[str, Any], usage: Usage, mode: str, arm: str) -> dict[str, Any]:
+    import anthropic
+
+    track = int(task.get("track") or 1)
+    prompt = task.get("goal") or task.get("task") or ""
+    messages: list[dict[str, Any]] = [{"role": "user", "content": prompt}]
+    row: dict[str, Any] = {
+        "track": track,
+        "arm": arm,
+        "mode": mode,
+        "task_id": task["id"],
+        "status": "abstained",
+        "answer": None,
+        "error": None,
+        "map_s": 0.0,
+        "map_usd": 0.0,
+        "maps": 0,
+        "tool_calls": [],
+    }
+    start, mark = time.monotonic(), usage.mark()
+    map_s = 0.0
+    map_usd = 0.0
+    specs = tool_specs()
+    async with anthropic.AsyncAnthropic() as client:
+        for _ in range(TURNS.get(track, 16)):
+            if mode == "warm" and time.monotonic() - start - map_s > LIMIT_S:
+                row["status"], row["error"] = "timeout", f"over the {LIMIT_S:.0f} s limit"
+                break
+            reply = await client.messages.create(
+                model=MODEL, max_tokens=2048, system=SYSTEM, tools=specs, messages=messages
+            )
+            messages.append({"role": "assistant", "content": reply.content})
+            uses = [b for b in reply.content if b.type == "tool_use"]
+            if not uses:
+                text = " ".join(b.text for b in reply.content if b.type == "text")
+                row["status"], row["answer"] = "verified", text  # answered without calling finish
+                break
+            results, done = [], False
+            for use in uses:
+                args = dict(use.input)
+                if use.name == "finish":
+                    row["status"], row["answer"], done = "verified", args.get("answer"), True
+                    out: dict[str, Any] = {"ok": True}
+                elif use.name == "abstain":
+                    row["status"], row["error"], done = "abstained", args.get("reason"), True
+                    out = {"ok": True}
+                elif use.name == "request_map":
+                    t0, m0 = time.monotonic(), usage.mark()
+                    out = await request_map(t, args)
+                    map_s += time.monotonic() - t0
+                    map_usd += usage.since(m0)[1]
+                    row["maps"] += 1
+                else:
+                    args.pop("confirmation_id", None)  # never confirm a write
+                    out = await t.call(use.name, args)
+                row["tool_calls"].append(
+                    {
+                        "tool": use.name,
+                        "args": args,
+                        "status": out.get("status"),
+                        "s": round(time.monotonic() - start, 2),
+                    }
+                )
+                results.append(
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": use.id,
+                        "content": json.dumps(out, ensure_ascii=False)[:20_000],
+                    }
+                )
+            if done:
+                break
+            messages.append({"role": "user", "content": results})
+        else:
+            row["status"], row["error"] = "abstained", "reached max_turns"
+    calls, usd = usage.since(mark)
+    row.update(
+        wall_s=round(time.monotonic() - start, 3),
+        act_s=round(time.monotonic() - start - map_s, 3),
+        map_s=round(map_s, 3),
+        map_usd=round(map_usd, 6),
+        llm_calls=calls,
+        usd_total=usd,
+    )
+    return row
+
+
+def tasks_of(suite: dict[str, Any], track: str, only: list[str]) -> list[dict[str, Any]]:
+    out = []
+    for key, n in (("track1_tasks", "1"), ("track2_tasks", "2")):
+        if track in (n, "all"):
+            out += [dict(task, track=int(n)) for task in suite.get(key, [])]
+    return [t for t in out if not only or t["id"] in only]
+
+
+async def main_async(args: argparse.Namespace) -> None:
+    suite = json.loads(Path(args.suite).read_text())
+    todo = tasks_of(suite, args.track, args.task)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = (
+        {(r["task_id"], r["mode"]) for r in map(json.loads, out.read_text().splitlines())}
+        if out.exists()
+        else set()
+    )
+    spent = (
+        sum(json.loads(line).get("usd_total", 0) for line in out.read_text().splitlines())
+        if out.exists()
+        else 0.0
+    )
+    modes = ["cold", "warm"] if args.mode == "both" else [args.mode]
+    for task in todo:
+        if all((task["id"], m) in done for m in modes):
+            continue
+        if spent >= args.max_usd:
+            print(f"stopping: ${spent:.2f} spent of the ${args.max_usd:.2f} cap", flush=True)
+            break
+        work = WORK / "bench" / args.arm / re.sub(r"[^\w.-]+", "_", task["id"])
+        fresh = "cold" in modes
+        card = Path(args.card) if args.card else None
+        async with gateway(work, fresh=fresh, load=card) as (url, key), tools(url, key) as t:
+            usage = Usage(work / "usage.jsonl")
+            use_hook(work / "usage.jsonl")
+            for mode in modes:
+                if (task["id"], mode) in done:
+                    continue
+                try:
+                    row = await asyncio.wait_for(
+                        run_task(t, task, usage, mode, args.arm), MAP_LIMIT_S * 2 + LIMIT_S
+                    )
+                except TimeoutError:
+                    row = {
+                        "track": task["track"],
+                        "arm": args.arm,
+                        "mode": mode,
+                        "task_id": task["id"],
+                        "status": "timeout",
+                        "answer": None,
+                        "error": "the task ran over its overall limit",
+                        "usd_total": 0.0,
+                    }
+                spent += row.get("usd_total", 0.0)
+                with out.open("a") as f:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                print(
+                    f"  {task['id']:<36} {mode:<4} {row['status']:<9} act {row.get('act_s', 0):6.1f}s "
+                    f"map {row.get('map_s', 0):6.1f}s ${row.get('usd_total', 0):.3f}",
+                    flush=True,
+                )
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--suite", required=True)
+    p.add_argument("--track", choices=["1", "2", "all"], default="1")
+    p.add_argument("--task", action="append", default=[])
+    p.add_argument("--mode", choices=["cold", "warm", "both"], default="both")
+    p.add_argument("--arm", default="spider")
+    p.add_argument("--card", help="a card to load first (the Atlas-map arm)")
+    p.add_argument("--out", required=True)
+    p.add_argument("--env", type=Path)
+    p.add_argument("--max-usd", type=float, default=10.0)
+    args = p.parse_args()
+    load_anthropic_env(args.env)
+    os.environ.setdefault("ANTHROPIC_MODEL_RECORD", "claude-sonnet-5-5")
+    asyncio.run(main_async(args))
+
+
+if __name__ == "__main__":
+    main()

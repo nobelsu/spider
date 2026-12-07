@@ -1,0 +1,297 @@
+{
+ "schema_version": "0.4",
+ "domain": "books.toscrape.com",
+ "tool_prefix": "books",
+ "base_url": "https://books.toscrape.com",
+ "blocked_signals": [],
+ "changed_signals": [],
+ "provenance": {
+  "mapped_at": "2026-11-19T01:03:38",
+  "source": "atlas map books.toscrape.com v4",
+  "mapper_version": "atlas-to-card-0.1"
+ },
+ "connect_providers": [],
+ "defaults": {
+  "tier": "http"
+ },
+ "actions": [
+  {
+   "name": "get_book_catalogue",
+   "description": "A paginated catalogue of books, either across all products or within a selected category. Returns Book cards displayed on the current catalogue page.",
+   "kind": "read",
+   "spends": false,
+   "idempotent": true,
+   "requires_confirmation": false,
+   "params": {},
+   "steps": [
+    {
+     "id": "page",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/index.html"
+     },
+     "expect": {
+      "status": [
+       200
+      ],
+      "content_type": "html",
+      "paths": []
+     },
+     "extract": {
+      "items": {
+       "from": "body",
+       "type": "css",
+       "expr": "h1, section ol.row li.col-xs-6.col-sm-4 article.product_pod p.star-rating, ol.row > li.col-xs-6.col-sm-4"
+      }
+     }
+    }
+   ],
+   "output": {
+    "from": "steps.page.items",
+    "fields": {
+     "text": "$.text",
+     "link": "$.href",
+     "card": "$.card"
+    }
+   },
+   "examples": [
+    {
+     "params": {},
+     "min_items": 1
+    }
+   ],
+   "tier": "http"
+  },
+  {
+   "name": "get_book_catalogue_2",
+   "description": "A paginated catalogue of books, either across all products or within a selected category. Returns Book cards displayed on the current catalogue page.",
+   "kind": "read",
+   "spends": false,
+   "idempotent": true,
+   "requires_confirmation": false,
+   "params": {
+    "n": {
+     "type": "string",
+     "required": true,
+     "description": "Page number in the all-products catalogue.",
+     "example": "2"
+    }
+   },
+   "steps": [
+    {
+     "id": "page",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/catalogue/page-{{params.n | urlencode}}.html"
+     },
+     "expect": {
+      "status": [
+       200
+      ],
+      "content_type": "html",
+      "paths": []
+     },
+     "extract": {
+      "items": {
+       "from": "body",
+       "type": "css",
+       "expr": "h1, section ol.row li.col-xs-6.col-sm-4 article.product_pod p.star-rating, ol.row > li.col-xs-6.col-sm-4"
+      }
+     }
+    }
+   ],
+   "output": {
+    "from": "steps.page.items",
+    "fields": {
+     "text": "$.text",
+     "link": "$.href",
+     "card": "$.card"
+    }
+   },
+   "examples": [
+    {
+     "params": {
+      "n": "2"
+     },
+     "min_items": 1
+    }
+   ],
+   "tier": "http"
+  },
+  {
+   "name": "get_book_catalogue_3",
+   "description": "A paginated catalogue of books, either across all products or within a selected category. Returns Book cards displayed on the current catalogue page.",
+   "kind": "read",
+   "spends": false,
+   "idempotent": true,
+   "requires_confirmation": false,
+   "params": {
+    "p": {
+     "type": "string",
+     "required": true,
+     "description": "A variable path component representing either a category slug with an internal numeric suffix or a catalogue page filena",
+     "example": "index"
+    }
+   },
+   "steps": [
+    {
+     "id": "page",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/catalogue/category/books_1/{{params.p | urlencode}}.html"
+     },
+     "expect": {
+      "status": [
+       200
+      ],
+      "content_type": "html",
+      "paths": []
+     },
+     "extract": {
+      "items": {
+       "from": "body",
+       "type": "css",
+       "expr": "h1, section ol.row li.col-xs-6.col-sm-4 article.product_pod p.star-rating, ol.row > li.col-xs-6.col-sm-4"
+      }
+     }
+    }
+   ],
+   "output": {
+    "from": "steps.page.items",
+    "fields": {
+     "text": "$.text",
+     "link": "$.href",
+     "card": "$.card"
+    }
+   },
+   "examples": [
+    {
+     "params": {
+      "p": "index"
+     },
+     "min_items": 1
+    }
+   ],
+   "tier": "http"
+  },
+  {
+   "name": "get_book_catalogue_4",
+   "description": "A paginated catalogue of books, either across all products or within a selected category. Returns Book cards displayed on the current catalogue page.",
+   "kind": "read",
+   "spends": false,
+   "idempotent": true,
+   "requires_confirmation": false,
+   "params": {
+    "p": {
+     "type": "string",
+     "required": true,
+     "description": "A variable path component representing either a category slug with an internal numeric suffix or a catalogue page filena",
+     "example": "travel_2"
+    },
+    "p1": {
+     "type": "string",
+     "required": true,
+     "description": "The filename for a page within a category, such as index or a numbered page.",
+     "example": "index"
+    }
+   },
+   "steps": [
+    {
+     "id": "page",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/catalogue/category/books/{{params.p | urlencode}}/{{params.p1 | urlencode}}.html"
+     },
+     "expect": {
+      "status": [
+       200
+      ],
+      "content_type": "html",
+      "paths": []
+     },
+     "extract": {
+      "items": {
+       "from": "body",
+       "type": "css",
+       "expr": "h1"
+      }
+     }
+    }
+   ],
+   "output": {
+    "from": "steps.page.items",
+    "fields": {
+     "text": "$.text",
+     "link": "$.href",
+     "card": "$.card"
+    }
+   },
+   "examples": [
+    {
+     "params": {
+      "p": "travel_2",
+      "p1": "index"
+     },
+     "min_items": 1
+    }
+   ],
+   "tier": "http"
+  },
+  {
+   "name": "get_book_detail",
+   "description": "Displays a book's title, price, availability, rating, and product information. Returns Individual labeled product specifications, also represented by the product information table.",
+   "kind": "read",
+   "spends": false,
+   "idempotent": true,
+   "requires_confirmation": false,
+   "params": {
+    "p": {
+     "type": "string",
+     "required": true,
+     "description": "Book-specific slug containing a normalized title and an opaque numeric identifier.",
+     "example": "a-light-in-the-attic_1000"
+    }
+   },
+   "steps": [
+    {
+     "id": "page",
+     "request": {
+      "method": "GET",
+      "url": "{{base_url}}/catalogue/{{params.p | urlencode}}/index.html"
+     },
+     "expect": {
+      "status": [
+       200
+      ],
+      "content_type": "html",
+      "paths": []
+     },
+     "extract": {
+      "items": {
+       "from": "body",
+       "type": "css",
+       "expr": "h1, tbody > tr"
+      }
+     }
+    }
+   ],
+   "output": {
+    "from": "steps.page.items",
+    "fields": {
+     "text": "$.text",
+     "link": "$.href",
+     "card": "$.card"
+    }
+   },
+   "examples": [
+    {
+     "params": {
+      "p": "a-light-in-the-attic_1000"
+     },
+     "min_items": 1
+    }
+   ],
+   "tier": "http"
+  }
+ ]
+}
