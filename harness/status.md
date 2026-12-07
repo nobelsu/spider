@@ -3,9 +3,9 @@
 | Site | Actions | Compound | Search top-1 | Search top-3 | Cost | Run |
 |---|---|---|---|---|---|---|
 | google.com | 0/15 | 0/4 | 2/11 | 2/11 | $7.40 | 2026-11-13 05:28 4ee1a4d |
-| openlibrary.org | 15/18 | 0/5 | 10/12 | 11/12 | $0.52 | 2026-11-14 20:00 1e734a5 |
-| remoteok.com | 4/9 | 3/5 | 4/10 | 4/10 | $1.33 | 2026-11-14 11:20 646872d |
-| themoviedb.org | 23/25 | 0/5 | 5/11 | 5/11 | $1.44 | 2026-11-14 11:40 646872d |
+| openlibrary.org | 1/4 | 0/5 | 3/12 | 3/12 | $0.25 | 2026-11-15 08:53 be8cb5b |
+| remoteok.com | 7/9 | 4/5 | 7/10 | 7/10 | $1.02 | 2026-11-15 02:29 918fea2 |
+| themoviedb.org | 36/36 | 4/5 | 10/11 | 10/11 | $2.23 | 2026-11-15 03:16 918fea2 |
 | ycombinator.com | 13/13 | 2/3 | 9/11 | 9/11 | $1.41 | 2026-11-14 20:39 18aee74 |
 
 ## google.com
@@ -41,10 +41,24 @@
 
 ## openlibrary.org
 
-- search_books_page: map: the agent gave up: The site redirected to a "Human Verification" page (verify you are human), a bot check I can't complete.
-- advanced_search_books: map: the agent gave up: After I submitted the search, Open Library showed a "Human Verification" page that asks me to verify I'm human. I didn't click it, so I got no search results.
-- browse_lists: map: the agent gave up: Loading /lists?page=1 redirected to a "verify_human" check. I can't get past a bot check, so I stopped.
-- browse_publisher: not run: https://openlibrary.org/ didn't answer for 10 minutes
+- search_books_filtered: map: the agent gave up: The site shows a "Human Verification" check (verify you are human) instead of search results, so I stopped without trying to get past it.
+- search_books_page: map: the agent gave up: The site redirected to a "Human Verification" page (verify you are human) instead of showing search results, so I can't continue.
+- advanced_search_books: map: the agent gave up: Search results page fails to load (Open Library shows connection error) after submitting the search.
+- search_authors: not run: https://openlibrary.org/ didn't answer for 10 minutes
+- search_subjects: not run: the site was down
+- search_lists: not run: the site was down
+- search_inside_books: not run: the site was down
+- view_work: not run: the site was down
+- list_work_editions: not run: the site was down
+- view_edition: not run: the site was down
+- lookup_isbn: not run: the site was down
+- view_author: not run: the site was down
+- list_author_works: not run: the site was down
+- browse_subject: not run: the site was down
+- list_subjects: not run: the site was down
+- view_trending: not run: the site was down
+- browse_lists: not run: the site was down
+- browse_publisher: not run: the site was down
 - browse_language: not run: the site was down
 - library_explorer: not run: the site was down
 - browse_collections: not run: the site was down
@@ -52,56 +66,38 @@
 - view_page_history: not run: the site was down
 - random_book: not run: the site was down
 - view_book_talks: not run: the site was down
-- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't complete this. Every call to Open Library failed with a connection error ("could not connect: All connection attempts failed"). That included the author search, which I tried three times, a
-- Search books for 'Pride and Prejudice', open the work, and r: answer lacks ['Jane Austen', '1813']: I couldn't complete this. Open Library's search failed every time I tried it, so I have no author or first-publication year from the site.
+- Search authors for 'J.R.R. Tolkien', open the top author, li: answer lacks ['1937']: I couldn't complete this task. The Open Library connection failed on all three attempts, with the error "could not connect: All connection attempts failed". Those attempts were searches for "J.R.R. To
+- Search books for 'Pride and Prejudice', open the work, and r: answer lacks ['Jane Austen', '1813']: I couldn't get the author or first-publication year. The Open Library search failed twice with a connection error ("could not connect: All connection attempts failed"), so I got no results.
 
-I ran the book search twice and a filtered search once. Each
-- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['Dune', 'Frank Herbert', '1920']: I couldn't complete this lookup. Every request to Open Library failed with a connection error ("could not connect: All connection attempts failed"). That includes the ISBN lookup, which I tried twice,
-- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I couldn't find the author. Open Library didn't respond to any of my requests, so I never got to the whales subject or its top book.
+The only 
+- Look up ISBN 9780441013593, follow it to its work, and repor: answer lacks ['Dune', 'Frank Herbert', '1920']: I couldn't complete this. The only tool available for Open Library is a book search, and it failed twice with a connection error. I tried the ISBN 9780441013593 on its own and as "isbn:9780441013593".
+- Search subjects for 'whales', open the subject page, pick th: answer lacks ['Melville|Herman']: I couldn't do this task. The only Open Library tool I have is a book search. It has no subject search and no way to open a subject page. I tried a workaround, a book search for "subject:whales". It fa
+- Search books for 'Adventures of Huckleberry Finn', open the : answer lacks ['Mark Twain', 'Samuel (Langhorne )?Clemens']: I couldn't complete this task. The Open Library search failed twice with a connection error ("could not connect"), so I got no search results.
 
-The subject search for "whales" failed with a connection error, an
-- Search books for 'Adventures of Huckleberry Finn', open the : the answer has ['Mark Twain', 'Samuel (Langhorne )?Clemens'], but no run_action returned it (known, not looked up)
+The only tool available for this site is the book search
+- search: who wrote dune and when were they born: got []
+- search: look up a book from its ISBN number: got ['search_books']
+- search: what's popular this week: got []
+- search: every edition of Moby Dick: got ['search_books']
+- search: find a quote inside the text of books: got []
+- search: spanish-language books sorted newest first: got ['search_books']
+- search: all books by Agatha Christie: got ['search_books']
+- search: browse the fantasy subject: got ['search_books']
+- search: reader lists of mystery novels: got []
 
 ## remoteok.com
 
 - filter_jobs_by_location: map: too unsure to write a card (confidence 0.25) (the page renders its results on the server: they're read from its HTML; query 'location' changes per run and I can't find where it comes from; dropped header 'accept': it changes per run and I can't find where it comes from)
 - sort_jobs: map: a choice never reaches the request (sort: the page may apply it with scripts, so the action couldn't)
-- view_job_details: map: two requests fit equally well (GET remoteok.com/; GET remoteok.com/remote-jobs/remote-senior-software-engineer-klardaten-1137571)
-- view_company_jobs: map: the request that shows the results doesn't use the inputs (company never reach it: the results may come from a page opened before them)
-- view_related_jobs: map: the page's HTML doesn't hold what the page showed (20261114T111855-e765-real0: 'td.company.position a.preventLink' finds 44% of the visible results (the page may fill them in with scripts))
-- Search for remote Python jobs, pick the first result, and op: answer lacks ['(?i)company|\\$']: The first result for "python" on RemoteOK is **Research Engineer Privacy and Anonymization** at **Pragmatike**. The listing shows no salary. Both the minimum and maximum come back as 0, which usually 
-- Open GitLab's company page, pick one of its jobs and list it: the answer has ['(?i)gitlab'], but no run_action returned it (known, not looked up)
-- search: remote rust developer jobs: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
-- search: jobs I can do from Europe: got ['browse_jobs_by_category', 'filter_jobs_by_salary', 'load_more_jobs']
-- search: only show roles paying over 120k: got []
+- List remote design jobs open to Europe, open one, and say wh: the answer has ['(?i)europe|worldwide|timezone'], but no run_action returned it (known, not looked up)
+- search: jobs I can do from Europe: got ['search_jobs', 'browse_jobs_by_category', 'load_more_jobs']
 - search: sort by highest paying: got []
-- search: full description of this job posting: got ['load_more_jobs', 'filter_jobs_by_salary', 'search_jobs']
-- search: all openings at Automattic: got []
+- search: full description of this job posting: got []
 
 ## themoviedb.org
 
-- get_tv_episode_details: map: the agent gave up: The episode page keeps returning "Too Many Requests (429)". TMDB is throttling the requests, so the episode details never loaded.
-- get_tv_cast_crew: map: the agent gave up: TMDb keeps returning 429 Too Many Requests for the cast page after two tries, so the cast and crew list never loaded.
-- get_person_details: not run: the site answers 429
-- get_collection_details: not run: the site was down
-- list_keyword_movies: not run: the site was down
-- list_genre_movies: not run: the site was down
-- get_company_details: not run: the site was down
-- list_popular_awards: not run: the site was down
-- list_upcoming_awards: not run: the site was down
-- list_discussions: not run: the site was down
-- list_movie_discussions: not run: the site was down
-- view_leaderboard: not run: the site was down
-- browse_support_forums: not run: the site was down
-- Search movies for 'Fight Club', open the 1999 film's details: answer lacks ['David Fincher', '1999']: I couldn't get the director or release year. TMDB rate-limited every request I made, and the site said to retry in about 10,300 seconds (nearly 3 hours). That covered both movie searches and the detai
-- Search TV shows for 'Breaking Bad', open the show, list its : answer lacks ['Felina']: I couldn't get the final episode title for season 5. TMDB rate-limited every request I made with HTTP 429. That covered the search for "Breaking Bad", the season list for the show (ID 1396), and the s
-- Search people for 'Tom Hanks', open his profile, and state h: answer lacks ['Concord, California', '1956']: I couldn't get Tom Hanks's birthplace or birth year. The People search on themoviedb.org returned a rate-limit error (HTTP 429) both times I tried. The site says to retry in about 10,270 seconds, whic
-- Search movies for 'The Matrix', open the 1999 movie, then op: the answer has ['Keanu Reeves', 'Neo'], but no run_action returned it (known, not looked up)
-- Search collections for 'Harry Potter', open the collection, : answer lacks ["Philosopher's Stone|Sorcerer's Stone", '2001']: I couldn't do this. TMDB's collection search returned a rate-limit error (HTTP 429) on both attempts. It says to retry in about 10,250 seconds, or roughly 2.8 hours. Because the search failed, I could
-- search: find a film by its title: got ['list_popular_people', 'get_movie_details', 'get_movie_reviews']
-- search: actor biography and birthday: got ['get_movie_cast_crew', 'list_popular_people', 'search_people']
-- search: movies coming out soon in cinemas: got ['get_movie_cast_crew', 'get_movie_details', 'get_movie_release_dates']
-- search: all films in the Star Wars franchise: got ['list_popular_people', 'list_now_playing_movies', 'list_top_rated_movies']
+- Search people for 'Tom Hanks', open his profile, and state h: the answer has ['Concord, California'], but no run_action returned it (known, not looked up)
+- search: all films in the Star Wars franchise: got ['search_movies', 'search_all', 'search_collections']
 
 ## ycombinator.com
 
