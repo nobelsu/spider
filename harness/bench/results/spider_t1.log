@@ -1,0 +1,181 @@
+  B01_pydocs_418                       cold abstained act   17.6s map  614.8s $0.306
+  B01_pydocs_418                       warm verified  act   29.0s map   26.5s $0.303
+  B02_pydocs_429                       cold verified  act   21.6s map   32.9s $0.398
+  B02_pydocs_429                       warm verified  act    6.4s map    0.0s $0.026
+  B03_pydocs_410                       cold verified  act    5.6s map    0.0s $0.026
+  B03_pydocs_410                       warm verified  act    3.1s map    0.0s $0.025
+  B04_pg16_bigint                      cold verified  act    6.2s map   39.6s $0.078
+  B04_pg16_bigint                      warm verified  act    6.7s map    0.0s $0.018
+  B05_pg16_smallint                    cold verified  act    6.1s map    0.0s $0.018
+  B05_pg16_smallint                    warm verified  act    4.9s map    0.0s $0.018
+  B06_semver_rule4                     cold verified  act    7.2s map  132.5s $0.294
+  B06_semver_rule4                     warm verified  act    5.3s map    0.0s $0.026
+  B07_lua_54                           cold verified  act   30.1s map  449.3s $0.975
+  B07_lua_54                           warm verified  act   13.1s map   23.1s $0.097
+  B08_lua_53                           cold verified  act    6.6s map   20.1s $0.085
+  B08_lua_53                           warm verified  act    6.2s map   23.1s $0.084
+  B33_lua_99_absent                    cold abstained act    3.5s map    0.0s $0.017
+  B33_lua_99_absent                    warm abstained act    3.1s map    0.0s $0.017
+  B09_kernel_66                        cold verified  act   13.4s map 1564.3s $0.787
+  B09_kernel_66                        warm verified  act   15.7s map    8.0s $0.080
+  B30_kernel_doc_rst                   cold verified  act    8.6s map   52.2s $0.060
+  B30_kernel_doc_rst                   warm verified  act    7.5s map   25.6s $0.070
+  B35_kernel_99_absent                 cold abstained act    6.9s map    0.0s $0.022
+  B35_kernel_99_absent                 warm abstained act    4.4s map    0.0s $0.022
+  B10_debian_12                        cold verified  act   10.2s map  633.6s $1.219
+  B10_debian_12                        warm verified  act    7.3s map    0.0s $0.035
+  B28_debian_11                        cold verified  act    8.8s map    0.0s $0.035
+  B28_debian_11                        warm verified  act    9.0s map    0.0s $0.035
+  B11_php_83                           cold verified  act   15.1s map  523.6s $1.328
+  B11_php_83                           warm verified  act    4.6s map    0.0s $0.020
+  B34_php_99_absent                    cold abstained act    7.0s map    0.0s $0.032
+  B34_php_99_absent                    warm abstained act    4.3s map    0.0s $0.032
+  B12_sqlite_480kb                     cold verified  act    8.8s map   45.7s $0.212
+  B12_sqlite_480kb                     warm verified  act    6.8s map    0.0s $0.037
+  B55_sqlite_count_2023_releases       cold verified  act    5.1s map    0.0s $0.039
+  B55_sqlite_count_2023_releases       warm verified  act    5.0s map    0.0s $0.039
+  B13_iana_http_451_421                cold verified  act    5.5s map   43.4s $0.121
+  B13_iana_http_451_421                warm verified  act    4.6s map    0.0s $0.027
+  B14_iana_uri_mailto_ws               cold abstained act   19.7s map   97.1s $0.362
+  B14_iana_uri_mailto_ws               warm abstained act   14.3s map  221.3s $0.222
+  B15_saucedemo_hilo                   cold abstained act    5.5s map  941.1s $0.048
+Traceback (most recent call last):
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpx2/_transports/default.py", line 98, in map_httpcore_exceptions
+    yield
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpx2/_transports/default.py", line 388, in handle_async_request
+    resp = await self._pool.handle_async_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpcore2/_async/connection_pool.py", line 242, in handle_async_request
+    raise exc from None
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpcore2/_async/connection_pool.py", line 224, in handle_async_request
+    response = await connection.handle_async_request(pool_request.request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpcore2/_async/connection.py", line 94, in handle_async_request
+    raise exc
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpcore2/_async/connection.py", line 74, in handle_async_request
+    stream = await self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpcore2/_async/connection.py", line 117, in _connect
+    stream = await self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpcore2/_backends/auto.py", line 31, in connect_tcp
+    return await self._backend.connect_tcp(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpcore2/_backends/anyio.py", line 116, in connect_tcp
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpcore2/_exceptions.py", line 17, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore2.ConnectError: [Errno 8] nodename nor servname provided, or not known
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/anthropic/_base_client.py", line 2233, in _attempt_request
+    response = await self._client.send(
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpx2/_client.py", line 1817, in send
+    response = await self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpx2/_client.py", line 1845, in _send_handling_auth
+    response = await self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpx2/_client.py", line 1880, in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpx2/_client.py", line 1914, in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpx2/_transports/default.py", line 387, in handle_async_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/httpx2/_transports/default.py", line 115, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx2.ConnectError: [Errno 8] nodename nor servname provided, or not known
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/harness/bench/spider_bench.py", line 312, in <module>
+    main()
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/harness/bench/spider_bench.py", line 308, in main
+    asyncio.run(main_async(args))
+  File "/Users/nobel/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/Users/nobel/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/harness/bench/spider_bench.py", line 258, in main_async
+    row = await asyncio.wait_for(
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/.local/share/uv/python/cpython-3.12.12-macos-aarch64-none/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/harness/bench/spider_bench.py", line 157, in run_task
+    reply = await client.messages.create(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/harness/usage/sitecustomize.py", line 34, in create
+    result = await original(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/anthropic/resources/messages/messages.py", line 3011, in create
+    return await self._post(
+           ^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/anthropic/_base_client.py", line 2460, in post
+    return await self.request(cast_to, opts, stream=stream, stream_cls=stream_cls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/anthropic/_base_client.py", line 2020, in request
+    return await self._request(cast_to, options, stream=stream, stream_cls=stream_cls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/anthropic/_base_client.py", line 2054, in _request
+    response, prepared = await self._attempt_request(
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nobel/Code/htb/.claude/worktrees/mcp-runtime-checkpoint-1-67d02c/.venv/lib/python3.12/site-packages/anthropic/_base_client.py", line 2247, in _attempt_request
+    raise APIConnectionError(request=request) from err
+anthropic.APIConnectionError: Connection error.
+  B15_saucedemo_hilo                   warm skipped: APITimeoutError
+  B16_saucedemo_lohi                   cold skipped: APITimeoutError
+  B16_saucedemo_lohi                   warm abstained act    8.6s map   63.3s $0.030
+  B54_saucedemo_add3_remove_mid        cold abstained act    3.8s map  926.4s $0.053
+  B54_saucedemo_add3_remove_mid        warm abstained act   56.9s map  956.5s $0.061
+  B17_quotes_js_p2                     cold abstained act    7.1s map   45.7s $0.038
+  B17_quotes_js_p2                     warm abstained act   35.0s map   21.6s $0.039
+  B18_quotes_js_p3                     cold verified  act    7.0s map   19.6s $0.039
+  B18_quotes_js_p3                     warm verified  act    5.5s map    0.0s $0.018
+  B52_quotes_js_delayed_p2_last        cold verified  act    7.1s map    0.0s $0.020
+  B52_quotes_js_delayed_p2_last        warm verified  act    8.9s map    0.0s $0.020
+  B19_tables_due_max                   cold abstained act   40.9s map   97.4s $0.135
+  B19_tables_due_max                   warm abstained act   17.1s map    0.0s $0.030
+  B20_tables_bach_row                  cold abstained act    8.5s map    0.0s $0.030
+  B20_tables_bach_row                  warm abstained act    8.7s map    0.0s $0.030
+  B53_dynamic_loading_async_dom        cold verified  act   20.7s map   96.9s $0.040
+  B53_dynamic_loading_async_dom        warm abstained act   13.1s map   59.2s $0.047
+  B21_ws_laptops_p3                    cold abstained act   37.5s map  257.6s $0.086
+  B21_ws_laptops_p3                    warm abstained act   20.6s map  150.4s $0.037
+  B22_ws_laptops_p4                    cold abstained act    8.5s map  525.0s $0.249
+  B22_ws_laptops_p4                    warm abstained act    6.3s map  309.2s $0.193
+  B23_ws_tablets_p2                    cold abstained act    8.7s map  190.2s $0.435
+  B23_ws_tablets_p2                    warm abstained act    9.0s map  234.3s $0.357
+  B24_ws_phones_p1                     cold abstained act   21.5s map  135.4s $0.078
+  B24_ws_phones_p1                     warm abstained act   19.8s map  690.7s $0.484
+  B51_ws_max_laptop_5_pages            cold abstained act   12.1s map  521.9s $0.451
+  B51_ws_max_laptop_5_pages            warm abstained act    7.5s map  559.0s $0.398
+  B25_openssl_version_fmt              cold verified  act    5.5s map  299.8s $0.297
+  B25_openssl_version_fmt              warm verified  act    6.9s map    0.0s $0.022
+  B26_hn_algolia_sqlite                cold verified  act    5.4s map    9.2s $0.034
+  B26_hn_algolia_sqlite                warm verified  act    5.5s map    0.0s $0.017
+  B27_hn_algolia_duckdb                cold verified  act    6.7s map    0.0s $0.017
+  B27_hn_algolia_duckdb                warm verified  act    5.4s map    0.0s $0.017
+  B29_apache_license_txt               cold verified  act    9.8s map  293.4s $0.496
+  B29_apache_license_txt               warm abstained act    8.6s map  147.4s $0.486
+  B31_rfc7725_meta                     cold verified  act    9.9s map    9.7s $0.054
+  B31_rfc7725_meta                     warm verified  act    9.0s map    0.0s $0.024
+  B32_rfc6585_meta                     cold verified  act    8.9s map   36.1s $0.093
+  B32_rfc6585_meta                     warm verified  act    7.3s map    0.0s $0.026
