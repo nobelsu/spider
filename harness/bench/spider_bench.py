@@ -149,7 +149,7 @@ async def run_task(t: Any, task: dict[str, Any], usage: Usage, mode: str, arm: s
     map_s = 0.0
     map_usd = 0.0
     specs = tool_specs()
-    async with anthropic.AsyncAnthropic() as client:
+    async with anthropic.AsyncAnthropic(max_retries=6) as client:
         for _ in range(TURNS.get(track, 16)):
             if mode == "warm" and time.monotonic() - start - map_s > LIMIT_S:
                 row["status"], row["error"] = "timeout", f"over the {LIMIT_S:.0f} s limit"
@@ -222,6 +222,8 @@ def tasks_of(suite: dict[str, Any], track: str, only: list[str]) -> list[dict[st
 
 
 async def main_async(args: argparse.Namespace) -> None:
+    import anthropic
+
     suite = json.loads(Path(args.suite).read_text())
     todo = tasks_of(suite, args.track, args.task)
     out = Path(args.out)
@@ -258,6 +260,9 @@ async def main_async(args: argparse.Namespace) -> None:
                         row = await asyncio.wait_for(
                             run_task(t, task, usage, mode, args.arm), MAP_LIMIT_S * 2 + LIMIT_S
                         )
+                    except anthropic.APIConnectionError as e:  # the network: a rerun retries it
+                        print(f"  {task['id']:<36} {mode:<4} skipped: {type(e).__name__}", flush=True)
+                        continue
                     except TimeoutError:
                         row = {
                             "track": task["track"],
