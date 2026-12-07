@@ -342,6 +342,56 @@ async def test_explore_crawls_to_the_pages_results_link_to(bookshop: str, tmp_pa
         state.close()
 
 
+async def test_explore_starts_nothing_new_after_its_time_budget(
+    bookshop: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """request_map promises an explore of up to ten minutes (python.org's ran past thirty): once the budget
+    is spent no new page or task starts, and what was mapped is kept."""
+    pytest.importorskip("playwright.async_api")
+    from spider.mappers.flowmap.serve import explore
+
+    def start(messages: list[dict[str, Any]]) -> dict[str, Any]:
+        task = {
+            "action": "search_by_author",
+            "kind": "read",
+            "task": 'Search the books by the author "Author D"',
+            "start_url": bookshop + "/authors",
+            "inputs": [{"name": "author", "value": "Author D"}],
+        }
+        return {"name": "propose_tasks", "input": {"tasks": [task]}}
+
+    finish = done_with_headings(3)
+
+    def done_late(messages: list[dict[str, Any]]) -> dict[str, Any]:
+        monkeypatch.setattr(explore, "BUDGET_S", 0.0)  # the time runs out while this task is mapped
+        return finish(messages)
+
+    client = FakeClient(
+        [
+            start,
+            {"name": "fill", "input": {"element": role("textbox", "Search by author"), "text": "Author D"}},
+            {"name": "press", "input": {"key": "Enter"}},
+            done_late,
+        ]
+    )
+    executor = Executor(InMemorySessionStore(), Confirmer("s"))
+    registry, state = Registry(tmp_path / "rt.db"), JobStore(tmp_path / "rt.db")
+    mapper = BookshopMapper(
+        executor, tmp_path / "flows", channel="chromium", pause_s=0, client=client, use_llm=False
+    )
+    maps = MapManager(registry, state, executor, mapper, config=MapConfig(allow_local=True))
+    try:
+        job = await maps.request("alice", bookshop + "/authors")
+        await maps.drain()
+        out = await maps.status(job["job_id"], "alice")
+        assert out is not None and out["status"] == "succeeded", out
+        assert [e["action"] for e in out["result"]["report"]["explored"]] == ["search_by_author"]
+        assert not client.script  # the book page its results link to was never looked at
+    finally:
+        registry.close()
+        state.close()
+
+
 async def test_the_blocking_test_keeps_the_request_whose_absence_empties_the_page(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

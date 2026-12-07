@@ -40,6 +40,7 @@ log = logging.getLogger(__name__)
 MAX_PER_ROUND = 4  # per page looked at
 MAX_ACTIONS = 12  # new actions per explore
 MAX_DEPTH = 3  # pages reached by following results' links, from the start page (0)
+BUDGET_S = 600.0  # no new task starts after this (request_map promises up to ten minutes); one under way ends
 MAX_INPUTS = 4
 MAX_WRITES = 2  # per round
 NEVER = re.compile(

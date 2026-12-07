@@ -864,6 +864,26 @@ async def _act(
         # becomes opening that address (url_shortcut, when done is accepted).
         if unused and not write and url_shortcut(page.url, inputs, site) is not None:
             unused = []
+        # A value the page shows but nothing on the site takes (status 418 in a table of status codes) is a
+        # thing to find in the results, not an input: the action returns the results and the caller finds
+        # it. Asked once, so a search term the agent forgot to type isn't dropped by mistake.
+        if unused and not write and warned is not None:
+            body = (await page.inner_text("body")).casefold()
+            if all(str(inputs[n]).casefold() in body for n in unused):
+                if "lookup" in warned:
+                    for n in unused:
+                        del inputs[n]
+                    unused = []
+                else:
+                    warned.add("lookup")
+                    raise AgentError(
+                        "these input values were never used: "
+                        + ", ".join(f"{n} = {json.dumps(inputs[n])}" for n in unused)
+                        + ". If the site takes them (a search box, a filter, a link to their page), do the "
+                        "task with them, typed or chosen exactly. If they're only things to find in the "
+                        "results this page shows (a row in a table), call done again: the action returns "
+                        "the results and leaves them out."
+                    )
         if unused:
             raise AgentError(
                 "these input values were never used: "

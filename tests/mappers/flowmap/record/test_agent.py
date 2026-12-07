@@ -454,6 +454,51 @@ async def test_done_after_wandering_off_the_inputs_address_is_asked_once(booksho
     assert rec.flow.steps[-1].url.endswith("/book/b1?q={{query}}")
 
 
+async def test_a_value_only_found_in_the_results_is_left_out_after_asking_once(bookshop: str) -> None:
+    """Python's docs: "find status 418 in the HTTPStatus table" has no box to type 418 in; it's a row of the
+    page. done is refused once (it may be a search term the agent forgot), then the value is left out: the
+    action returns the table and the caller finds the row. A value not on the page is still refused."""
+    pytest.importorskip("playwright.async_api")
+    from playwright.async_api import async_playwright
+
+    done = {"name": "done", "input": {"summary": "s", "results": [], "next_page": NONE}}
+    client = FakeClient([done, done])
+    async with async_playwright() as p:
+        browser, page = await _page(p)
+        try:
+            rec = await record_with_agent(
+                page,
+                url=bookshop + "/authors?q=author",
+                task="list the books by authors; find Author B's",
+                action="list_author_books",
+                inputs={"who": "Author B"},
+                domain="bookshop.test",
+                client=client,
+            )
+        finally:
+            await browser.close()
+    refusal = text_of(client.calls[1]["messages"][-1]["content"])
+    assert "never used: who" in refusal and "call done again" in refusal
+    assert rec.flow.inputs == {}
+
+    client = FakeClient([done, done, {"name": "give_up", "input": {"reason": "r"}}])
+    async with async_playwright() as p:
+        browser, page = await _page(p)
+        try:
+            with pytest.raises(AgentError, match="gave up"):
+                await record_with_agent(
+                    page,
+                    url=bookshop + "/authors?q=author",
+                    task="t",
+                    action="a",
+                    inputs={"who": "Nobody Here"},
+                    domain="bookshop.test",
+                    client=client,
+                )
+        finally:
+            await browser.close()
+
+
 def test_a_shortcut_keeps_the_steps_before_any_input() -> None:
     """Google Flights: the agent rejected cookies, then opened the search address. The shortcut keeps the
     cookie click, or every replay stops on consent.google.com."""

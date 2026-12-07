@@ -226,55 +226,69 @@ async def main_async(args: argparse.Namespace) -> None:
     todo = tasks_of(suite, args.track, args.task)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    done = (
-        {(r["task_id"], r["mode"]) for r in map(json.loads, out.read_text().splitlines())}
-        if out.exists()
-        else set()
-    )
-    spent = (
-        sum(json.loads(line).get("usd_total", 0) for line in out.read_text().splitlines())
-        if out.exists()
-        else 0.0
-    )
+    done = {(r["task_id"], r["mode"]) for r in rows_of(out)}
+    spent = sum(r.get("usd_total", 0.0) for r in rows_of(out))
     modes = ["cold", "warm"] if args.mode == "both" else [args.mode]
+    # One gateway per site, kept across that site's tasks: a map made for one task serves the next (Atlas
+    # keeps its site maps across tasks too). Its first task pays for the map; "first_on_site" says which.
+    by_site: dict[str, list[dict[str, Any]]] = {}
     for task in todo:
-        if all((task["id"], m) in done for m in modes):
+        by_site.setdefault(site_of(task), []).append(task)
+    seen_sites = {r.get("site") for r in rows_of(out)}
+    for site, tasks in by_site.items():
+        tasks = [t for t in tasks if not all((t["id"], m) in done for m in modes)]
+        if not tasks:
             continue
         if spent >= args.max_usd:
             print(f"stopping: ${spent:.2f} spent of the ${args.max_usd:.2f} cap", flush=True)
             break
-        work = WORK / "bench" / args.arm / re.sub(r"[^\w.-]+", "_", task["id"])
-        fresh = "cold" in modes
+        work = WORK / "bench" / args.arm / re.sub(r"[^\w.-]+", "_", site)
         card = Path(args.card) if args.card else None
-        async with gateway(work, fresh=fresh, load=card) as (url, key), tools(url, key) as t:
+        first = site not in seen_sites
+        async with gateway(work, fresh=first, load=card) as (url, key), tools(url, key) as t:
             usage = Usage(work / "usage.jsonl")
             use_hook(work / "usage.jsonl")
-            for mode in modes:
-                if (task["id"], mode) in done:
-                    continue
-                try:
-                    row = await asyncio.wait_for(
-                        run_task(t, task, usage, mode, args.arm), MAP_LIMIT_S * 2 + LIMIT_S
+            for task in tasks:
+                if spent >= args.max_usd:
+                    break
+                for mode in modes:
+                    if (task["id"], mode) in done:
+                        continue
+                    try:
+                        row = await asyncio.wait_for(
+                            run_task(t, task, usage, mode, args.arm), MAP_LIMIT_S * 2 + LIMIT_S
+                        )
+                    except TimeoutError:
+                        row = {
+                            "track": task["track"],
+                            "arm": args.arm,
+                            "mode": mode,
+                            "task_id": task["id"],
+                            "status": "timeout",
+                            "answer": None,
+                            "error": "the task ran over its overall limit",
+                            "usd_total": 0.0,
+                        }
+                    row.update(site=site, first_on_site=first and mode == "cold")
+                    first = False
+                    spent += row.get("usd_total", 0.0)
+                    with out.open("a") as f:
+                        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    print(
+                        f"  {task['id']:<36} {mode:<4} {row['status']:<9} act {row.get('act_s', 0):6.1f}s "
+                        f"map {row.get('map_s', 0):6.1f}s ${row.get('usd_total', 0):.3f}",
+                        flush=True,
                     )
-                except TimeoutError:
-                    row = {
-                        "track": task["track"],
-                        "arm": args.arm,
-                        "mode": mode,
-                        "task_id": task["id"],
-                        "status": "timeout",
-                        "answer": None,
-                        "error": "the task ran over its overall limit",
-                        "usd_total": 0.0,
-                    }
-                spent += row.get("usd_total", 0.0)
-                with out.open("a") as f:
-                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
-                print(
-                    f"  {task['id']:<36} {mode:<4} {row['status']:<9} act {row.get('act_s', 0):6.1f}s "
-                    f"map {row.get('map_s', 0):6.1f}s ${row.get('usd_total', 0):.3f}",
-                    flush=True,
-                )
+
+
+def site_of(task: dict[str, Any]) -> str:
+    from urllib.parse import urlsplit
+
+    return task.get("site") or urlsplit(task.get("start_url") or "").hostname or task["id"]
+
+
+def rows_of(out: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in out.read_text().splitlines() if line.strip()] if out.exists() else []
 
 
 def main() -> None:

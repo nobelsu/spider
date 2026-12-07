@@ -49,6 +49,7 @@ from spider.mappers.flowmap.record.agent import AgentError, record_with_agent, s
 from spider.mappers.flowmap.record.browser import BrowserSetup, SignInMissing, new_page
 from spider.mappers.flowmap.record.capture import capture_flow, visible_without
 from spider.mappers.flowmap.record.flows import flow_path, load_flow, save_flow
+from spider.mappers.flowmap.serve import explore
 from spider.mappers.flowmap.serve.explore import (
     MAX_ACTIONS,
     MAX_DEPTH,
@@ -349,7 +350,11 @@ class FlowMapper:
                     frontier.append((link, 1, existing["name"]))
         added = 0
         no_links: list[str] = []  # kept actions whose results carry ids, not links (a JSON API's)
-        while frontier and added < MAX_ACTIONS:
+
+        def over() -> bool:
+            return time.monotonic() - t0 > explore.BUDGET_S
+
+        while frontier and added < MAX_ACTIONS and not over():
             url, depth, via = frontier.popleft()
             kind = page_kind(url)
             if kind in kinds:
@@ -367,7 +372,7 @@ class FlowMapper:
             if tasks:
                 step(f"depth {depth}: " + ", ".join(t.action for t in tasks))
             for task in tasks:
-                if added >= MAX_ACTIONS:
+                if added >= MAX_ACTIONS or over():
                     break
                 entry: dict[str, Any] = {"action": task.action, "task": task.task, "depth": depth}
                 before = card
@@ -397,7 +402,7 @@ class FlowMapper:
                     for link in found:
                         if page_kind(link) not in kinds:
                             frontier.append((link, depth + 1, task.action))
-        if card is not None and no_links and added < MAX_ACTIONS:
+        if card is not None and no_links and added < MAX_ACTIONS and not over():
             # Results without links: follow-ups that take a value copied from what they returned instead.
             mapped = await self._samples(card, request.user, set(no_links))
             taken = had | {a["name"] for a in card["actions"]} | {t["action"] for t in tried}
@@ -405,7 +410,7 @@ class FlowMapper:
                 request, page="", lines=lines, start=request.url, mapped=mapped, taken=taken
             )
             for task in tasks if mapped else []:
-                if added >= MAX_ACTIONS:
+                if added >= MAX_ACTIONS or over():
                     break
                 entry = {"action": task.action, "task": task.task, "depth": 1}
                 before = card
