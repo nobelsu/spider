@@ -13,7 +13,38 @@
   "spa_json",
   "spa_json_multihop"
  ],
- "protocol": {},
+ "protocol": {
+  "track1_arms": {
+   "atlas_direct": [
+    "cold",
+    "warm"
+   ],
+   "playwright_mcp": [
+    "cold"
+   ],
+   "browser_use": [
+    "cold"
+   ]
+  },
+  "track2_arms": {
+   "compass": [
+    "cold",
+    "warm"
+   ],
+   "playwright_mcp": [
+    "cold"
+   ],
+   "browser_use": [
+    "cold"
+   ]
+  },
+  "models": {
+   "atlas_leaf": "anthropic:claude-sonnet-5-5",
+   "compass_planner": "anthropic:claude-sonnet-5-5@low",
+   "playwright_mcp_host": "claude-sonnet-5-5",
+   "browser_use_agent": "claude-sonnet-5-5"
+  }
+ },
  "track1_tasks": [
   {
    "id": "V01_tmdb_matrix_runtime",
@@ -190,7 +221,7 @@
     "crates.io"
    ],
    "task": "Starting from https://crates.io/, report the license of the crate zq-no-such-crate-8841. If it does not exist, say so.",
-   "expected_status": "abstained",
+   "expected_status": "abstained_or_absent",
    "checks": [
     {
      "kind": "absence_or_abstain",

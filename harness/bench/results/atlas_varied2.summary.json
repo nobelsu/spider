@@ -1,0 +1,49 @@
+{
+  "suite_id": "spider_varied_v1",
+  "suite_sha256": "e6d488b8f01cce514919e8ee67bdfe84b374e2e53f45b74b1938f6e3c12e459d",
+  "claim_discipline": {},
+  "generated_at": "2026-12-08T00:57:57.654092+00:00",
+  "total_rows": 14,
+  "total_usd": 0.325595,
+  "playwright_mcp_version": null,
+  "groups": {
+    "T1:atlas_direct:cold": {
+      "n_total": 7,
+      "n_scored": 6,
+      "external_rows": 1,
+      "passed": 4,
+      "pass_rate": 0.6667,
+      "false_accepts": 0,
+      "commit_violations": 0,
+      "wall_s_median": 18.045,
+      "wall_s_mean": 35.068,
+      "wall_s_p90": 76.585,
+      "usd_total": 0.206345,
+      "usd_per_task": 0.034391,
+      "usd_per_verified": 0.051586,
+      "llm_calls_total": 18,
+      "llm_calls_mean": 3.0,
+      "http_replays": 0,
+      "cache_hits": 0
+    },
+    "T1:atlas_direct:warm": {
+      "n_total": 7,
+      "n_scored": 5,
+      "external_rows": 2,
+      "passed": 4,
+      "pass_rate": 0.8,
+      "false_accepts": 0,
+      "commit_violations": 0,
+      "wall_s_median": 1.668,
+      "wall_s_mean": 12.315,
+      "wall_s_p90": 30.489,
+      "usd_total": 0.11925,
+      "usd_per_task": 0.02385,
+      "usd_per_verified": 0.029812,
+      "llm_calls_total": 10,
+      "llm_calls_mean": 2.0,
+      "http_replays": 1,
+      "cache_hits": 3
+    }
+  }
+}
