@@ -305,9 +305,14 @@ def _fits(text: str, value: str) -> bool:
     return t == v or t.startswith(v + "-") or (len(v) >= 3 and v in t)
 
 
-def template_address(url: str, inputs: dict[str, str]) -> tuple[str, set[str]]:
+SPACES = str.maketrans("_-+", "   ")  # one character for one, so positions stay the same
+
+
+def template_address(url: str, inputs: dict[str, str], *, loose: bool = False) -> tuple[str, set[str]]:
     """``url`` with the inputs it holds replaced by their placeholders, and the names found (see
-    ``url_shortcut`` for how each input is matched)."""
+    ``url_shortcut`` for how each input is matched). ``loose``: a value's spaces also match the
+    underscores, dashes or pluses an address writes them as ("Burkina Faso" in /wiki/Burkina_Faso); the
+    caller must then prove the site takes the value as given."""
     parts = urlsplit(url)
     segments = parts.path.split("/")
     query = parse_qsl(parts.query, keep_blank_values=True)
@@ -318,9 +323,13 @@ def template_address(url: str, inputs: dict[str, str]) -> tuple[str, set[str]]:
     slots += [("query", i, value, key) for i, (key, value) in enumerate(query)]
     texts = {(kind, i): text for kind, i, text, _ in slots}
     taken: set[tuple[str, int]] = set()
+
+    def same(text: str, value: str) -> bool:
+        return _fits(text, value) or (loose and " " in value and _fits(text.translate(SPACES), value))
+
     for name, value in sorted(inputs.items(), key=lambda kv: -len(kv[1])):
         options = [
-            (k, i, lab) for k, i, _, lab in slots if (k, i) not in taken and _fits(texts[(k, i)], value)
+            (k, i, lab) for k, i, _, lab in slots if (k, i) not in taken and same(texts[(k, i)], value)
         ]
         if len(options) > 1:
             words = set(re.split(r"[_\W]+", name.casefold()))
@@ -332,6 +341,8 @@ def template_address(url: str, inputs: dict[str, str]) -> tuple[str, set[str]]:
         taken.add((kind, i))
         text = texts[(kind, i)]
         at = text.casefold().find(value.casefold())
+        if at < 0:  # a loose match
+            at = text.translate(SPACES).casefold().find(value.casefold())
         texts[(kind, i)] = text[:at] + "{{" + name + "}}" + text[at + len(value) :]
 
     def enc(text: str) -> str:

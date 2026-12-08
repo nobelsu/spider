@@ -9,15 +9,17 @@ address, read its content". So before the front door and the browser:
 1. the task's page, fetched once: if its main content is in the HTML (not a script-built shell), it is a
    candidate;
 2. the inputs: each must be in the page's address (a path segment or a query value, as the recorder matches
-   them: ``template_address``), or carried by a link on the page (``?page=3``, ``/manual/5.4/``), whose
-   address is then the action's. An input only shown in the page's content (a status code in a table, a
-   version in a release list) is something to find in the results, not an input, unless its name says it
-   is a search term;
+   them: ``template_address``, with a value's spaces also matching an address's underscores or dashes),
+   carried by a link on the page (``?page=3``, ``/manual/5.4/``), or taken by a plain search form on it (a
+   GET form with one text field: submitting it is just opening an address); the page reached that way is
+   then the action's. An input only shown in the page's content (a status code in a table, a version in a
+   release list) is something to find in the results, not an input, unless its name says it is a search
+   term;
 3. the results: the page's content blocks (headings, paragraphs, list items, table rows, definitions), in
    order, inside its main content area, read with css: the whole page's facts, row by row;
 4. the proof: the action runs through the executor like any card and must return real content.
 
-Anything else (a search box, a script-built page, an input nothing carries) goes on to the front door and
+Anything else (a form that posts, a script-built page, an input nothing carries) goes on to the front door and
 the recording agent. The same idea, finding a page's structure in code instead of with a model, is what
 makes Atlas's maps take seconds (harness/bench/atlas_ideas.md); this is spider's own version of it.
 """
@@ -27,7 +29,7 @@ from __future__ import annotations
 import logging
 import re
 from typing import Any
-from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
+from urllib.parse import parse_qsl, unquote, urlencode, urljoin, urlsplit
 
 from spider.mappers.flowmap.infer.actions import registrable
 from spider.mappers.flowmap.record.agent import template_address
@@ -44,6 +46,11 @@ MIN_ITEMS = 3
 MAX_ITEMS = 1000
 MAX_MS = 5_000
 SEARCHY = re.compile(r"\b(q|query|search|term|keywords?|text|terms)\b")
+SPACES = str.maketrans("_-+", "   ")
+# Who is asking, said plainly: spider never passes itself off as a person's browser. Some sites (Wikipedia)
+# refuse a request that doesn't name its client at all.
+USER_AGENT = "spider/0.1 (maps websites into actions an AI agent can call)"
+SKIP_FIELDS = {"submit", "button", "image", "reset", "file", "password"}
 
 
 def content_root(doc: Any) -> tuple[str, str] | None:
@@ -74,7 +81,7 @@ def _carried_by_link(doc: Any, page_url: str, site: str, name: str, value: str, 
         host = urlsplit(href).hostname or ""
         if not host or registrable(host) != site or href.split("#")[0] == page_url.split("#")[0]:
             continue
-        templated, found = template_address(href, {name: value})
+        templated, found = template_address(href, {name: value}, loose=True)
         if name not in found:
             continue
         if named:
@@ -86,6 +93,43 @@ def _carried_by_link(doc: Any, page_url: str, site: str, name: str, value: str, 
                 continue
         return href.split("#")[0]
     return None
+
+
+def _form_address(doc: Any, page_url: str, site: str, value: str) -> str | None:
+    """The address a plain search form on the page opens with ``value`` in its one text field: a GET form
+    on the same site whose other fields are hidden values, choices and ticked boxes (sent as they are)."""
+    for form in doc.css("form"):
+        if (form.attributes.get("method") or "get").strip().lower() != "get":
+            continue
+        action = urljoin(page_url, form.attributes.get("action") or page_url).split("#")[0]
+        if registrable(urlsplit(action).hostname or "") != site:
+            continue
+        pairs: list[tuple[str, str | None]] = []
+        for el in form.css("input, select, textarea"):
+            name = el.attributes.get("name")
+            kind = (el.attributes.get("type") or "text").strip().lower() if el.tag == "input" else el.tag
+            if not name or kind in SKIP_FIELDS or el.attributes.get("disabled") is not None:
+                continue
+            if kind in ("checkbox", "radio") and el.attributes.get("checked") is None:
+                continue
+            if kind in ("text", "search", "textarea"):
+                pairs.append((name, None))
+            elif kind == "select":
+                chosen = el.css_first("option[selected]") or el.css_first("option")
+                if chosen is not None:
+                    pairs.append((name, chosen.attributes.get("value") or (chosen.text() or "").strip()))
+            else:
+                pairs.append((name, el.attributes.get("value") or ""))
+        if sum(v is None for _, v in pairs) != 1:
+            continue
+        query = urlencode([(n, value if v is None else v) for n, v in pairs])
+        return f"{action.split('?')[0]}?{query}"
+    return None
+
+
+def _shows(text: str, value: str) -> bool:
+    t, v = text.casefold(), value.casefold()
+    return v in t or v in t.translate(SPACES)
 
 
 def _card_url(templated: str) -> tuple[str, dict[str, str]]:
@@ -148,7 +192,8 @@ async def _fetch(url: str) -> tuple[str, str] | None:
     import httpx
 
     try:
-        async with httpx.AsyncClient(timeout=15, follow_redirects=True) as c:
+        headers = {"user-agent": USER_AGENT}
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True, headers=headers) as c:
             page = await c.get(url)
     except httpx.HTTPError:
         return None
@@ -183,33 +228,43 @@ async def page_door(
     if root is None:
         return None
     selector, text = root
-    templated, found = template_address(url, inputs)
-    for name, value in inputs.items():  # an input a link on the page carries: that page is the action's
+    templated, found = template_address(url, inputs, loose=True)
+    for name, value in inputs.items():  # one a link or a form on the page carries: that page is the action's
         if name in found:
             continue
+        shown = _shows(text, value)
         # A link that carries it under its own name (?page=3 for page) wins over the value merely being shown
-        # on the page (a pager's "3"); an unnamed one only when the page doesn't show it.
+        # on the page (a pager's "3"); an unnamed one, or the page's search form, only when the page doesn't
+        # show it (or the input is a search term: searching is what the form is for).
         href = _carried_by_link(links_doc, url, site, name, value, named=True)
-        if href is None and value.casefold() not in text.casefold():
+        if href is None and not shown:
             href = _carried_by_link(links_doc, url, site, name, value, named=False)
+        searched = None
+        if href is None and (not shown or SEARCHY.search(name.replace("_", " ").casefold())):
+            searched = href = _form_address(links_doc, url, site, value)
         if href is None:
             continue
         again = await _fetch(href)
         if again is None:
             return None
-        url, html = again
+        # A search that jumps straight to one match (Wikipedia's exact title) is still a search: the action
+        # opens the form's address, wherever the site then sends it.
+        url, html = (searched, again[1]) if searched else again
         doc, links_doc = LexborHTMLParser(html), LexborHTMLParser(html)
         root = content_root(doc)
         if root is None:
             return None
         selector, text = root
-        templated, found = template_address(url, inputs)
+        templated, found = template_address(url, inputs, loose=True)
+        if searched and not _shows(text, value):
+            note(f"the page's search form didn't show {value!r} in what it returned")
+            return None
         break
     kept: dict[str, str] = {}
     for name, value in inputs.items():
         if name in found:
             kept[name] = value
-        elif value.casefold() in text.casefold() and not SEARCHY.search(name.replace("_", " ").casefold()):
+        elif _shows(text, value) and not SEARCHY.search(name.replace("_", " ").casefold()):
             note(
                 f"{name} = {value!r} is shown on the page, not sent to the site: the action returns the page"
             )

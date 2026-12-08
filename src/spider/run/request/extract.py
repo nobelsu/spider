@@ -152,19 +152,22 @@ def _labelled_row(node: Any) -> Any:
     return row if not inside_first and node_text(cells[0]).endswith(":") else node
 
 
-def _inside(node: Any, outer: Any) -> bool:
-    while node is not None:
-        if node.mem_id == outer.mem_id:
-            return True
-        node = node.parent
-    return False
+def _holding(matches: list[Any]) -> dict[int, int]:
+    """How many of ``matches`` each element holds (itself included), by ``mem_id``: one walk up from each
+    match, so a page of thousands of matches costs thousands of steps, not millions."""
+    held: dict[int, int] = {}
+    for node in matches:
+        while node is not None:
+            held[node.mem_id] = held.get(node.mem_id, 0) + 1
+            node = node.parent
+    return held
 
 
-def _card(node: Any, matches: list[Any]) -> Any:
-    """The largest element around ``node`` that holds no other of ``matches``: its whole result card."""
+def _card(node: Any, held: dict[int, int]) -> Any:
+    """The largest element around ``node`` that holds no other match: its whole result card."""
     card = node
     while card.parent is not None and card.parent.tag not in ("body", "html"):
-        if sum(1 for o in matches if _inside(o, card.parent)) != 1:
+        if held.get(card.parent.mem_id, 0) != 1:
             break
         card = card.parent
     return card
@@ -175,12 +178,13 @@ def css_items(html: str, selector: str) -> list[dict[str, Any]]:
     the first link inside it, else null) and its card's text (CARD_SPEC "css": the largest element around it
     that holds no other match, so a result carries the details around its title)."""
     matches = list(parse_html(html).css(selector))
+    held = _holding(matches) if len(matches) > 1 else {}
     out: list[dict[str, Any]] = []
     for node in matches:
         link = node if node.tag == "a" else node.css_first("a[href]")
         href = link.attributes.get("href") if link is not None else None
         text = node_text(node)
-        card = _card(node, matches) if len(matches) > 1 else node
+        card = _card(node, held) if len(matches) > 1 else node
         out.append({"text": text, "href": href, "card": node_text(card) if card is not node else text})
     return out
 

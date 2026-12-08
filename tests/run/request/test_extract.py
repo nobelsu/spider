@@ -106,3 +106,14 @@ def test_css_extracts_are_checked(fixture_card: dict[str, Any]) -> None:
     assert any("bad CSS selector" in e for e in validate_card(card).errors)
     step["extract"]["items"] = {"from": "headers", "type": "css", "expr": "h3"}
     assert any("css extract reads the body" in e for e in validate_card(card).errors)
+
+
+def test_thousands_of_matches_take_a_moment_not_seconds() -> None:
+    """A long article read row by row: finding each row's card is one walk up per match."""
+    import time
+
+    rows = "".join(f"<div><p>row {i}</p></div>" for i in range(3000))
+    t0 = time.monotonic()
+    items = css_items(f"<html><body><main><section>{rows}</section></main></body></html>", "main p")
+    assert len(items) == 3000 and items[5]["card"] == "row 5"
+    assert time.monotonic() - t0 < 2

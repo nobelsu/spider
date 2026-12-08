@@ -7,7 +7,7 @@ from collections.abc import Iterator
 import pytest
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import HTMLResponse
+from starlette.responses import HTMLResponse, RedirectResponse
 from starlette.routing import Route
 
 from spider.mappers.flowmap.serve.pagedoor import page_door
@@ -43,9 +43,31 @@ async def shell(request: Request) -> HTMLResponse:
 
 
 async def search(request: Request) -> HTMLResponse:
+    """A site search: a plain GET form (with a hidden field) whose results page lists what matched."""
+    q = request.query_params.get("q", "")
+    found = "".join(f"<li>{q} result {i}: {FILLER[:80]}</li>" for i in range(5)) if q else ""
     return HTMLResponse(
-        "<html><body><main><h1>Search</h1><form><input name=q></form>"
-        f"<p>{FILLER} python</p></main></body></html>"
+        "<html><body><main><h1>Search</h1><form action=/search><input type=hidden name=lang value=en>"
+        f"<input name=q><input type=submit value=Go></form><p>{FILLER} python</p><ul>{found}</ul></main>"
+        "</body></html>"
+    )
+
+
+async def posting(request: Request) -> HTMLResponse:
+    return HTMLResponse(
+        f"<html><body><main><h1>Find</h1><form method=post action=/find><input name=q></form><p>{FILLER}</p>"
+        "</main></body></html>"
+    )
+
+
+async def wiki(request: Request) -> HTMLResponse | RedirectResponse:
+    """Wikipedia's addresses: a title's spaces are underscores, and a title with spaces is sent there."""
+    title = request.path_params["title"]
+    if " " in title:
+        return RedirectResponse("/wiki/" + title.replace(" ", "_"), status_code=301)
+    return HTMLResponse(
+        f"<html><body><main><h1>{title.replace('_', ' ')}</h1><p>{FILLER}</p><p>Capital: Ouagadougou</p>"
+        "<p>More.</p></main></body></html>"
     )
 
 
@@ -55,6 +77,8 @@ app = Starlette(
         Route("/laptops", laptops),
         Route("/shell", shell),
         Route("/search", search),
+        Route("/find", posting),
+        Route("/wiki/{title}", wiki),
     ]
 )
 
@@ -104,7 +128,26 @@ async def test_a_page_number_a_link_carries_becomes_a_param(pages: str) -> None:
 
 async def test_a_script_built_page_and_a_search_term_go_on_to_the_browser(pages: str) -> None:
     """A page whose content a script builds has nothing to read; a search term isn't a value to look for in
-    the page, even when the page happens to show it."""
+    the page, even when the page happens to show it, and a form that posts isn't just an address."""
     assert await door(pages + "/shell", {}) is None
-    assert await door(pages + "/search", {"query": "python"}) is None
+    assert await door(pages + "/find", {"query": "python"}) is None
     assert await door(pages + "/codes", {"status_code": "999"}) is None  # nothing carries or shows it
+
+
+async def test_a_search_term_goes_through_the_pages_plain_search_form(pages: str) -> None:
+    """A GET form with one text field is an address: the action opens it with the term (and the form's
+    hidden values as they are), and reads the results page."""
+    found = await door(pages + "/search", {"query": "python"})
+    assert found is not None
+    request = found.action["steps"][0]["request"]
+    assert request["url"] == pages + "/search"
+    assert request["query"] == {"lang": "en", "q": "{{params.query}}"}
+
+
+async def test_a_values_spaces_match_an_addresss_underscores(pages: str) -> None:
+    """Wikipedia's /wiki/Burkina_Faso holds the title "Burkina Faso": the action sends it as given, and the
+    proof shows the site takes it that way."""
+    found = await door(pages + "/wiki/Burkina_Faso", {"title": "Burkina Faso"})
+    assert found is not None
+    assert found.action["steps"][0]["request"]["url"] == pages + "/wiki/{{params.title | urlencode}}"
+    assert found.action["params"]["title"]["example"] == "Burkina Faso"
