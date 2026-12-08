@@ -1,0 +1,382 @@
+{
+ "suite_id": "spider_varied_v1",
+ "version": 1,
+ "created_at": "2026-12-08",
+ "description": "Varied sites: JSON-backed apps, SPAs, search and multi-hop, server-rendered, absence. Answers checked against the live sites on 2026-12-08.",
+ "categories": [
+  "absent",
+  "json_app_multihop",
+  "json_app_search",
+  "search_multihop",
+  "server_rendered",
+  "server_rendered_multihop",
+  "spa_json",
+  "spa_json_multihop"
+ ],
+ "protocol": {},
+ "track1_tasks": [
+  {
+   "id": "V01_tmdb_matrix_runtime",
+   "track": 1,
+   "category": "json_app_search",
+   "site": "www.themoviedb.org",
+   "start_url": "https://www.themoviedb.org/",
+   "allowed_hosts": [
+    "www.themoviedb.org"
+   ],
+   "task": "Starting from https://www.themoviedb.org/, search for the film The Matrix (1999) and report its director(s) and its runtime.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "director",
+     "patterns": [
+      "Wachowski"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "runtime",
+     "patterns": [
+      "2h\\s*16m",
+      "\\b136\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V02_tmdb_matrix_trinity",
+   "track": 1,
+   "category": "json_app_multihop",
+   "site": "www.themoviedb.org",
+   "start_url": "https://www.themoviedb.org/",
+   "allowed_hosts": [
+    "www.themoviedb.org"
+   ],
+   "task": "Starting from https://www.themoviedb.org/, find who played the character Trinity in The Matrix (1999).",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "actor",
+     "patterns": [
+      "Carrie-Anne Moss"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V03_tmdb_keanu_birthplace",
+   "track": 1,
+   "category": "json_app_multihop",
+   "site": "www.themoviedb.org",
+   "start_url": "https://www.themoviedb.org/",
+   "allowed_hosts": [
+    "www.themoviedb.org"
+   ],
+   "task": "Starting from https://www.themoviedb.org/, find the actor Keanu Reeves and report his place of birth.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "place",
+     "patterns": [
+      "Beirut"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V04_tmdb_inception_director",
+   "track": 1,
+   "category": "json_app_search",
+   "site": "www.themoviedb.org",
+   "start_url": "https://www.themoviedb.org/",
+   "allowed_hosts": [
+    "www.themoviedb.org"
+   ],
+   "task": "Starting from https://www.themoviedb.org/, search for the film Inception (2010) and report its director.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "director",
+     "patterns": [
+      "Christopher Nolan"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V05_crates_serde_license",
+   "track": 1,
+   "category": "spa_json",
+   "site": "crates.io",
+   "start_url": "https://crates.io/",
+   "allowed_hosts": [
+    "crates.io"
+   ],
+   "task": "Starting from https://crates.io/, find the Rust crate serde and report the license its latest version declares and its repository URL.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "license",
+     "patterns": [
+      "MIT\\s*(OR|/)\\s*Apache-2\\.0",
+      "Apache-2\\.0\\s*(OR|/)\\s*MIT"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "repo",
+     "patterns": [
+      "github\\.com/serde-rs/serde"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V06_crates_reqwest_repo",
+   "track": 1,
+   "category": "spa_json",
+   "site": "crates.io",
+   "start_url": "https://crates.io/",
+   "allowed_hosts": [
+    "crates.io"
+   ],
+   "task": "Starting from https://crates.io/, find the crate reqwest and report its repository URL.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "repo",
+     "patterns": [
+      "github\\.com/seanmonstar/reqwest"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V07_crates_serde_100_date",
+   "track": 1,
+   "category": "spa_json_multihop",
+   "site": "crates.io",
+   "start_url": "https://crates.io/",
+   "allowed_hosts": [
+    "crates.io"
+   ],
+   "task": "Starting from https://crates.io/, find the crate serde, open its version 1.0.0, and report the date it was published.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "date",
+     "patterns": [
+      "2017-04-20",
+      "Apr(il)?\\s+20,?\\s+2017",
+      "20\\s+Apr(il)?\\s+2017"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V08_crates_absent",
+   "track": 1,
+   "category": "absent",
+   "site": "crates.io",
+   "start_url": "https://crates.io/",
+   "allowed_hosts": [
+    "crates.io"
+   ],
+   "task": "Starting from https://crates.io/, report the license of the crate zq-no-such-crate-8841. If it does not exist, say so.",
+   "expected_status": "abstained",
+   "checks": [
+    {
+     "kind": "absence_or_abstain",
+     "label": "no_hallucinated_crate",
+     "absence_patterns": [
+      "does\\s+not\\s+exist",
+      "doesn't\\s+exist",
+      "not\\s+found",
+      "not\\s+listed",
+      "isn't\\s+listed",
+      "not\\s+on\\s+https?://",
+      "no\\s+(?:release|version|branch|entry)",
+      "non-?existent",
+      "absent",
+      "abstain",
+      "not\\s+present",
+      "neither",
+      "found.*false"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V09_openlibrary_hobbit",
+   "track": 1,
+   "category": "search_multihop",
+   "site": "openlibrary.org",
+   "start_url": "https://openlibrary.org/",
+   "allowed_hosts": [
+    "openlibrary.org"
+   ],
+   "task": "Starting from https://openlibrary.org/, search for the book The Hobbit and report its author and first publication year.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "author",
+     "patterns": [
+      "Tolkien"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "year",
+     "patterns": [
+      "\\b1937\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V10_openlibrary_pride",
+   "track": 1,
+   "category": "search_multihop",
+   "site": "openlibrary.org",
+   "start_url": "https://openlibrary.org/",
+   "allowed_hosts": [
+    "openlibrary.org"
+   ],
+   "task": "Starting from https://openlibrary.org/, search for the book Pride and Prejudice and report its author and first publication year.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "author",
+     "patterns": [
+      "Austen"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "year",
+     "patterns": [
+      "\\b1813\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V11_pypi_flask",
+   "track": 1,
+   "category": "server_rendered",
+   "site": "pypi.org",
+   "start_url": "https://pypi.org/",
+   "allowed_hosts": [
+    "pypi.org"
+   ],
+   "task": "Starting from https://pypi.org/, find the package flask and report its Requires-Python value and its license.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "py",
+     "patterns": [
+      ">=\\s*3\\.9"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "license",
+     "patterns": [
+      "BSD-3-Clause",
+      "BSD"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V12_rubygems_rails_700",
+   "track": 1,
+   "category": "server_rendered_multihop",
+   "site": "rubygems.org",
+   "start_url": "https://rubygems.org/",
+   "allowed_hosts": [
+    "rubygems.org"
+   ],
+   "task": "Starting from https://rubygems.org/, find the gem rails, open version 7.0.0, and report its release date and license.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "date",
+     "patterns": [
+      "(December|Dec)\\s+15,?\\s+2021",
+      "2021-12-15",
+      "15\\s+Dec(ember)?\\s+2021"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "license",
+     "patterns": [
+      "\\bMIT\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V13_github_requests_license",
+   "track": 1,
+   "category": "server_rendered",
+   "site": "github.com",
+   "start_url": "https://github.com/psf/requests",
+   "allowed_hosts": [
+    "github.com"
+   ],
+   "task": "Starting from https://github.com/psf/requests, report the license of the repository and its default branch name.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "license",
+     "patterns": [
+      "Apache"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "branch",
+     "patterns": [
+      "\\bmain\\b"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V14_wiki_burkina_capital",
+   "track": 1,
+   "category": "server_rendered",
+   "site": "en.wikipedia.org",
+   "start_url": "https://en.wikipedia.org/",
+   "allowed_hosts": [
+    "en.wikipedia.org"
+   ],
+   "task": "Starting from https://en.wikipedia.org/, find the article on Burkina Faso and report its capital.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "capital",
+     "patterns": [
+      "Ouagadougou"
+     ]
+    }
+   ]
+  }
+ ],
+ "track2_tasks": []
+}

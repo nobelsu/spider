@@ -62,6 +62,7 @@ from spider.mappers.flowmap.serve.explore import (
     samples,
 )
 from spider.mappers.flowmap.serve.frontdoor import front_door, with_action
+from spider.mappers.flowmap.serve.pagedoor import page_door
 from spider.run.executor import Executor
 
 log = logging.getLogger(__name__)
@@ -158,6 +159,31 @@ class FlowMapper:
         """Record one task, capture and map it into ``existing`` (None: a new card). Returns the card and the
         action's report. Raises SignInNeeded or MapError."""
         t0 = time.monotonic()
+        if not task.write and not request.sign_in:
+            # The page's own HTML first: no model, one request (serve/pagedoor.py).
+            page = await page_door(
+                site=request.domain,
+                start_url=task.url or request.url,
+                action=task.action,
+                task=task.task,
+                inputs=dict(task.inputs),
+                card=existing,
+                executor=self._executor_for("http"),
+                user=request.user,
+                step=step,
+            )
+            if page is not None:
+                card = with_action(existing, request.domain, task.url or request.url, page.action)
+                return card, {
+                    "action": task.action,
+                    "kind": "read",
+                    "confidence": 1.0,
+                    "reasons": page.reasons,
+                    "tier": "http",
+                    "source": "page door",
+                    "ms": {"record": 0, "map": int((time.monotonic() - t0) * 1000)},
+                    "turns": 0,
+                }
         if not task.write and not request.sign_in and self.use_llm is not False:
             door = await front_door(
                 site=request.domain,

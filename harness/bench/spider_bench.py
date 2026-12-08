@@ -31,12 +31,16 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from run import PRICES, WORK, gateway, load_anthropic_env, tools, use_hook  # noqa: E402
+from run import PRICES, WORK, gateway, load_anthropic_env, tools  # noqa: E402
 
 MODEL = "claude-sonnet-5-5"
 LIMIT_S = 120.0  # Atlas's per-task limit for its agent arms
 MAP_LIMIT_S = 900.0
 TURNS = {1: 16, 2: 20}
+WAITING = ("queued", "running")
+# A tool result the agent sees, in characters: about what an MCP client shows (Claude Code caps a tool's
+# output near 25k tokens). A whole registry page (IANA's URI schemes) is about 95k.
+MAX_RESULT = 100_000
 
 SYSTEM = """You are a web research assistant. You reach websites only through spider's tools, which run a
 site's own actions (its searches, pages and data requests) without a browser.
@@ -93,6 +97,23 @@ class Usage:
     def __init__(self, path: Path) -> None:
         self.path = path
 
+    def add(self, reply: Any) -> None:
+        """The agent's own call (the gateway's calls are logged by its usage hook)."""
+        u = getattr(reply, "usage", None)
+        if u is None:
+            return
+        row = {
+            "model": getattr(reply, "model", MODEL),
+            "input": u.input_tokens or 0,
+            "output": u.output_tokens or 0,
+            "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0,
+            "cache_read": getattr(u, "cache_read_input_tokens", 0) or 0,
+            "by": "agent",
+            "t": round(time.time(), 2),
+        }
+        with self.path.open("a") as f:
+            f.write(json.dumps(row) + "\n")
+
     def mark(self) -> int:
         return len(self.path.read_text().splitlines()) if self.path.exists() else 0
 
@@ -116,12 +137,14 @@ class Usage:
 
 async def request_map(t: Any, args: dict[str, Any]) -> dict[str, Any]:
     job = await t.call("request_map", args)
-    if "job_id" not in job or job.get("status") in ("exists", "succeeded", "failed"):
+    if "job_id" not in job or job.get("status") not in WAITING:
         return job
     deadline = time.monotonic() + MAP_LIMIT_S
     while time.monotonic() < deadline:
         st = await t.call("map_status", {"job_id": job["job_id"], "wait_seconds": 45})
-        if st.get("status") in ("succeeded", "failed"):
+        # Anything but queued or running ends the wait: a job that needs a person to sign in waits for one,
+        # and nobody is here to.
+        if st.get("status") not in WAITING:
             return st
     return {"status": "failed", "error": f"the map didn't finish in {MAP_LIMIT_S:.0f} s"}
 
@@ -157,6 +180,7 @@ async def run_task(t: Any, task: dict[str, Any], usage: Usage, mode: str, arm: s
             reply = await client.messages.create(
                 model=MODEL, max_tokens=2048, system=SYSTEM, tools=specs, messages=messages
             )
+            usage.add(reply)
             messages.append({"role": "assistant", "content": reply.content})
             uses = [b for b in reply.content if b.type == "tool_use"]
             if not uses:
@@ -193,7 +217,7 @@ async def run_task(t: Any, task: dict[str, Any], usage: Usage, mode: str, arm: s
                     {
                         "type": "tool_result",
                         "tool_use_id": use.id,
-                        "content": json.dumps(out, ensure_ascii=False)[:20_000],
+                        "content": json.dumps(out, ensure_ascii=False)[:MAX_RESULT],
                     }
                 )
             if done:
@@ -237,22 +261,22 @@ async def main_async(args: argparse.Namespace) -> None:
     for task in todo:
         by_site.setdefault(site_of(task), []).append(task)
     seen_sites = {r.get("site") for r in rows_of(out)}
-    for site, tasks in by_site.items():
+    budget = {"spent": spent}
+    gate = asyncio.Semaphore(args.parallel)
+
+    async def run_site(site: str, tasks: list[dict[str, Any]]) -> None:
         tasks = [t for t in tasks if not all((t["id"], m) in done for m in modes)]
         if not tasks:
-            continue
-        if spent >= args.max_usd:
-            print(f"stopping: ${spent:.2f} spent of the ${args.max_usd:.2f} cap", flush=True)
-            break
+            return
         work = WORK / "bench" / args.arm / re.sub(r"[^\w.-]+", "_", site)
         card = Path(args.card) if args.card else None
         first = site not in seen_sites
-        async with gateway(work, fresh=first, load=card) as (url, key), tools(url, key) as t:
+        async with gate, gateway(work, fresh=first, load=card) as (url, key), tools(url, key) as t:
             usage = Usage(work / "usage.jsonl")
-            use_hook(work / "usage.jsonl")
             for task in tasks:
-                if spent >= args.max_usd:
-                    break
+                if budget["spent"] >= args.max_usd:
+                    print(f"stopping {site}: ${budget['spent']:.2f} spent of ${args.max_usd:.2f}", flush=True)
+                    return
                 for mode in modes:
                     if (task["id"], mode) in done:
                         continue
@@ -276,7 +300,7 @@ async def main_async(args: argparse.Namespace) -> None:
                         }
                     row.update(site=site, first_on_site=first and mode == "cold")
                     first = False
-                    spent += row.get("usd_total", 0.0)
+                    budget["spent"] += row.get("usd_total", 0.0)
                     with out.open("a") as f:
                         f.write(json.dumps(row, ensure_ascii=False) + "\n")
                     print(
@@ -284,6 +308,8 @@ async def main_async(args: argparse.Namespace) -> None:
                         f"map {row.get('map_s', 0):6.1f}s ${row.get('usd_total', 0):.3f}",
                         flush=True,
                     )
+
+    await asyncio.gather(*(run_site(site, tasks) for site, tasks in by_site.items()))
 
 
 def site_of(task: dict[str, Any]) -> str:
@@ -307,6 +333,7 @@ def main() -> None:
     p.add_argument("--out", required=True)
     p.add_argument("--env", type=Path)
     p.add_argument("--max-usd", type=float, default=10.0)
+    p.add_argument("--parallel", type=int, default=4, help="sites run at once, each its own gateway")
     args = p.parse_args()
     load_anthropic_env(args.env)
     os.environ.setdefault("ANTHROPIC_MODEL_RECORD", "claude-sonnet-5-5")
