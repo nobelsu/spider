@@ -109,3 +109,17 @@ def test_results_lead_to_one_page_of_each_kind_on_the_site() -> None:
         "https://www.linkedin.com/in/alice/",
         "https://www.linkedin.com/company/co/",
     ]
+
+
+def test_links_to_files_are_not_pages_to_explore() -> None:
+    """Lua's download area links dozens of tarballs: each was opened and planned as a page kind of its own."""
+    from spider.mappers.flowmap.serve.explore import links
+
+    data = [
+        {"href": "/ftp/lua-5.4.9.tar.gz"},
+        {"href": "/ftp/lua-5.3.6.tar.gz"},
+        {"href": "/manual/5.4/manual.pdf"},
+        {"href": "/images/logo.png"},
+        {"href": "/versions.html"},
+    ]
+    assert links(data, "https://www.lua.org", "lua.org") == ["https://www.lua.org/versions.html"]

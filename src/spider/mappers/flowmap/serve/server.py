@@ -553,7 +553,10 @@ class FlowMapper:
             browser = await setup.launch(p)
             try:
                 page = await new_page(await browser.new_context())
-                await page.goto(url, timeout=30_000)
+                response = await page.goto(url, timeout=30_000)
+                kind = (await response.header_value("content-type") or "") if response is not None else ""
+                if kind and "html" not in kind:
+                    raise MapError(f"{url} is a file ({kind.split(';')[0]}), not a page")
                 await settle(page)
                 return await snapshot(page)
             finally:

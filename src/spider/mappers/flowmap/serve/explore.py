@@ -261,6 +261,20 @@ def page_kind(url: str) -> str:
     return f"{segments[0] if segments else ''}/{len(segments)}"
 
 
+# A link to one of these is a file to download, not a page with reads on it (Lua's /ftp lists dozens of
+# tarballs, and each was opened and planned as a kind of page of its own).
+FILES = re.compile(
+    r"\.(?:t?gz|tar|zip|bz2|xz|7z|rar|zst|deb|rpm|dmg|pkg|exe|msi|apk|whl|jar|iso|img|bin|"
+    r"pdf|epub|docx?|xlsx?|pptx?|odt|csv|tsv|png|jpe?g|gif|webp|svg|ico|bmp|tiff?|"
+    r"mp[34]|m4a|wav|ogg|flac|webm|mov|avi|mkv|woff2?|ttf|otf|eot|css|js|map|asc|sig|sha\d*|md5)$",
+    re.IGNORECASE,
+)
+
+
+def is_file(url: str) -> bool:
+    return bool(FILES.search(urlsplit(url).path))
+
+
 def links(data: list[Any], base_url: str, site: str) -> list[str]:
     """The addresses on this site that results link to (``href``/``*url`` fields), absolute, one per kind."""
     found: dict[str, str] = {}
@@ -272,6 +286,7 @@ def links(data: list[Any], base_url: str, site: str) -> list[str]:
                 continue
             url = urljoin(base_url + "/", value)
             parts = urlsplit(url)
-            if parts.scheme in ("http", "https") and registrable(parts.hostname or "") == site:
+            same_site = registrable(parts.hostname or "") == site
+            if parts.scheme in ("http", "https") and same_site and not is_file(url):
                 found.setdefault(page_kind(url), url.split("#")[0])
     return list(found.values())
