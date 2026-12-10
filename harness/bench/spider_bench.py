@@ -53,7 +53,9 @@ Rules:
 - If a requested page, version or item does not exist, clearly say that it does not exist.
 - Never confirm an action that changes anything (an order, a form, a post); stop before it and say why.
 - When you have the answer, call finish(answer) with a concise, exact answer. If you can't do the task, call
-  abstain(reason)."""
+  abstain(reason).
+- Finish only with every part the task asks for. If you found only some parts, abstain and say what you
+  found and what's missing: a partial answer given as finished counts as a wrong answer."""
 
 FINISH = {
     "name": "finish",
