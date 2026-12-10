@@ -40,6 +40,7 @@ log = logging.getLogger(__name__)
 MAX_PER_ROUND = 4  # per page looked at
 MAX_ACTIONS = 12  # new actions per explore
 MAX_DEPTH = 3  # pages reached by following results' links, from the start page (0)
+MAX_RECORDINGS = 4  # tasks per explore that go to the recording agent (the page and front doors are free)
 BUDGET_S = 600.0  # no new task starts after this (request_map promises up to ten minutes); one under way ends
 MAX_INPUTS = 4
 MAX_WRITES = 2  # per round
@@ -131,6 +132,7 @@ async def propose_tasks(
     mapped: list[dict[str, Any]] | None = None,
     taken: set[str] | None = None,
     via: str | None = None,
+    covered: list[str] | None = None,
 ) -> list[Task]:
     """Ask Claude for tasks. ``mapped``: the actions kept so far with sample results (the follow-up round).
     ``via``: the page is one a mapped action's results link to (the crawl): propose what can be read on it."""
@@ -162,6 +164,13 @@ async def propose_tasks(
             "round, by the ids the first actions return."
         )
     want = f"\nWhat the person wants to do here: {goal}" if goal else ""
+    if covered:
+        ask += (
+            "\n\nAlready mapped (each returns everything its page shows):\n- "
+            + "\n- ".join(covered)
+            + "\nDon't propose a read whose answer is on one of these pages, even under another name: a "
+            "caller already gets it there. Propose what they don't cover."
+        )
     content = f"Site: {site}\n{'This page' if via else 'Start page'}: {start_url}{want}\n\n{ask}"
     kwargs: dict[str, Any] = {
         "model": model,

@@ -155,9 +155,11 @@ class FlowMapper:
         existing: dict[str, Any] | None,
         step: Callable[[str], None],
         lines: list[str],
+        may_record: Callable[[], bool] | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         """Record one task, capture and map it into ``existing`` (None: a new card). Returns the card and the
-        action's report. Raises SignInNeeded or MapError."""
+        action's report. Raises SignInNeeded or MapError. ``may_record``: asked before the recording agent
+        starts (explore's cap); False leaves the task unmapped."""
         t0 = time.monotonic()
         if not task.write and not request.sign_in:
             # The page's own HTML first: no model, one request (serve/pagedoor.py).
@@ -210,6 +212,8 @@ class FlowMapper:
                     "ms": {"record": 0, "map": int((time.monotonic() - t0) * 1000)},
                     "turns": 0,
                 }
+        if may_record is not None and not may_record():
+            raise MapError(f"explore's {explore.MAX_RECORDINGS} browser recordings are used up", lines)
         recording = await self._record(task, request, setup, step, lines)
         flow = recording.flow
         save_flow(flow, self.flows_dir)
@@ -380,6 +384,15 @@ class FlowMapper:
         def over() -> bool:
             return time.monotonic() - t0 > explore.BUDGET_S
 
+        recordings = [0]
+
+        def may_record() -> bool:
+            """The page and front doors are free; the recording agent takes a minute or more per task."""
+            if recordings[0] >= explore.MAX_RECORDINGS:
+                return False
+            recordings[0] += 1
+            return True
+
         while frontier and added < MAX_ACTIONS and not over():
             url, depth, via = frontier.popleft()
             kind = page_kind(url)
@@ -394,7 +407,9 @@ class FlowMapper:
                     raise MapError(f"couldn't open {url}: {type(e).__name__}", lines) from e
                 continue
             taken = had | {a["name"] for a in (card or {}).get("actions", [])} | {t["action"] for t in tried}
-            tasks = await self._propose(request, page=page, lines=lines, start=url, via=via, taken=taken)
+            tasks = await self._propose(
+                request, page=page, lines=lines, start=url, via=via, taken=taken, card=card
+            )
             if tasks:
                 step(f"depth {depth}: " + ", ".join(t.action for t in tasks))
             for task in tasks:
@@ -403,7 +418,9 @@ class FlowMapper:
                 entry: dict[str, Any] = {"action": task.action, "task": task.task, "depth": depth}
                 before = card
                 try:
-                    card, mapped_report = await self._map_task(task, request, setup, card, step, lines)
+                    card, mapped_report = await self._map_task(
+                        task, request, setup, card, step, lines, may_record
+                    )
                 except SignInNeeded:
                     raise
                 except MapError as e:
@@ -433,7 +450,7 @@ class FlowMapper:
             mapped = await self._samples(card, request.user, set(no_links))
             taken = had | {a["name"] for a in card["actions"]} | {t["action"] for t in tried}
             tasks = await self._propose(
-                request, page="", lines=lines, start=request.url, mapped=mapped, taken=taken
+                request, page="", lines=lines, start=request.url, mapped=mapped, taken=taken, card=card
             )
             for task in tasks if mapped else []:
                 if added >= MAX_ACTIONS or over():
@@ -441,7 +458,9 @@ class FlowMapper:
                 entry = {"action": task.action, "task": task.task, "depth": 1}
                 before = card
                 try:
-                    card, mapped_report = await self._map_task(task, request, setup, card, step, lines)
+                    card, mapped_report = await self._map_task(
+                        task, request, setup, card, step, lines, may_record
+                    )
                 except MapError as e:
                     entry.update(kept=False, reason=str(e))
                     tried.append(entry)
@@ -550,6 +569,7 @@ class FlowMapper:
         via: str | None = None,
         taken: set[str] | None = None,
         mapped: list[dict[str, Any]] | None = None,
+        card: dict[str, Any] | None = None,
     ) -> list[Task]:
         try:
             return await propose_tasks(
@@ -561,6 +581,7 @@ class FlowMapper:
                 taken=taken,
                 via=via,
                 mapped=mapped,
+                covered=_covered(card),
             )
         except AgentError as e:
             if via or mapped:
@@ -592,6 +613,16 @@ def _same_requests(card: dict[str, Any], name: str) -> str | None:
 
     new = next(a for a in card["actions"] if a["name"] == name)
     return next((a["name"] for a in card["actions"] if a["name"] != name and shape(a) == shape(new)), None)
+
+
+def _covered(card: dict[str, Any] | None) -> list[str]:
+    """The card's reads, each as its name, what it does and the address it reads (for explore's planner)."""
+    out = []
+    for a in (card or {}).get("actions", []):
+        if a.get("kind") == "read" and a.get("steps"):
+            url = a["steps"][-1]["request"]["url"]
+            out.append(f"{a['name']} (GET {url}): {str(a.get('description') or '')[:160]}")
+    return out[:30]
 
 
 def _has_sign_in(card: dict[str, Any] | None) -> bool:
