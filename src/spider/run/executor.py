@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import secrets
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -124,6 +126,19 @@ class _Run:
         return self.deadline - time.monotonic()
 
 
+MAX_ANSWERS = 2_000  # cached results kept (the oldest go first)
+
+
+def answer_ttl_s() -> float:
+    """Answer reuse (CARD_SPEC "Caching") is off unless SPIDER_ANSWER_TTL_S is set above 0: a cached answer
+    can be stale (a price, a news list), so a server turns it on knowingly. Then a read's result is reused
+    for its card's ``cache_ttl_s``, or this long when the card sets none."""
+    try:
+        return max(0.0, float(os.environ.get("SPIDER_ANSWER_TTL_S", "0")))
+    except ValueError:
+        return 0.0
+
+
 class Executor:
     def __init__(
         self,
@@ -140,6 +155,8 @@ class Executor:
         self.tiers: dict[str, TierClient] = tiers or default_tiers()
         self.healing: HealingHooks = healing or NoHealing()
         self.action_cap_s = action_cap_s
+        # CARD_SPEC "Caching": (domain, map version, action, canonical params, sign-in) -> (when, result)
+        self._answers: OrderedDict[tuple[Any, ...], tuple[float, Envelope]] = OrderedDict()
 
     async def run(
         self, stored: StoredCard, action_name: str, args: dict[str, Any], user: str = "default"
@@ -147,10 +164,45 @@ class Executor:
         action = stored.card.action(action_name)
         if action is None:
             raise KeyError(f"{stored.domain} has no action {action_name!r}")
-        # TODO(cache): look up (domain, action, canonical_params, session_id) for SUCCESS/EMPTY reads.
         # TODO(rate-limit): per-(domain, session) bucket; every outgoing request counts.
+        key, ttl = self._answer_key(stored, action, args, user)
+        if key is not None:
+            hit = self._answers.get(key)
+            if hit is not None and time.monotonic() - hit[0] <= ttl:
+                self._answers.move_to_end(key)
+                env = hit[1].model_copy(deep=True)
+                env.meta.cached, env.meta.ms = True, 0
+                env.meta.run_id = "r_" + secrets.token_hex(6)
+                log.info("%s %s.%s -> %s (cached)", env.meta.run_id, stored.domain, action_name, env.status)
+                return env
         env, _ = await self._execute(stored.card, action, stored.version, args, user, primary=True)
+        if key is not None and env.status in (R.SUCCESS, R.EMPTY):
+            self._answers[key] = (time.monotonic(), env.model_copy(deep=True))
+            self._answers.move_to_end(key)
+            while len(self._answers) > MAX_ANSWERS:
+                self._answers.popitem(last=False)
         return env
+
+    def _answer_key(
+        self, stored: StoredCard, action: Action, args: dict[str, Any], user: str
+    ) -> tuple[tuple[Any, ...] | None, float]:
+        """The cache key of a read worth caching (CARD_SPEC "Caching"), else None. One person's signed-in
+        result is never another's: the key holds the user and sign-in whenever the action has one."""
+        if action.kind == "write" or action.requires_confirmation:
+            return None, 0.0
+        server = answer_ttl_s()
+        if server <= 0:  # the server hasn't turned answer reuse on: every call goes to the site
+            return None, 0.0
+        own = action.effective_cache_ttl_s(stored.card.defaults)
+        ttl = float(own) if own is not None else server
+        if ttl <= 0:
+            return None, 0.0
+        params, errors = coerce_params(action.params, args)
+        if errors:
+            return None, 0.0
+        auth = action.effective_auth_provider(stored.card.defaults)
+        session = (user, auth) if auth is not None else None
+        return (stored.domain, stored.version, action.name, canonical_params(params), session), ttl
 
     async def run_internal(
         self, card: Card, version: int, action_name: str, args: dict[str, Any], user: str = "default"

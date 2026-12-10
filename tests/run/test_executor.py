@@ -389,3 +389,46 @@ async def test_cookie_values_never_logged_or_returned(
         assert secret not in dumped
         assert secret not in caplog.text
     assert "x-csrf': '[redacted]'" in caplog.text
+
+
+async def test_answers_are_reused_only_when_turned_on_and_only_for_the_same_read(
+    fixture_card: dict[str, Any],
+    sessions: InMemorySessionStore,
+    site_url: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CARD_SPEC "Caching", once the server turns it on (SPIDER_ANSWER_TTL_S): the same read with the same
+    params is answered from the last result, marked meta.cached, for the card's cache_ttl_s or else the
+    server's time. Other params, writes, and anything while it's off go to the site."""
+    card = json.loads(json.dumps(fixture_card))
+    card["defaults"].pop("cache_ttl_s")  # a mapped card sets none
+    stored = StoredCard("fixture.test", 3, load_card(card), True, "now", None)
+    ex = Executor(sessions, Confirmer("s"))
+    first = await call(ex, stored, "search_products", query="mug")
+    again = await call(ex, stored, "search_products", query="mug")
+    assert first.status == again.status == R.SUCCESS and not again.meta.cached  # off by default
+
+    monkeypatch.setenv("SPIDER_ANSWER_TTL_S", "60")
+    before = hits(site_url).get("GET /api/products", 0)
+    first = await call(ex, stored, "search_products", query="mug")
+    again = await call(ex, stored, "search_products", query="mug")
+    other = await call(ex, stored, "search_products", query="lamp")
+    assert again.meta.cached and again.data == first.data and again.meta.run_id != first.meta.run_id
+    assert not other.meta.cached
+    assert hits(site_url).get("GET /api/products", 0) == before + 2  # mug once, lamp once
+
+    monkeypatch.setenv("SPIDER_ANSWER_TTL_S", "0")
+    assert not (await call(ex, stored, "search_products", query="mug")).meta.cached
+
+
+async def test_a_signed_in_answer_is_never_reused_for_someone_else(
+    stored: StoredCard, sessions: InMemorySessionStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SPIDER_ANSWER_TTL_S", "60")
+    ex = Executor(sessions, Confirmer("s"))
+    login(sessions)
+    mine = await ex.run(stored, "list_orders", {}, user="default")
+    assert mine.status == R.SUCCESS
+    assert (await ex.run(stored, "list_orders", {}, user="default")).meta.cached
+    theirs = await ex.run(stored, "list_orders", {}, user="someone_else")
+    assert not theirs.meta.cached and theirs.status == R.AUTH_REQUIRED
