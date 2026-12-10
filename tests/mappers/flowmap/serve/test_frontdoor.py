@@ -137,3 +137,36 @@ def test_a_proposal_needs_a_secure_url_and_fields() -> None:
         is None
     )
     assert build("search_books", {**good, "fields": []}, {"query": "dune"}) is None
+
+
+async def test_an_empty_field_brings_in_its_filled_sibling() -> None:
+    """PyPI's license is empty for Flask and license_expression holds it: an empty field picked from the API
+    brings in the result's other keys named like it that hold a value."""
+    from starlette.applications import Starlette
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+
+    from spider.mappers.flowmap.serve.frontdoor import fill_empty_fields
+    from tests.conftest import LiveServer
+
+    async def package(request: Any) -> JSONResponse:
+        name = request.path_params["name"]
+        return JSONResponse(
+            {"info": {"name": name, "license": None, "license_expression": "BSD-3-Clause", "license_x": True}}
+        )
+
+    with LiveServer(Starlette(routes=[Route("/pypi/{name}/json", package)])) as server:
+        action = build(
+            "get_package",
+            proposal(
+                server.url + "/pypi/{{params.name}}/json",
+                items_path="$.info",
+                fields=[{"name": "name", "path": "$.name"}, {"name": "license", "path": "$.license"}],
+            ),
+            {"name": "flask"},
+        )
+        assert action is not None
+        card = with_action(None, "127.0.0.1", server.url, action)
+        added = await fill_empty_fields(card, action, {"name": "flask"}, executor(), "u")
+    assert added == ["license_expression"]  # a flag (license_x) isn't a value
+    assert action["output"]["fields"]["license_expression"] == "$.license_expression"

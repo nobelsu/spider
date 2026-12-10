@@ -264,9 +264,63 @@ async def front_door(
     if why:
         note(f"the public API didn't hold up ({why}): recording in the browser instead")
         return None
+    added = await fill_empty_fields(trial, built, inputs, executor, user)
+    if added:
+        note(f"added {', '.join(added)}: they hold what an empty field it picked would have")
     built["examples"].append({"params": second, "min_items": 1})
     reasons = [f"mapped on the site's public API ({proposal.get('source') or url.split('?')[0]})"]
     return FrontDoor(action=built, reasons=reasons)
+
+
+MAX_FIELDS = 14
+
+
+def _words(key: str) -> set[str]:
+    return {w for w in re.split(r"[_\W]+|(?<=[a-z])(?=[A-Z])", key.casefold()) if w}
+
+
+def _empty(value: Any) -> bool:
+    return value is None or value in ("", [], {})
+
+
+def _scalar(value: Any) -> bool:
+    """A value worth adding: text or a number, not empty, a flag or a nested record."""
+    return isinstance(value, str | int | float) and not isinstance(value, bool) and value != ""
+
+
+async def fill_empty_fields(
+    card: dict[str, Any], action: dict[str, Any], inputs: dict[str, str], executor: Executor, user: str
+) -> list[str]:
+    """A field picked from the API that comes back empty often has its value in a sibling the API added
+    later (PyPI's license is empty for Flask; license_expression holds "BSD-3-Clause"). For each empty
+    field, the result's own top-level keys that share its name's words and hold a value are added to the
+    action's fields (in place). Returns the names added."""
+    fields: dict[str, str] = action["output"]["fields"]
+    raw_card = json.loads(json.dumps(card))
+    for a in raw_card["actions"]:
+        if a["name"] == action["name"]:
+            a["output"].pop("fields", None)  # the items as the API returns them
+    report = validate_card(raw_card)
+    if not report.ok or report.card is None:
+        return []
+    shaped = await executor.run_internal(report.card, 0, action["name"], dict(inputs), user)
+    raw = shaped.data[0] if isinstance(shaped.data, list) and shaped.data else None
+    if not isinstance(raw, dict):
+        return []
+    added: list[str] = []
+    for path in list(fields.values()):
+        key = path[2:] if path.startswith("$.") else ""
+        if not re.fullmatch(r"\w+", key) or not _empty(raw.get(key)):
+            continue
+        for other, value in raw.items():
+            taken = other in fields or f"$.{other}" in fields.values()
+            if taken or other == key or not _scalar(value) or not _words(key) <= _words(other):
+                continue
+            if len(fields) >= MAX_FIELDS or not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", other.casefold()):
+                continue
+            fields[other.casefold()] = f"$.{other}"
+            added.append(other.casefold())
+    return added
 
 
 def with_action(
