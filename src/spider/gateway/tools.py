@@ -85,8 +85,10 @@ REQUEST_MAP_TOOL = types.Tool(
     description="Ask for a website to be set up, when find_actions has nothing for a site the user needs. "
     "For one specific thing the user wants done, name it as one action: what it should do (task), a "
     "snake_case name (action) and the values you'd use "
-    'for its inputs (e.g. {"query": "robotics"}); an agent does it once on the site and turns it into '
-    "an action (a few minutes); set write for one that changes something (send, follow, post, add): its last "
+    'for its inputs (e.g. {"query": "robotics"}); it is turned into an action, often in seconds (a page '
+    "whose content is in its HTML, or a public API), else by an agent doing it once on the site (a few "
+    "minutes). This is much faster than exploring, so prefer it whenever the user wants one specific "
+    "thing; set write for one that changes something (send, follow, post, add): its last "
     "click is held back, so nothing reaches the site while it's set up, and running it later asks the user "
     "to confirm first. Or give only the site (and, optionally, what the user wants to do there as task) to "
     "explore it: the server finds the site's main reads itself and maps the ones that work (up to "
