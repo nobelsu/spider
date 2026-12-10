@@ -159,3 +159,19 @@ async def test_ladder_respects_action_budget(stored: StoredCard, executor: Execu
     ex = Executor(InMemorySessionStore(), Confirmer("s"), action_cap_s=5)
     env = await asyncio.wait_for(ex.run(stored, "guarded_search", {"query": "lamp"}), 10)
     assert env.status == R.SUCCESS
+
+
+async def test_http_runs_share_open_connections_but_not_cookies(site_url: str) -> None:
+    """A new TLS connection per call cost more than the request itself: runs reuse the tier's open
+    connections, and closing one run leaves them open. Each run keeps its own cookie jar."""
+    tier = HttpTier()
+    first = tier.open(site_url, {"who": "alice"})
+    await first.send(BuiltRequest("GET", f"{site_url}/api/echo", {}), 5)
+    await first.aclose()
+    second = tier.open(site_url, {})
+    try:
+        resp = await second.send(BuiltRequest("GET", f"{site_url}/api/echo", {}), 5)
+        assert httpx.Response(200, text=resp.text).json()["cookies"] == {}
+        assert first._client._transport is second._client._transport  # type: ignore[attr-defined]
+    finally:
+        await second.aclose()
