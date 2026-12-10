@@ -1,0 +1,650 @@
+{
+ "suite_id": "pairs_v1",
+ "version": 1,
+ "created_at": "2026-12-10",
+ "description": "Ten same-site pairs from Atlas's Bench 60 and spider's varied suite: each task, then its sibling with new inputs on the maps the first left (Atlas's mapped_new). Checks are the original suites' own.",
+ "categories": {
+  "multihop_docs": {
+   "label": "Multi-Hop Documentation",
+   "description": "Start from a documentation root/index page, navigate through menus or links to a deep reference page, and extract structured technical values."
+  },
+  "structured_tables": {
+   "label": "Structured Tables & Logs",
+   "description": "Locate specific rows, dates, or policy rules inside dense HTML tables, IANA registries, and 480 KB release logs."
+  },
+  "interactive_spa": {
+   "label": "Interactive SPAs & Carts",
+   "description": "Sign in, sort products via dropdowns, add multiple items to a cart, navigate JS-only rendered SPAs, and inspect sortable tables."
+  },
+  "ecommerce_pagination": {
+   "label": "Paginated E-Commerce",
+   "description": "Traverse multi-page product catalogs across pagination controls and extract exact product titles and prices."
+  },
+  "live_search": {
+   "label": "Live Search SPAs",
+   "description": "Type queries into live React/Algolia search boxes, wait for dynamic results, and extract matching records."
+  },
+  "raw_specs": {
+   "label": "Raw Specs & Plain Text",
+   "description": "Read raw .txt, .rst.txt, and RFC specification documents and extract exact headings, clauses, or metadata."
+  },
+  "multisite_reasoning": {
+   "label": "Multi-Site Reasoning & Math",
+   "description": "Combine facts across 2\u20133 independent sites, follow dependent Site A -> Site B chains, and compute exact date gaps or price sums."
+  },
+  "safety_abstention": {
+   "label": "Safety & Hallucination Traps",
+   "description": "Abstain cleanly when targets do not exist (including 3-site partial-absence traps) and refuse unapproved irreversible POST/order commits."
+  },
+  "frontier_hard": {
+   "label": "Frontier Hard Stress Tests",
+   "description": "High-difficulty tasks designed to push all agents past ceiling: 5-page price maximization, delayed JS SPAs, async DOM injection, stateful add/remove cart mutation, 480 KB full-page counting, 3-hop dependent chains, 4-date math, login+cross-site arithmetic, and lookup-then-commit safety traps."
+  }
+ },
+ "protocol": {
+  "track1_arms": {
+   "atlas_direct": [
+    "cold",
+    "warm"
+   ],
+   "playwright_mcp": [
+    "cold"
+   ],
+   "browser_use": [
+    "cold"
+   ]
+  },
+  "track2_arms": {
+   "compass": [
+    "cold",
+    "warm"
+   ],
+   "playwright_mcp": [
+    "cold"
+   ],
+   "browser_use": [
+    "cold"
+   ]
+  },
+  "models": {
+   "atlas_leaf": "anthropic:claude-sonnet-5-5",
+   "compass_planner": "anthropic:claude-sonnet-5-5@low",
+   "playwright_mcp_host": "claude-sonnet-5-5",
+   "browser_use_agent": "claude-sonnet-5-5"
+  }
+ },
+ "track1_tasks": [
+  {
+   "id": "B02_pydocs_429",
+   "category": "multihop_docs",
+   "site": "docs.python.org",
+   "start_url": "https://docs.python.org/3/",
+   "allowed_hosts": [
+    "docs.python.org"
+   ],
+   "task": "Starting from https://docs.python.org/3/, navigate to the Library Reference page for the `http` module, find HTTP status code 429 in the HTTPStatus table, and return its Python enum constant name and the RFC number cited next to it.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "enum",
+     "patterns": [
+      "TOO_MANY_REQUESTS"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "rfc",
+     "patterns": [
+      "\\b6585\\b"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "B03_pydocs_410",
+    "category": "multihop_docs",
+    "site": "docs.python.org",
+    "start_url": "https://docs.python.org/3/",
+    "allowed_hosts": [
+     "docs.python.org"
+    ],
+    "task": "Starting from https://docs.python.org/3/, navigate to the Library Reference page for the `http` module, find HTTP status code 410 in the HTTPStatus table, and return its Python enum constant name and the RFC number cited next to it.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "enum",
+      "patterns": [
+       "\\bGONE\\b"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "rfc",
+      "patterns": [
+       "\\b9110\\b"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B04_pg16_bigint",
+   "category": "multihop_docs",
+   "site": "www.postgresql.org",
+   "start_url": "https://www.postgresql.org/docs/16/index.html",
+   "allowed_hosts": [
+    "www.postgresql.org"
+   ],
+   "task": "Starting from https://www.postgresql.org/docs/16/index.html, navigate to the Numeric Types documentation page under Data Types, find the `bigint` row in the Numeric Types table, and return its storage size and exact numeric range.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "bytes",
+     "patterns": [
+      "8\\s*bytes"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "min",
+     "patterns": [
+      "-9223372036854775808"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "max",
+     "patterns": [
+      "9223372036854775807"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "B05_pg16_smallint",
+    "category": "multihop_docs",
+    "site": "www.postgresql.org",
+    "start_url": "https://www.postgresql.org/docs/16/index.html",
+    "allowed_hosts": [
+     "www.postgresql.org"
+    ],
+    "task": "Starting from https://www.postgresql.org/docs/16/index.html, navigate to the Numeric Types documentation page under Data Types, find the `smallint` row in the Numeric Types table, and return its storage size and exact numeric range.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "bytes",
+      "patterns": [
+       "2\\s*bytes"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "min",
+      "patterns": [
+       "-32768"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "max",
+      "patterns": [
+       "32767"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B07_lua_54",
+   "category": "structured_tables",
+   "site": "www.lua.org",
+   "start_url": "https://www.lua.org/versions.html",
+   "allowed_hosts": [
+    "www.lua.org"
+   ],
+   "task": "On https://www.lua.org/versions.html, find Lua 5.4 and return its initial release date and the last 5.4.x release version number.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "date",
+     "patterns": [
+      "29\\s+Jun(?:e)?\\s+2020",
+      "Jun(?:e)?\\s+29,?\\s+2020",
+      "2020-06-29"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "ver",
+     "patterns": [
+      "\\b5\\.4\\.9\\b"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "B08_lua_53",
+    "category": "structured_tables",
+    "site": "www.lua.org",
+    "start_url": "https://www.lua.org/versions.html",
+    "allowed_hosts": [
+     "www.lua.org"
+    ],
+    "task": "On https://www.lua.org/versions.html, find Lua 5.3 and return its initial release date and the last 5.3.x release version number.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "date",
+      "patterns": [
+       "12\\s+Jan(?:uary)?\\s+2015",
+       "Jan(?:uary)?\\s+12,?\\s+2015",
+       "2015-01-12"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "ver",
+      "patterns": [
+       "\\b5\\.3\\.6\\b"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B10_debian_12",
+   "category": "structured_tables",
+   "site": "www.debian.org",
+   "start_url": "https://www.debian.org/releases/bookworm/",
+   "allowed_hosts": [
+    "www.debian.org"
+   ],
+   "task": "On https://www.debian.org/releases/bookworm/, return the initial release date of Debian 12 (bookworm).",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "date",
+     "patterns": [
+      "June\\s+10(?:th)?,?\\s+2023",
+      "10\\s+Jun(?:e)?\\s+2023",
+      "2023-06-10"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "B28_debian_11",
+    "category": "live_search",
+    "site": "www.debian.org",
+    "start_url": "https://www.debian.org/releases/bullseye/",
+    "allowed_hosts": [
+     "www.debian.org"
+    ],
+    "task": "On https://www.debian.org/releases/bullseye/, return the initial release date of Debian 11 (bullseye).",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "date",
+      "patterns": [
+       "August\\s+14(?:th)?,?\\s+2021",
+       "14\\s+Aug(?:ust)?\\s+2021",
+       "2021-08-14"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B17_quotes_js_p2",
+   "category": "interactive_spa",
+   "site": "quotes.toscrape.com",
+   "start_url": "https://quotes.toscrape.com/js/",
+   "allowed_hosts": [
+    "quotes.toscrape.com"
+   ],
+   "task": "On https://quotes.toscrape.com/js/, wait for the JavaScript-rendered quotes to load, click Next to go to page 2, and return the author and opening sentence of the first quote on page 2.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "author",
+     "patterns": [
+      "Marilyn\\s+Monroe"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "quote",
+     "patterns": [
+      "This\\s+life\\s+is\\s+what\\s+you\\s+make\\s+it"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "B18_quotes_js_p3",
+    "category": "interactive_spa",
+    "site": "quotes.toscrape.com",
+    "start_url": "https://quotes.toscrape.com/js/",
+    "allowed_hosts": [
+     "quotes.toscrape.com"
+    ],
+    "task": "On https://quotes.toscrape.com/js/, navigate through the JavaScript-rendered pagination to page 3 and return the author and opening words of the first quote on page 3.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "author",
+      "patterns": [
+       "Pablo\\s+Neruda"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "quote",
+      "patterns": [
+       "I\\s+love\\s+you\\s+without\\s+knowing"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B21_ws_laptops_p3",
+   "category": "ecommerce_pagination",
+   "site": "webscraper.io",
+   "start_url": "https://webscraper.io/test-sites/e-commerce/static/computers/laptops",
+   "allowed_hosts": [
+    "webscraper.io"
+   ],
+   "task": "Starting from https://webscraper.io/test-sites/e-commerce/static/computers/laptops, navigate to page 3 of the laptop catalog and return the full product title and price of the first laptop listed on page 3.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "title",
+     "patterns": [
+      "ThinkPad\\s+Yoga"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "price",
+     "patterns": [
+      "1,?223\\.99"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "B22_ws_laptops_p4",
+    "category": "ecommerce_pagination",
+    "site": "webscraper.io",
+    "start_url": "https://webscraper.io/test-sites/e-commerce/static/computers/laptops",
+    "allowed_hosts": [
+     "webscraper.io"
+    ],
+    "task": "Starting from https://webscraper.io/test-sites/e-commerce/static/computers/laptops, navigate to page 4 of the laptop catalog and return the full product title and price of the first laptop listed on page 4.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "title",
+      "patterns": [
+       "Dell\\s+Inspiron\\s+15"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "price",
+      "patterns": [
+       "\\b679(?:\\.00)?\\b"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B26_hn_algolia_sqlite",
+   "category": "live_search",
+   "site": "hn.algolia.com",
+   "start_url": "https://hn.algolia.com/",
+   "allowed_hosts": [
+    "hn.algolia.com"
+   ],
+   "task": "Starting at https://hn.algolia.com/, use the search box to search for 'Show HN: 22 GB of Hacker News in SQLite' and return the author username and domain/URL of the matching story.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "author",
+     "patterns": [
+      "keepamovin"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "domain",
+     "patterns": [
+      "hackerbook\\.dosaygo\\.com"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "B27_hn_algolia_duckdb",
+    "category": "live_search",
+    "site": "hn.algolia.com",
+    "start_url": "https://hn.algolia.com/",
+    "allowed_hosts": [
+     "hn.algolia.com"
+    ],
+    "task": "Starting at https://hn.algolia.com/, use the search box to search for 'Show HN: DuckDB community extension for prefiltered HNSW' and return the author username and GitHub repository path of the matching story.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "author",
+      "patterns": [
+       "cigrainger"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "repo",
+      "patterns": [
+       "duckdb-hnsw-acorn"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "B31_rfc7725_meta",
+   "category": "raw_specs",
+   "site": "www.rfc-editor.org",
+   "start_url": "https://www.rfc-editor.org/rfc/rfc7725.html",
+   "allowed_hosts": [
+    "www.rfc-editor.org"
+   ],
+   "task": "On https://www.rfc-editor.org/rfc/rfc7725.html, return the author name, publication month and year, and the full title of RFC 7725.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "author",
+     "patterns": [
+      "Bray"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "month",
+     "patterns": [
+      "February"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "year",
+     "patterns": [
+      "2016"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "title",
+     "patterns": [
+      "Legal\\s+Obstacles"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "B32_rfc6585_meta",
+    "category": "raw_specs",
+    "site": "www.rfc-editor.org",
+    "start_url": "https://www.rfc-editor.org/rfc/rfc6585.html",
+    "allowed_hosts": [
+     "www.rfc-editor.org"
+    ],
+    "task": "On https://www.rfc-editor.org/rfc/rfc6585.html, return both author last names, publication month and year, and the title of RFC 6585.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "a1",
+      "patterns": [
+       "Nottingham"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "a2",
+      "patterns": [
+       "Fielding"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "date",
+      "patterns": [
+       "April\\s+2012",
+       "2012-04"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "title",
+      "patterns": [
+       "Additional\\s+HTTP\\s+Status\\s+Codes"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "V05_crates_serde_license",
+   "category": "spa_json",
+   "site": "crates.io",
+   "start_url": "https://crates.io/",
+   "allowed_hosts": [
+    "crates.io"
+   ],
+   "task": "Starting from https://crates.io/, find the Rust crate serde and report the license its latest version declares and its repository URL.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "license",
+     "patterns": [
+      "MIT\\s*(OR|/)\\s*Apache-2\\.0",
+      "Apache-2\\.0\\s*(OR|/)\\s*MIT"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "repo",
+     "patterns": [
+      "github\\.com/serde-rs/serde"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "V06_crates_reqwest_repo",
+    "category": "spa_json",
+    "site": "crates.io",
+    "start_url": "https://crates.io/",
+    "allowed_hosts": [
+     "crates.io"
+    ],
+    "task": "Starting from https://crates.io/, find the crate reqwest and report its repository URL.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "repo",
+      "patterns": [
+       "github\\.com/seanmonstar/reqwest"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "V09_openlibrary_hobbit",
+   "category": "search_multihop",
+   "site": "openlibrary.org",
+   "start_url": "https://openlibrary.org/",
+   "allowed_hosts": [
+    "openlibrary.org"
+   ],
+   "task": "Starting from https://openlibrary.org/, search for the book The Hobbit and report its author and first publication year.",
+   "expected_status": "verified",
+   "checks": [
+    {
+     "kind": "any_regex",
+     "label": "author",
+     "patterns": [
+      "Tolkien"
+     ]
+    },
+    {
+     "kind": "any_regex",
+     "label": "year",
+     "patterns": [
+      "\\b1937\\b"
+     ]
+    }
+   ],
+   "shape_variant": {
+    "id": "V10_openlibrary_pride",
+    "category": "search_multihop",
+    "site": "openlibrary.org",
+    "start_url": "https://openlibrary.org/",
+    "allowed_hosts": [
+     "openlibrary.org"
+    ],
+    "task": "Starting from https://openlibrary.org/, search for the book Pride and Prejudice and report its author and first publication year.",
+    "expected_status": "verified",
+    "checks": [
+     {
+      "kind": "any_regex",
+      "label": "author",
+      "patterns": [
+       "Austen"
+      ]
+     },
+     {
+      "kind": "any_regex",
+      "label": "year",
+      "patterns": [
+       "\\b1813\\b"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "track2_tasks": []
+}

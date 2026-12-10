@@ -177,6 +177,9 @@ async def run_task(t: Any, task: dict[str, Any], usage: Usage, mode: str, arm: s
             if mode == "warm" and time.monotonic() - start - map_s > LIMIT_S:
                 row["status"], row["error"] = "timeout", f"over the {LIMIT_S:.0f} s limit"
                 break
+            if mode == "mapped_new" and time.monotonic() - start > LIMIT_S:  # any mapping counts here
+                row["status"], row["error"] = "timeout", f"over the {LIMIT_S:.0f} s limit"
+                break
             reply = await client.messages.create(
                 model=MODEL, max_tokens=2048, system=SYSTEM, tools=specs, messages=messages
             )
@@ -254,7 +257,7 @@ async def main_async(args: argparse.Namespace) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {(r["task_id"], r["mode"]) for r in rows_of(out)}
     spent = sum(r.get("usd_total", 0.0) for r in rows_of(out))
-    modes = ["cold", "warm"] if args.mode == "both" else [args.mode]
+    modes = {"both": ["cold", "warm"], "all": ["cold", "warm", "mapped_new"]}.get(args.mode, [args.mode])
     # One gateway per site, kept across that site's tasks: a map made for one task serves the next (Atlas
     # keeps its site maps across tasks too). Its first task pays for the map; "first_on_site" says which.
     by_site: dict[str, list[dict[str, Any]]] = {}
@@ -262,10 +265,21 @@ async def main_async(args: argparse.Namespace) -> None:
         by_site.setdefault(site_of(task), []).append(task)
     seen_sites = {r.get("site") for r in rows_of(out)}
     budget = {"spent": spent}
+    modes_of = modes_of_for(modes)
     gate = asyncio.Semaphore(args.parallel)
 
     async def run_site(site: str, tasks: list[dict[str, Any]]) -> None:
-        tasks = [t for t in tasks if not all((t["id"], m) in done for m in modes)]
+        # Atlas's "mapped_new": a task's shape_variant (the same question with new inputs) on the maps the
+        # task left, with nothing else carried over. spider reuses no answers unless the server turns that
+        # on (it isn't here), so this is the map alone. Its limit counts any mapping it does.
+        if "mapped_new" in modes:
+            paired: list[dict[str, Any]] = []
+            for t in tasks:
+                paired.append(t)
+                if t.get("shape_variant"):
+                    paired.append(dict(t["shape_variant"], track=t["track"], parent=t["id"]))
+            tasks = paired
+        tasks = [t for t in tasks if not all((t["id"], m) in done for m in modes_of(t))]
         if not tasks:
             return
         work = WORK / "bench" / args.arm / re.sub(r"[^\w.-]+", "_", site)
@@ -277,7 +291,7 @@ async def main_async(args: argparse.Namespace) -> None:
                 if budget["spent"] >= args.max_usd:
                     print(f"stopping {site}: ${budget['spent']:.2f} spent of ${args.max_usd:.2f}", flush=True)
                     return
-                for mode in modes:
+                for mode in modes_of(task):
                     if (task["id"], mode) in done:
                         continue
                     try:
@@ -299,6 +313,8 @@ async def main_async(args: argparse.Namespace) -> None:
                             "usd_total": 0.0,
                         }
                     row.update(site=site, first_on_site=first and mode == "cold")
+                    if task.get("parent"):
+                        row["parent_task_id"] = task["parent"]
                     first = False
                     budget["spent"] += row.get("usd_total", 0.0)
                     with out.open("a") as f:
@@ -310,6 +326,15 @@ async def main_async(args: argparse.Namespace) -> None:
                     )
 
     await asyncio.gather(*(run_site(site, tasks) for site, tasks in by_site.items()))
+
+
+def modes_of_for(modes: list[str]) -> Any:
+    def modes_of(task: dict[str, Any]) -> list[str]:
+        if task.get("parent"):
+            return ["mapped_new"]
+        return [m for m in modes if m != "mapped_new"]
+
+    return modes_of
 
 
 def site_of(task: dict[str, Any]) -> str:
@@ -327,7 +352,7 @@ def main() -> None:
     p.add_argument("--suite", required=True)
     p.add_argument("--track", choices=["1", "2", "all"], default="1")
     p.add_argument("--task", action="append", default=[])
-    p.add_argument("--mode", choices=["cold", "warm", "both"], default="both")
+    p.add_argument("--mode", choices=["cold", "warm", "both", "all"], default="both")
     p.add_argument("--arm", default="spider")
     p.add_argument("--card", help="a card to load first (the Atlas-map arm)")
     p.add_argument("--out", required=True)
