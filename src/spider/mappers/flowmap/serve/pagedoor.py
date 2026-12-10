@@ -93,6 +93,19 @@ def _carried_by_link(doc: Any, page_url: str, site: str, name: str, value: str, 
     return None
 
 
+def _as_address(page_url: str, site: str, value: str) -> str | None:
+    """A value that is itself a path on the site ("library/http.html", "/wiki/Lua"): its address, relative
+    to the page, when it stays on the same site."""
+    looks_like_path = "/" in value.strip("/") or value.startswith("/")
+    if not looks_like_path or re.search(r"\s", value):
+        return None
+    href = urljoin(page_url, value).split("#")[0]
+    parts = urlsplit(href)
+    if parts.scheme not in ("http", "https") or registrable(parts.hostname or "") != site:
+        return None
+    return href
+
+
 def _form_address(doc: Any, page_url: str, site: str, value: str) -> str | None:
     """The address a plain search form on the page opens with ``value`` in its one text field: a GET form
     on the same site whose other fields are hidden values, choices and ticked boxes (sent as they are)."""
@@ -130,10 +143,18 @@ def _shows(text: str, value: str) -> bool:
     return v in t or v in t.translate(SPACES)
 
 
-def _card_url(templated: str) -> tuple[str, dict[str, str]]:
-    """A ``template_address`` URL as a card request's url and query, its placeholders as ``params``."""
+def _card_url(templated: str, inputs: dict[str, str]) -> tuple[str, dict[str, str]]:
+    """A ``template_address`` URL as a card request's url and query, its placeholders as ``params``. A
+    path value that spans segments ("library/http.html") goes in as it is: encoding its slashes would
+    make it one segment."""
     parts = urlsplit(templated)
-    path = re.sub(r"\{\{(\w+)\}\}", r"{{params.\1 | urlencode}}", unquote(parts.path))
+
+    def path_param(m: re.Match[str]) -> str:
+        name = m.group(1)
+        spans = "/" in inputs.get(name, "").strip("/")
+        return "{{params." + name + ("}}" if spans else " | urlencode}}")
+
+    path = re.sub(r"\{\{(\w+)\}\}", path_param, unquote(parts.path))
     query = {
         k: re.sub(r"\{\{(\w+)\}\}", r"{{params.\1}}", v)
         for k, v in parse_qsl(unquote(parts.query), keep_blank_values=True)
@@ -153,7 +174,7 @@ def _describe(task: str, doc: Any, url: str) -> str:
 
 
 def build(action: str, url: str, inputs: dict[str, str], selector: str, description: str) -> dict[str, Any]:
-    card_url, query = _card_url(url)
+    card_url, query = _card_url(url, inputs)
     request: dict[str, Any] = {"method": "GET", "url": card_url, "headers": {"accept": "text/html"}}
     if query:
         request["query"] = query
@@ -237,6 +258,8 @@ async def page_door(
         href = _carried_by_link(links_doc, url, site, name, value, named=True)
         if href is None and not shown:
             href = _carried_by_link(links_doc, url, site, name, value, named=False)
+        if href is None and not shown:
+            href = _as_address(url, site, value)
         searched = None
         if href is None and (not shown or SEARCHY.search(name.replace("_", " ").casefold())):
             searched = href = _form_address(links_doc, url, site, value)

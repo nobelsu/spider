@@ -71,6 +71,13 @@ async def wiki(request: Request) -> HTMLResponse | RedirectResponse:
     )
 
 
+async def docs(request: Request) -> HTMLResponse:
+    rest = request.path_params["rest"]
+    return HTMLResponse(
+        f"<html><body><main><h1>{rest}</h1><p>{FILLER}</p><p>One.</p><p>Two.</p></main></body></html>"
+    )
+
+
 app = Starlette(
     routes=[
         Route("/codes", codes),
@@ -79,6 +86,7 @@ app = Starlette(
         Route("/search", search),
         Route("/find", posting),
         Route("/wiki/{title}", wiki),
+        Route("/docs/{rest:path}", docs),
     ]
 )
 
@@ -151,3 +159,12 @@ async def test_a_values_spaces_match_an_addresss_underscores(pages: str) -> None
     assert found is not None
     assert found.action["steps"][0]["request"]["url"] == pages + "/wiki/{{params.title | urlencode}}"
     assert found.action["params"]["title"]["example"] == "Burkina Faso"
+
+
+async def test_an_input_that_is_a_path_on_the_site_is_the_pages_address(pages: str) -> None:
+    """Python's docs: path = "library/http.html", asked for from the home page that doesn't link to it. The
+    value is an address on the site; it spans two segments, so it goes into the URL as it is."""
+    found = await door(pages + "/codes", {"path": "docs/library/http.html"})
+    assert found is not None
+    assert found.action["steps"][0]["request"]["url"] == pages + "/{{params.path}}"
+    assert await door(pages + "/codes", {"path": "elsewhere words"}) is None  # not a path

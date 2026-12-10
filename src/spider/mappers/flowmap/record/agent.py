@@ -312,7 +312,8 @@ def template_address(url: str, inputs: dict[str, str], *, loose: bool = False) -
     """``url`` with the inputs it holds replaced by their placeholders, and the names found (see
     ``url_shortcut`` for how each input is matched). ``loose``: a value's spaces also match the
     underscores, dashes or pluses an address writes them as ("Burkina Faso" in /wiki/Burkina_Faso); the
-    caller must then prove the site takes the value as given."""
+    caller must then prove the site takes the value as given. A value with a slash in it
+    ("library/http.html") matches a run of whole path segments."""
     parts = urlsplit(url)
     segments = parts.path.split("/")
     query = parse_qsl(parts.query, keep_blank_values=True)
@@ -327,7 +328,21 @@ def template_address(url: str, inputs: dict[str, str], *, loose: bool = False) -
     def same(text: str, value: str) -> bool:
         return _fits(text, value) or (loose and " " in value and _fits(text.translate(SPACES), value))
 
+    dropped: set[int] = set()  # path segments a multi-segment value took over, after its first
     for name, value in sorted(inputs.items(), key=lambda kv: -len(kv[1])):
+        whole = value.strip("/")
+        if "/" in whole:  # a value spanning segments ("library/http.html"): a run of whole segments
+            want = [p.casefold() for p in whole.split("/")]
+            for i in range(1, len(segments) - len(want) + 1):
+                run = range(i, i + len(want))
+                if any(("path", j) in taken for j in run):
+                    continue
+                if [unquote(segments[j]).casefold() for j in run] == want:
+                    taken.add(("path", i))
+                    texts[("path", i)] = "{{" + name + "}}"
+                    dropped.update(run[1:])
+                    break
+            continue
         options = [
             (k, i, lab) for k, i, _, lab in slots if (k, i) not in taken and same(texts[(k, i)], value)
         ]
@@ -349,7 +364,9 @@ def template_address(url: str, inputs: dict[str, str], *, loose: bool = False) -
         return quote(text, safe="{}-._~!$'()*,;:@")
 
     path = "/".join(
-        enc(texts[("path", i)]) if ("path", i) in taken else seg for i, seg in enumerate(segments)
+        enc(texts[("path", i)]) if ("path", i) in taken else seg
+        for i, seg in enumerate(segments)
+        if i not in dropped
     )
     pairs = []
     for i, (key, value) in enumerate(query):

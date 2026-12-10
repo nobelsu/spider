@@ -633,3 +633,13 @@ def test_a_long_page_loses_menus_before_its_results() -> None:
     assert 'textbox "Search"' in out and 'heading "Laptop one"' in out
     assert "- navigation (left out to fit)" in out and "Category 7" not in out and "Help 3" not in out
     assert shorten("- main:\n  - heading x", limit=2_000) == "- main:\n  - heading x"  # short pages unchanged
+
+
+def test_a_value_with_a_slash_matches_a_run_of_whole_segments() -> None:
+    from spider.mappers.flowmap.record.agent import template_address
+
+    page = "https://docs.python.org/3/library/http.html"
+    url, found = template_address(page, {"path": "library/http.html"})
+    assert (url, found) == ("https://docs.python.org/3/{{path}}", {"path"})
+    _, found = template_address(page, {"path": "library/ht"})
+    assert found == set()  # only whole segments
