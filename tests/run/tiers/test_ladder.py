@@ -11,6 +11,7 @@ from spider.run.confirm import Confirmer
 from spider.run.executor import Executor
 from spider.run.request.template import BuiltRequest
 from spider.run.tiers.http import HttpTier, ImpersonateSession
+from spider.signin.identity import PUBLIC_IDENTITY
 from spider.store.cards import StoredCard
 from spider.store.sessions import InMemorySessionStore
 from tests.conftest import hits
@@ -24,8 +25,32 @@ def stored(fixture_card: dict[str, Any]) -> StoredCard:
 
 
 @pytest.fixture
-def executor() -> Executor:
+def executor(monkeypatch: pytest.MonkeyPatch) -> Executor:
+    """The ladder's escalation is for a signed-in person's browser identity: these runs present one. A
+    public run names spider instead (test_a_public_run_names_spider_and_isnt_let_past_a_browser_check)."""
+    import spider.run.executor as executor_module
+    from spider.signin.identity import DEFAULT_IDENTITY
+
+    monkeypatch.setattr(executor_module, "PUBLIC_IDENTITY", DEFAULT_IDENTITY)
     return Executor(InMemorySessionStore(), Confirmer("s"))
+
+
+async def test_a_public_run_names_spider_and_isnt_let_past_a_browser_check(
+    stored: StoredCard, site_url: str
+) -> None:
+    """With no sign-in spider says who it is on every tier, so a check that only lets browsers through
+    stops it (it never passes itself off as one)."""
+    from spider.signin.identity import SPIDER_USER_AGENT
+
+    env = await Executor(InMemorySessionStore(), Confirmer("s")).run(stored, "guarded_search", {"query": "x"})
+    assert env.status == R.BLOCKED
+    session = ImpersonateSession(site_url, {}, PUBLIC_IDENTITY)
+    try:
+        resp = await session.send(BuiltRequest("GET", f"{site_url}/api/echo", {}), 5)
+        sent = httpx.Response(200, text=resp.text).json()["headers"]
+        assert sent["user-agent"] == SPIDER_USER_AGENT and "sec-ch-ua" not in sent
+    finally:
+        await session.aclose()
 
 
 async def confirmed(ex: Executor, stored: StoredCard, action: str, **args: Any) -> Envelope:
@@ -130,7 +155,7 @@ async def test_block_before_write_step_escalates(
     assert cart(site_url, "T-1") == {"in_cart": True, "qty": 1}
 
 
-async def test_ladder_respects_action_budget(stored: StoredCard) -> None:
+async def test_ladder_respects_action_budget(stored: StoredCard, executor: Executor) -> None:
     ex = Executor(InMemorySessionStore(), Confirmer("s"), action_cap_s=5)
     env = await asyncio.wait_for(ex.run(stored, "guarded_search", {"query": "lamp"}), 10)
     assert env.status == R.SUCCESS

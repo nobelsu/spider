@@ -14,7 +14,7 @@ import httpx
 
 from spider.card.model import Tier
 from spider.run.request.template import BuiltRequest
-from spider.signin.identity import DEFAULT_IDENTITY, BrowserIdentity
+from spider.signin.identity import DEFAULT_IDENTITY, BrowserIdentity, PublicIdentity
 from spider.signin.proxy import ProxySpec
 
 
@@ -192,7 +192,11 @@ class ImpersonateSession:
         # values.
         self.target = identity.impersonate_target()
         self._client: AsyncSession[Any] = AsyncSession(
-            impersonate=self.target, headers=identity.headers(), proxy=proxy.url if proxy else None
+            impersonate=self.target,
+            headers=identity.headers(),
+            proxy=proxy.url if proxy else None,
+            # With no sign-in, only spider's own headers: not the browser ones curl_cffi adds by default.
+            default_headers=not isinstance(identity, PublicIdentity),
         )
         for name, value in seed_cookies.items():
             self._client.cookies.set(name, value, domain=self._host)

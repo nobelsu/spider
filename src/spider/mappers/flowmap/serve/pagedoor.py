@@ -35,6 +35,7 @@ from spider.mappers.flowmap.infer.actions import registrable
 from spider.mappers.flowmap.record.agent import template_address
 from spider.mappers.flowmap.serve.frontdoor import FrontDoor, with_action
 from spider.run.executor import Executor
+from spider.signin.identity import SPIDER_USER_AGENT
 
 log = logging.getLogger(__name__)
 
@@ -47,9 +48,6 @@ MAX_ITEMS = 1000
 MAX_MS = 5_000
 SEARCHY = re.compile(r"\b(q|query|search|term|keywords?|text|terms)\b")
 SPACES = str.maketrans("_-+", "   ")
-# Who is asking, said plainly: spider never passes itself off as a person's browser. Some sites (Wikipedia)
-# refuse a request that doesn't name its client at all.
-USER_AGENT = "spider/0.1 (maps websites into actions an AI agent can call)"
 SKIP_FIELDS = {"submit", "button", "image", "reset", "file", "password"}
 
 
@@ -192,7 +190,7 @@ async def _fetch(url: str) -> tuple[str, str] | None:
     import httpx
 
     try:
-        headers = {"user-agent": USER_AGENT}
+        headers = {"user-agent": SPIDER_USER_AGENT}
         async with httpx.AsyncClient(timeout=15, follow_redirects=True, headers=headers) as c:
             page = await c.get(url)
     except httpx.HTTPError:

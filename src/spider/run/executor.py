@@ -41,7 +41,7 @@ from spider.run.tiers.http import (
     TransportTimeout,
     default_tiers,
 )
-from spider.signin.identity import BrowserIdentity
+from spider.signin.identity import PUBLIC_IDENTITY, BrowserIdentity
 from spider.signin.proxy import ProxyConfig, ProxySpec
 from spider.store.cards import StoredCard
 from spider.store.sessions import Cookies, SessionStore
@@ -382,7 +382,8 @@ class Executor:
             conf = self.confirmer.issue(user, card.domain, action.name, params, summary)
             return envelope(R.NEEDS_CONFIRMATION, confirmation=conf), None
 
-        identity = self.identity_for(user, card.domain, auth) if auth is not None else None
+        # A sign-in presents its browser; with none, spider names itself (signin/identity.py).
+        identity = self.identity_for(user, card.domain, auth) if auth is not None else PUBLIC_IDENTITY
         proxy = self.proxy_for(user, card.domain, auth, card.base_url) if auth is not None else None
         session = self.tiers[tier_used[0]].open(
             card.base_url, cookies, ProfileKey(user, card.domain, auth), identity, proxy
