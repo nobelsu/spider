@@ -7,7 +7,7 @@ from collections.abc import Iterator
 import pytest
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, RedirectResponse
+from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from starlette.routing import Route
 
 from spider.mappers.flowmap.serve.pagedoor import page_door
@@ -78,6 +78,12 @@ async def docs(request: Request) -> HTMLResponse:
     )
 
 
+async def licence(request: Request) -> PlainTextResponse:
+    version = request.path_params["version"]
+    clauses = "\n\n".join(f"   {i}. A clause of licence {version}: {FILLER[:120]}" for i in range(1, 8))
+    return PlainTextResponse(f"Licence {version}\n\n{clauses}\n")
+
+
 app = Starlette(
     routes=[
         Route("/codes", codes),
@@ -87,6 +93,7 @@ app = Starlette(
         Route("/find", posting),
         Route("/wiki/{title}", wiki),
         Route("/docs/{rest:path}", docs),
+        Route("/licenses/LICENSE-{version}.txt", licence),
     ]
 )
 
@@ -168,3 +175,13 @@ async def test_an_input_that_is_a_path_on_the_site_is_the_pages_address(pages: s
     assert found is not None
     assert found.action["steps"][0]["request"]["url"] == pages + "/{{params.path}}"
     assert await door(pages + "/codes", {"path": "elsewhere words"}) is None  # not a path
+
+
+async def test_a_plain_text_page_is_read_line_by_line(pages: str) -> None:
+    """Apache's LICENSE-2.0.txt is plain text, not HTML: the action reads its lines (a regex over the
+    body), and an input in its address is still a parameter."""
+    found = await door(pages + "/licenses/LICENSE-2.0.txt", {"version": "2.0"})
+    assert found is not None
+    step = found.action["steps"][0]
+    assert step["request"]["url"] == pages + "/licenses/LICENSE-{{params.version | urlencode}}.txt"
+    assert step["expect"]["content_type"] == "text" and step["extract"]["items"]["type"] == "regex"

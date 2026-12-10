@@ -207,7 +207,8 @@ def build(action: str, url: str, inputs: dict[str, str], selector: str, descript
     }
 
 
-async def _fetch(url: str) -> tuple[str, str] | None:
+async def _fetch(url: str, *, text: bool = False) -> tuple[str, str] | None:
+    """The page's final address and HTML (``text``: or its plain text), or None."""
     import httpx
 
     try:
@@ -216,9 +217,53 @@ async def _fetch(url: str) -> tuple[str, str] | None:
             page = await c.get(url)
     except httpx.HTTPError:
         return None
-    if page.status_code != 200 or "html" not in page.headers.get("content-type", ""):
+    kind = page.headers.get("content-type", "")
+    if page.status_code != 200 or not ("html" in kind or (text and kind.startswith("text/plain"))):
         return None
     return str(page.url), page.text
+
+
+LINES = r"(?m)^[ \t]*(\S[^\r\n]*?)[ \t]*\r?$"  # each non-blank line of a plain-text page, trimmed
+
+
+def build_text(action: str, url: str, inputs: dict[str, str], description: str) -> dict[str, Any]:
+    """A read of a plain-text page (a licence, a README, a changelog): its non-blank lines, in order."""
+    out = build(action, url, inputs, "p", description)
+    step = out["steps"][0]
+    step["request"]["headers"] = {"accept": "text/plain"}
+    step["expect"]["content_type"] = "text"
+    step["extract"]["items"] = {"from": "body", "type": "regex", "expr": LINES}
+    out["output"] = {"from": "steps.page.items", "limit": MAX_ITEMS}
+    return out
+
+
+async def _text_door(
+    site: str,
+    url: str,
+    body: str,
+    action: str,
+    task: str,
+    inputs: dict[str, str],
+    card: Any,
+    ex: Any,
+    user: str,
+) -> FrontDoor | None:
+    """A plain-text page: every input in its address (or a value only shown in it), read line by line."""
+    text = " ".join(body.split())
+    if len(text) < MIN_TEXT:
+        return None
+    templated, found = template_address(url, inputs, loose=True)
+    kept = {n: v for n, v in inputs.items() if n in found}
+    if any(n not in found and not _shows(text, v) for n, v in inputs.items()):
+        return None
+    name = urlsplit(url).path.rsplit("/", 1)[-1] or url
+    built = build_text(
+        action, templated, kept, f'{task.rstrip(".")}. Reads the text file "{name}", line by line.'
+    )
+    why = await _prove(with_action(card, site, url, built), action, kept, ex, user)
+    if why:
+        return None
+    return FrontDoor(action=built, reasons=[f"the page is plain text: read line by line ({url})"])
 
 
 async def page_door(
@@ -237,10 +282,15 @@ async def page_door(
     from selectolax.lexbor import LexborHTMLParser
 
     note = step or (lambda line: None)
-    fetched = await _fetch(start_url)
+    fetched = await _fetch(start_url, text=True)
     if fetched is None:
         return None
     url, html = fetched
+    if html.lstrip()[:1] != "<" and "<html" not in html[:2000].casefold():
+        door = await _text_door(site, url, html, action, task, inputs, card, executor, user)
+        if door is not None:
+            note(f"mapped {action} as a read of the text file {urlsplit(url).path}")
+        return door
     doc = LexborHTMLParser(html)
     links_doc = LexborHTMLParser(html)  # content_root strips the document; links are read from a copy
     root = content_root(doc)
@@ -316,7 +366,7 @@ async def _prove(
         return f"it gave {env.status} with {len(data)} rows"
     if env.meta.ms > MAX_MS:
         return f"it took {env.meta.ms / 1000:.1f}s (at most {MAX_MS / 1000:.0f}s)"
-    texts = [str(r.get("text") or "") for r in data if isinstance(r, dict)]
+    texts = [str(r.get("text") or "") if isinstance(r, dict) else str(r) for r in data]
     if sum(len(t) for t in texts) < MIN_TEXT:
         return "its rows hold too little text"
     return None
