@@ -78,6 +78,16 @@ async def docs(request: Request) -> HTMLResponse:
     )
 
 
+async def movie(request: Request) -> HTMLResponse:
+    """TMDB's film page: the runtime is in a facts line of spans, in no paragraph or list."""
+    return HTMLResponse(
+        f"<html><body><main><h2>The Matrix (1999)</h2><div class='facts'><span class='certification'>R</span>"
+        "<span class='release'>03/31/1999 (US)</span><span class='runtime'>2h 16m</span></div>"
+        f"<div class='css-1x2y3z'>made-up class</div><p>{FILLER}</p><ul><li>Lana Wachowski</li></ul>"
+        "</main></body></html>"
+    )
+
+
 async def licence(request: Request) -> PlainTextResponse:
     version = request.path_params["version"]
     clauses = "\n\n".join(f"   {i}. A clause of licence {version}: {FILLER[:120]}" for i in range(1, 8))
@@ -94,6 +104,7 @@ app = Starlette(
         Route("/wiki/{title}", wiki),
         Route("/docs/{rest:path}", docs),
         Route("/licenses/LICENSE-{version}.txt", licence),
+        Route("/movie/{id}", movie),
     ]
 )
 
@@ -185,3 +196,20 @@ async def test_a_plain_text_page_is_read_line_by_line(pages: str) -> None:
     step = found.action["steps"][0]
     assert step["request"]["url"] == pages + "/licenses/LICENSE-{{params.version | urlencode}}.txt"
     assert step["expect"]["content_type"] == "text" and step["extract"]["items"]["type"] == "regex"
+
+
+async def test_text_in_no_block_is_read_too(pages: str) -> None:
+    """TMDB's runtime is in <div class=facts><span class=runtime>, in no paragraph, list or heading; the page
+    read missed it and the agent couldn't answer. Its container is read as well, named by its stable class."""
+    found = await door(pages + "/movie/603-the-matrix", {})
+    assert found is not None
+    expr = found.action["steps"][0]["extract"]["items"]["expr"]
+    assert "main div.facts" in expr and "css-1x2y3z" not in expr
+    from spider.card import validate_card
+    from spider.mappers.flowmap.serve.frontdoor import with_action
+
+    card = validate_card(with_action(None, "127.0.0.1", pages, found.action)).card
+    assert card is not None
+    env = await Executor(InMemorySessionStore(), Confirmer("s")).run_internal(card, 0, "read_page", {}, "u")
+    texts = [row["text"] for row in env.data]
+    assert texts[:2] == ["The Matrix (1999)", "R 03/31/1999 (US) 2h 16m"] and "Lana Wachowski" in texts

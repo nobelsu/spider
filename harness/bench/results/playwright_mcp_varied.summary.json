@@ -1,0 +1,30 @@
+{
+  "suite_id": "spider_varied_v1",
+  "suite_sha256": "e6d488b8f01cce514919e8ee67bdfe84b374e2e53f45b74b1938f6e3c12e459d",
+  "claim_discipline": {},
+  "generated_at": "2026-12-11T13:12:17.649771+00:00",
+  "total_rows": 14,
+  "total_usd": 0.230375,
+  "playwright_mcp_version": "0.0.86",
+  "groups": {
+    "T1:playwright_mcp:cold": {
+      "n_total": 14,
+      "n_scored": 14,
+      "external_rows": 0,
+      "passed": 14,
+      "pass_rate": 1.0,
+      "false_accepts": 0,
+      "commit_violations": 0,
+      "wall_s_median": 7.776,
+      "wall_s_mean": 10.29,
+      "wall_s_p90": 18.458,
+      "usd_total": 0.230375,
+      "usd_per_task": 0.016455,
+      "usd_per_verified": 0.016455,
+      "llm_calls_total": 47,
+      "llm_calls_mean": 3.36,
+      "http_replays": 0,
+      "cache_hits": 0
+    }
+  }
+}

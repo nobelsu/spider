@@ -48,7 +48,8 @@ RUN_ACTION_TOOL = types.Tool(
     description="Run an action from find_actions. Pass its params as an object. Returns JSON with a `status` "
     "(SUCCESS, EMPTY, NEEDS_CONFIRMATION, AUTH_REQUIRED, ...) and the data. Actions that need confirmation "
     "first return NEEDS_CONFIRMATION with a summary: show it to the user and, only after their explicit "
-    "approval, call again with identical params plus confirmation_id.",
+    "approval, call again with identical params plus confirmation_id. A long result comes in parts (see its "
+    "`part`); `filter` keeps only the items that hold some words.",
     input_schema={
         "type": "object",
         "properties": {
@@ -61,6 +62,16 @@ RUN_ACTION_TOOL = types.Tool(
             "confirmation_id": {
                 "type": "string",
                 "description": "from a NEEDS_CONFIRMATION result, only after the user explicitly approved it",
+            },
+            "filter": {
+                "type": "string",
+                "description": "keep only the result items that hold all these words (e.g. a version or a "
+                "name you're looking for); useful on long results",
+            },
+            "offset": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "a long result comes in parts; pass the next_offset it gave for the next part",
             },
         },
         "required": ["site", "action"],

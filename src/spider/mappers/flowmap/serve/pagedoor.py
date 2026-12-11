@@ -65,8 +65,75 @@ def content_root(doc: Any) -> tuple[str, str] | None:
     return None
 
 
-def blocks_selector(root: str) -> str:
-    return ", ".join(f"{root} {b}" for b in BLOCKS) if root != "body" else ", ".join(BLOCKS)
+def blocks_selector(root: str, loose: list[str] | None = None) -> str:
+    """The page read: every block of the content area, and the containers of its text no block holds."""
+    inner = [*BLOCKS, *(loose or [])]
+    return ", ".join(f"{root} {b}" for b in inner) if root != "body" else ", ".join(inner)
+
+
+SKIP_TAGS = {"a", "button", "label", "option", "script", "style", "noscript", "template", "svg", "title"}
+STABLE_CLASS = re.compile(r"[a-z][a-z_-]{1,30}")  # generated class names (css-1x2y3z, sc-AbCd) are left out
+MAX_LOOSE = 20
+
+
+def loose_text(doc: Any, root: str) -> list[str]:
+    """Selectors for the content text no block holds: TMDB's facts line (``<div class="facts"><span
+    class="runtime">2h 16m</span>``), stat bars, badges. Each is the outermost element around such text that
+    holds no block and sits in none, named by its tag and its stable classes (or its id), and kept only when
+    it matches nothing else that would repeat a block's text. At most MAX_LOOSE of them."""
+    top = doc.css_first(root)
+    if top is None:
+        return []
+    blocks = set(BLOCKS)
+    holding: set[int] = set()  # elements with a block inside them, found in one walk up from each block
+    for block in top.css(", ".join(BLOCKS)):
+        node = block.parent
+        while node is not None and node.mem_id not in holding:
+            holding.add(node.mem_id)
+            node = node.parent
+
+    def in_block(node: Any) -> bool:
+        node = node.parent
+        while node is not None and node.mem_id != top.mem_id:
+            if node.tag in blocks:
+                return True
+            node = node.parent
+        return False
+
+    def holds_block(node: Any) -> bool:
+        return node.mem_id in holding
+
+    def name(node: Any) -> str | None:
+        ident = (node.attributes.get("id") or "").strip()
+        if ident and STABLE_CLASS.fullmatch(ident):
+            return f"{node.tag}#{ident}"
+        classes = [c for c in (node.attributes.get("class") or "").split() if STABLE_CLASS.fullmatch(c)]
+        return f"{node.tag}." + ".".join(classes[:2]) if classes else None
+
+    out: list[str] = []
+    for node in top.traverse():
+        if node.tag in blocks or node.tag in SKIP_TAGS or node.mem_id == top.mem_id:
+            continue
+        if len((node.text(deep=False) or "").strip()) < 2 or in_block(node):
+            continue
+        outer = node  # the outermost element around this text that holds no block
+        while (
+            outer.parent is not None
+            and outer.parent.mem_id != top.mem_id
+            and outer.parent.tag not in ("body", "html")
+            and not holds_block(outer.parent)
+        ):
+            outer = outer.parent
+        selector = name(outer) or name(node)
+        if selector is None or selector in out:
+            continue
+        matched = top.css(selector)
+        if any(m.tag in blocks or in_block(m) or holds_block(m) for m in matched):
+            continue
+        out.append(selector)
+        if len(out) >= MAX_LOOSE:
+            break
+    return out
 
 
 def _carried_by_link(doc: Any, page_url: str, site: str, name: str, value: str, *, named: bool) -> str | None:
@@ -341,7 +408,8 @@ async def page_door(
             )
         else:
             return None  # an input the page doesn't take this way: a search box, a form, a script
-    built = build(action, templated, kept, blocks_selector(selector), _describe(task, links_doc, url))
+    loose = loose_text(LexborHTMLParser(html), selector)
+    built = build(action, templated, kept, blocks_selector(selector, loose), _describe(task, links_doc, url))
     trial = with_action(card, site, url, built)
     why = await _prove(trial, action, kept, executor, user)
     if why:

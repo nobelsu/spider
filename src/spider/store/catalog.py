@@ -158,12 +158,34 @@ def find_actions(
     pool = search_pool(cards, site)
     if not query:
         return {"actions": [describe_action(s.card, a) for s in pool for a in s.card.actions]}
+    if whole_site(pool, site):
+        # The site's whole catalog fits in one answer: all of it, best word matches first. The agent asking is
+        # a model that can judge them itself, so nothing is left out and no second model is asked.
+        return {
+            "actions": [describe_action(card, action) for _, card, action in ranked(pool, query)],
+            "note": whole_site_note(pool[0].card.domain, can_map),
+        }
     found = [describe_action(card, action) for score, card, action in ranked(pool, query) if score > 0]
     found = found[:MAX_RESULTS]
     out: dict[str, Any] = {"actions": found}
     if not found:
         out["hint"] = no_match_hint(can_map)
     return out
+
+
+def whole_site(pool: list[StoredCard], site: str | None) -> bool:
+    """A search on one site whose every action fits in one answer."""
+    return site is not None and len(pool) == 1 and len(pool[0].card.actions) <= MAX_RESULTS
+
+
+def whole_site_note(domain: str, can_map: bool) -> str:
+    note = f"These are all of {domain}'s actions, best word matches first."
+    if can_map:
+        note += (
+            f" If none of them does what you need, call request_map(site={domain!r}, task=...) to add an "
+            "action for it instead of making do with a near miss"
+        )
+    return note
 
 
 def no_match_hint(can_map: bool) -> str:
