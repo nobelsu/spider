@@ -234,3 +234,14 @@ def test_instructions_ask_for_plain_language() -> None:
         "The user cannot see tool results" in INSTRUCTIONS
         and "before you call poll_connection" in INSTRUCTIONS
     )
+
+
+async def test_run_action_takes_a_filter_and_an_offset(mcp_url: str) -> None:
+    async with connect(mcp_url, "auto") as client:
+        env = envelope(await client.call_tool(*act("search_products", {"query": "lamp"})))
+        assert "part" not in env  # a short result is sent whole
+        name, args = act("search_products", {"query": "lamp"})
+        found = envelope(await client.call_tool(name, {**args, "filter": "DESK lamp"}))
+        assert [r["name"] for r in found["data"]] == ["Desk lamp"] and found["part"]["filter"] == "DESK lamp"
+        bad = await client.call_tool(name, {**args, "offset": -1})
+        assert bad.is_error

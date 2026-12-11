@@ -34,6 +34,7 @@ from pydantic import AnyHttpUrl
 from starlette.routing import BaseRoute
 
 from spider.card import ResultCode, load_card
+from spider.gateway import paging
 from spider.gateway.tools import (
     CONNECTION_TOOLS,
     FIND_ACTIONS_TOOL,
@@ -196,21 +197,34 @@ class Gateway:
             return _error_result(
                 f"{site} has no action {action!r}; use find_actions(site={site!r}) to list them"
             )
+        filter_text, offset = args.get("filter"), args.get("offset", 0)
+        if filter_text is not None and not isinstance(filter_text, str):
+            return _error_result("filter must be a string")
+        if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
+            return _error_result("offset must be a whole number, 0 or more")
         call_args = dict(params)
         confirmation_id = args.get("confirmation_id")
         if confirmation_id is not None:
             call_args["_confirmation_id"] = confirmation_id
-        return await self._execute(stored, action, call_args, f"{site}/{action}", user)
+        return await self._execute(
+            stored, action, call_args, f"{site}/{action}", user, part=(filter_text, offset)
+        )
 
     async def _execute(
-        self, stored: StoredCard, action: str, args: dict[str, Any], label: str, user: str = DEFAULT_USER
+        self,
+        stored: StoredCard,
+        action: str,
+        args: dict[str, Any],
+        label: str,
+        user: str = DEFAULT_USER,
+        part: tuple[str | None, int] = (None, 0),
     ) -> types.CallToolResult:
         try:
             env = await self.executor.run(stored, action, args, user=user)
         except Exception:
             log.exception("executor crashed on %s", label)
             return _error_result(f"internal error running {label}")
-        payload = env.model_dump(mode="json")
+        payload = paging.view(env.model_dump(mode="json"), *part)
         state = self.maps.state if self.maps is not None else self.healer.state if self.healer else None
         found = stored.card.action(action)
         if state is not None and found is not None and found.kind == "write":
