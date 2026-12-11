@@ -284,8 +284,8 @@ two items below need checking):
 - **Separate reporting:** report N/A tasks apart from the rest, and report warm (cards mapped beforehand) apart
   from cold (mapping in the task).
 
-**Full benchmark or subset:** a subset. Running all 812 would score spider zero on most of the 477 tasks whose
-checks need a URL or a change, by design, and that would measure the policy, not the approach. State the subset
+**Full benchmark or subset:** a subset. Running all 812 would score spider zero on most of the 487 tasks whose
+checks need a URL, a page or a change, by design, and that would measure the policy, not the approach. State the subset
 and its exact task ids, and add groups as spider grows: map reads next, then writes in the sandbox once there is
 a confirmation policy for benchmark runs.
 
@@ -457,7 +457,7 @@ Then, in order of value:
    ids, so the number sits next to known systems rather than only our own baseline.
 3. **Writes in the sandbox:** decide whether benchmark runs may confirm writes in a disposable WebArena copy.
    That is a policy decision for the user, not a code change in `src/`. If yes, the `program_html` tasks on
-   single sites (about 300) become a write suite, graded by WebArena's own state checks.
+   single sites (369) become a write suite, graded by WebArena's own state checks.
 
 ## Things we could not verify
 
