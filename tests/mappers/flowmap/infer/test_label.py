@@ -138,7 +138,7 @@ async def test_label_with_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
         out.source == "llm" and out.description == "Find books." and out.fields == {"title": "$.book.title"}
     )
     call = client.calls[0]
-    assert call["model"] == "claude-opus-5-5"
+    assert call["model"] == "claude-sonnet-5-5"  # labelling is a short structured answer: a cheaper model
     assert call["tools"] == [LABEL_TOOL] and LABEL_TOOL["strict"] is True
     assert call["tool_choice"] == {"type": "auto"}
     assert call["betas"] == [FALLBACK_BETA] and call["fallbacks"] == "default"

@@ -172,6 +172,23 @@ async def test_minimise_climbs_tiers_and_stops_on_rate_limit() -> None:
     )
 
 
+async def test_minimise_tries_without_every_header_in_one_request() -> None:
+    """Fewer requests to the site: when no header is needed, dropping them takes one request, not one each."""
+
+    class AnyHeaders(FakeReplay):
+        async def __call__(
+            self, card: dict[str, Any], action: str, args: dict[str, Any], tier: Any
+        ) -> Envelope:
+            self.calls += 1
+            return env(ResultCode.SUCCESS, 3)
+
+    replay = AnyHeaders()
+    out = await minimise(_card(), "search", {"q": "mug"}, replay, pause_s=0)
+    assert "headers" not in out.card["actions"][0]["steps"][0]["request"]
+    assert sorted(out.dropped) == ["search: accept", "search: x-csrf"]
+    assert replay.calls == 2  # the tier check, then one without any header
+
+
 async def test_minimise_never_replays_writes() -> None:
     card = merge(build_action(inferred("write", "POST"), LABELS, FLOW), inferred(), FLOW, None, source="t")
     replay = FakeReplay()

@@ -103,6 +103,17 @@ def maps(registry: Registry, state: JobStore, executor: Executor, mapper: Any, *
     )
 
 
+async def test_a_one_letter_input_name_is_accepted(
+    registry: Registry, state: JobStore, executor: Executor
+) -> None:
+    """Open Library's search takes q: a one-letter input is a fine param name (it was refused as not
+    snake_case, and every search action on the site failed before mapping)."""
+    out = await maps(registry, state, executor, StandIn()).request(
+        "alice", "shop.test", "search books", "search_books", {"q": "dune"}
+    )
+    assert "error" not in out, out
+
+
 async def test_requests_are_checked(registry: Registry, state: JobStore, executor: Executor) -> None:
     strict = MapManager(registry, state, executor, StandIn(), config=MapConfig())
     for site in (

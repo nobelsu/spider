@@ -136,6 +136,9 @@ class Input(_Model):
     marker: bool = True
     examples: list[str] = Field(min_length=1)
     description: str | None = None
+    # Every option of the dropdown it's chosen from (values and labels), when it is one: the action takes
+    # any of them, not just the examples recorded.
+    choices: list[str] | None = None
 
     @model_validator(mode="after")
     def _examples(self) -> Input:
@@ -193,10 +196,34 @@ class Flow(_Model):
         return {name: inp.examples[index % len(inp.examples)] for name, inp in self.inputs.items()}
 
 
+def _target_texts(target: Target | None) -> list[str]:
+    if target is None:
+        return []
+    if isinstance(target, str):
+        return [target]
+    return [v for call in target for v in [*call.args, *call.kwargs.values()] if isinstance(v, str)]
+
+
 def placeholders(step: Goto | Fill | Press | Click | Select | WaitFor) -> list[str]:
-    """Input names a step uses (in its URL or value)."""
+    """Input names a step uses: in its URL or value, or in its target (an option chosen by clicking its
+    name, e.g. a sort menu's "Highest paid")."""
     texts = [getattr(step, f) for f in ("url", "value") if isinstance(getattr(step, f, None), str)]
+    texts += _target_texts(getattr(step, "target", None))
     return [m.group(1) for text in texts for m in PLACEHOLDER.finditer(text)]
+
+
+def render_target(target: Target, values: dict[str, str]) -> Target:
+    """``target`` with its ``{{name}}`` placeholders filled in."""
+    if isinstance(target, str):
+        return render(target, values)
+    return [
+        LocatorCall(
+            method=call.method,
+            args=[render(a, values) if isinstance(a, str) else a for a in call.args],
+            kwargs={k: render(v, values) if isinstance(v, str) else v for k, v in call.kwargs.items()},
+        )
+        for call in target
+    ]
 
 
 def render(text: str, values: dict[str, str], *, url: bool = False) -> str:
@@ -252,8 +279,11 @@ def list_flows(root: Path, domain: str | None = None) -> Iterator[Path]:
 # ---------- playing a flow ----------
 
 
-def resolve(page: Any, target: Target) -> Any:
-    """The Playwright locator a target names (``page`` is a Playwright Page)."""
+def resolve(page: Any, target: Target, values: dict[str, str] | None = None) -> Any:
+    """The Playwright locator a target names (``page`` is a Playwright Page), its placeholders filled in
+    from ``values``."""
+    if values is not None:
+        target = render_target(target, values)
     if isinstance(target, str):
         return page.locator(target)
     loc = page
@@ -305,19 +335,19 @@ async def _play_step(page: Any, step: Any, values: dict[str, str], timeout_ms: i
                 await page.wait_for_load_state("load", timeout=timeout_ms * 3)
             await page.goto(url, timeout=timeout_ms * 3)
     elif isinstance(step, Fill):
-        await resolve(page, step.target).fill(render(step.value, values), timeout=timeout_ms)
+        await resolve(page, step.target, values).fill(render(step.value, values), timeout=timeout_ms)
     elif isinstance(step, Press):
         if step.target is None:
             await page.keyboard.press(step.key)
         else:
-            await resolve(page, step.target).press(step.key, timeout=timeout_ms)
+            await resolve(page, step.target, values).press(step.key, timeout=timeout_ms)
     elif isinstance(step, Click):
-        await resolve(page, step.target).click(timeout=timeout_ms)
+        await resolve(page, step.target, values).click(timeout=timeout_ms)
     elif isinstance(step, Select):
-        await resolve(page, step.target).select_option(render(step.value, values), timeout=timeout_ms)
+        await resolve(page, step.target, values).select_option(render(step.value, values), timeout=timeout_ms)
     elif isinstance(step, WaitFor):
         if step.target is not None:
-            await resolve(page, step.target).first.wait_for(state="visible", timeout=step.timeout_ms)
+            await resolve(page, step.target, values).first.wait_for(state="visible", timeout=step.timeout_ms)
         if step.url is not None:
             await page.wait_for_url(render(step.url, values), timeout=step.timeout_ms)
         if step.load_state is not None:

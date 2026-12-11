@@ -4,6 +4,7 @@ tier (a real Chrome tab) is in `run/tiers/`. `LADDER` is the order a run escalat
 from __future__ import annotations
 
 import asyncio
+import weakref
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from http.cookiejar import Cookie
@@ -14,7 +15,7 @@ import httpx
 
 from spider.card.model import Tier
 from spider.run.request.template import BuiltRequest
-from spider.signin.identity import DEFAULT_IDENTITY, BrowserIdentity
+from spider.signin.identity import DEFAULT_IDENTITY, BrowserIdentity, PublicIdentity
 from spider.signin.proxy import ProxySpec
 
 
@@ -90,6 +91,19 @@ class TierClient(Protocol):
     ) -> Session: ...
 
 
+class _KeptTransport(httpx.AsyncBaseTransport):
+    """A connection pool shared by many sessions: closing one session leaves it open for the next."""
+
+    def __init__(self, inner: httpx.AsyncHTTPTransport) -> None:
+        self.inner = inner
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        return await self.inner.handle_async_request(request)
+
+    async def aclose(self) -> None:
+        return None
+
+
 class HttpSession:
     def __init__(
         self,
@@ -97,6 +111,7 @@ class HttpSession:
         seed_cookies: dict[str, str],
         identity: BrowserIdentity | None = None,
         proxy: ProxySpec | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         host = urlsplit(base_url).hostname or ""
         jar = httpx.Cookies()
@@ -105,12 +120,15 @@ class HttpSession:
         # The device identity's headers go on every request; a card's own headers still win per request.
         headers = (identity or DEFAULT_IDENTITY).headers()
         # httpx follows redirects and keeps every hop in response.history; the jar spans all steps.
+        # ``transport``: connections kept open between runs (HttpTier); the jar and headers stay this
+        # session's own, so nothing of one person's run reaches another's.
         self._client = httpx.AsyncClient(
             cookies=jar,
             headers=headers,
             follow_redirects=True,
             timeout=None,
-            proxy=proxy.url if proxy else None,
+            proxy=None if transport is not None else (proxy.url if proxy else None),
+            transport=transport,
         )
         self._host = host
 
@@ -159,8 +177,28 @@ class HttpSession:
         await self._client.aclose()
 
 
+KEEP_ALIVE_S = 60.0  # an idle connection to a site stays open this long for the next call
+
+
 class HttpTier:
+    """Plain requests. Connections to a site are kept open between runs (one pool per event loop and
+    proxy): a new connection costs a TCP and TLS handshake, often more than the request itself (php.net:
+    about 350 ms new, 65 ms on an open one)."""
+
     name: Tier = "http"
+
+    def __init__(self) -> None:
+        # A pool's connections belong to the event loop that opened them; a closed loop's pools go with it.
+        self._pools: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, dict[str | None, _KeptTransport]]
+        self._pools = weakref.WeakKeyDictionary()
+
+    def _transport(self, proxy: ProxySpec | None) -> _KeptTransport:
+        pools = self._pools.setdefault(asyncio.get_running_loop(), {})
+        url = proxy.url if proxy else None
+        if url not in pools:
+            limits = httpx.Limits(max_keepalive_connections=50, keepalive_expiry=KEEP_ALIVE_S)
+            pools[url] = _KeptTransport(httpx.AsyncHTTPTransport(proxy=url, limits=limits))
+        return pools[url]
 
     def open(
         self,
@@ -170,7 +208,11 @@ class HttpTier:
         identity: BrowserIdentity | None = None,
         proxy: ProxySpec | None = None,
     ) -> Session:
-        return HttpSession(base_url, seed_cookies, identity, proxy)
+        try:
+            transport: httpx.AsyncBaseTransport | None = self._transport(proxy)
+        except RuntimeError:  # no running event loop: a session of its own
+            transport = None
+        return HttpSession(base_url, seed_cookies, identity, proxy, transport)
 
 
 class ImpersonateSession:
@@ -192,7 +234,11 @@ class ImpersonateSession:
         # values.
         self.target = identity.impersonate_target()
         self._client: AsyncSession[Any] = AsyncSession(
-            impersonate=self.target, headers=identity.headers(), proxy=proxy.url if proxy else None
+            impersonate=self.target,
+            headers=identity.headers(),
+            proxy=proxy.url if proxy else None,
+            # With no sign-in, only spider's own headers: not the browser ones curl_cffi adds by default.
+            default_headers=not isinstance(identity, PublicIdentity),
         )
         for name, value in seed_cookies.items():
             self._client.cookies.set(name, value, domain=self._host)

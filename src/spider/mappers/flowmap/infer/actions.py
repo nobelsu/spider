@@ -30,11 +30,21 @@ from urllib.parse import parse_qsl, quote, quote_plus, unquote, urlsplit
 from spider.mappers.flowmap.record.capture import SECRET, Exchange, Run
 from spider.mappers.flowmap.record.flows import Flow, Goto, Select, placeholders, render
 from spider.mappers.flowmap.record.holdback import HELD_HEADER
-from spider.run.request.extract import STREAM_ROW, css_items, html_selector, resolve_rows, stream_rows
+from spider.run.request.extract import (
+    STREAM_ROW,
+    css_items,
+    html_selector,
+    parse_html,
+    resolve_rows,
+    stream_rows,
+)
 
 # Endpoints that sound like the page's background chatter, not an action: only ever a tie-breaker.
 BACKGROUND = re.compile(
-    r"realtime|subscri|presence|track|telemetry|metric|analytic|beacon|collect|/events?\b|/log\b|ping", re.I
+    r"realtime|subscri|presence|track|telemetry|metric|analytic|beacon|collect|/events?\b|/log\b|ping"
+    # cookie-consent managers' requests (OneTrust, Cookiebot, TCF frameworks): config and banner text
+    r"|consent|cookielaw|onetrust|otsdk|cookiebot|/cmp\b|gdpr|/privacy/",
+    re.I,
 )
 # A path that is one random-looking token (``/tapi2hqLqA7G0fpO``): a bot-detection or tracking beacon.
 OPAQUE = re.compile(r"^/?(?=[A-Za-z0-9]*[A-Z])(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[0-9])[A-Za-z0-9]{10,}/?$")
@@ -134,13 +144,26 @@ def escape_restli(value: str) -> str:
     return out
 
 
+def find_value(hay: str, needle: str, start: int = 0) -> int:
+    """Where ``needle`` (a typed value) is in ``hay``, or -1. A page may change its case before sending it
+    (Remote OK sends "GitLab" as company=Gitlab): matched without case too, when that keeps positions."""
+    i = hay.find(needle, start)
+    if i < 0 and len(hay.lower()) == len(hay) and len(needle.lower()) == len(needle):
+        i = hay.lower().find(needle.lower(), start)
+    return i
+
+
+def has_value(hay: str, needle: str) -> bool:
+    return bool(needle) and find_value(hay, needle) >= 0
+
+
 def splice(value: str, replacements: list[tuple[str, str]]) -> str:
     """Replace each needle in ``value`` by its placeholder, left to right, without overlaps.
     Adapted from mappers/harmap/infer/provenance.py (DECISIONS M3)."""
     spans: list[tuple[int, int, str]] = []
     for needle, placeholder in replacements:
         start = 0
-        while needle and (i := value.find(needle, start)) >= 0:
+        while needle and (i := find_value(value, needle, start)) >= 0:
             if not any(s < i + len(needle) and i < e for s, e, _ in spans):
                 spans.append((i, i + len(needle), placeholder))
             start = i + len(needle)
@@ -266,10 +289,10 @@ def parts(ex: Exchange) -> list[Part]:
 def carries(ex: Exchange, value: str) -> bool:
     if not value:
         return False
-    if any(value in p.value for p in parts(ex)):
+    if any(has_value(p.value, value) for p in parts(ex)):
         return True
     raw = ex.url + (ex.post_data or "")
-    return any(f in raw for f in value_forms(value))
+    return any(has_value(raw, f) for f in value_forms(value))
 
 
 def partially_carries(ex: Exchange, marker: str) -> bool:
@@ -280,7 +303,7 @@ def partially_carries(ex: Exchange, marker: str) -> bool:
 def path_shape(ex: Exchange, values: Iterable[str]) -> tuple[str, str, str]:
     url = urlsplit(ex.url)
     vals = [v for v in values if v]
-    segs = ["*" if any(v in unquote(s) for v in vals) else s for s in url.path.split("/")]
+    segs = ["*" if any(has_value(unquote(s), v) for v in vals) else s for s in url.path.split("/")]
     return ex.method, url.hostname or "", "/".join(segs)
 
 
@@ -334,8 +357,26 @@ def infer(flow: Flow, runs: list[Run], prefer: tuple[str, str, str] | None = Non
     extract: dict[str, Any] = {}
     expect_paths: list[str] = []
     page = content_kind(main[real[0].run_id]) == "html" and kind == "read"
-    if page:  # the page itself holds the results (rendered on the server): read them with CSS (level 2)
-        selector, items = _html_output(ctx, main)
+    thing = _structured_thing(ctx, main) if page else None
+    listed: tuple[str, list[dict[str, Any]]] | None = None
+    if thing is not None and _shows_a_list(ctx):
+        # A list page whose structured data also names the list (a film's cast page: the Movie block names
+        # its actors): its HTML rows say more about each (the actor's role), so they come first.
+        try:
+            listed = _html_output(ctx, main)
+            thing = None
+        except InferError:
+            pass
+    if thing is not None:  # a page about one thing that describes it as structured data (schema.org)
+        kind_name, item = thing
+        extract["items"] = {"from": "body", "type": "regex", "expr": ld_expr(kind_name), "parse": "json"}
+        fields, field_samples = _fields([item], ())
+        output = {"from": f"steps.{main_id}.items", "fields": fields}
+        ctx.reasons.append(
+            f"the page describes its {kind_name} as structured data: its fields are read from it"
+        )
+    elif page:  # the page itself holds the results (rendered on the server): read them with CSS (level 2)
+        selector, items = listed or _html_output(ctx, main)
         extract["items"] = {"from": "body", "type": "css", "expr": selector}
         fields, field_samples = _fields(items, ("text",))
         output = {"from": f"steps.{main_id}.items", "fields": fields}
@@ -394,6 +435,28 @@ def infer(flow: Flow, runs: list[Run], prefer: tuple[str, str, str] | None = Non
         if any(PERSISTED_QUERY.search(str(k)) for k in request.get("query", {}))
         else []
     )
+    if kind == "read":
+        # A typed input the requests never use changes nothing: the request chosen isn't the action (TMDB's
+        # popular movies: the page opened before the inputs, /movie, listed similar films).
+        sent = json.dumps([*ctx.prior, step])
+        typed = [n for n, inp in flow.inputs.items() if inp.marker]
+        unused = [n for n in typed if "{{params." + n not in sent]
+        if typed and len(unused) == len(typed):
+            raise InferError(
+                "the request that shows the results doesn't use the inputs",
+                [f"{', '.join(unused)} never reach it: the results may come from a page opened before them"],
+            )
+        if unused:
+            ctx.doubt(f"inputs {', '.join(unused)} never reach the request", 0.2)
+        # A choice (a dropdown's or a clicked option's) recorded with two different values that never reaches
+        # the request changes nothing either: the page sorts or filters by its scripts (Remote OK's sort).
+        chosen = [n for n, inp in flow.inputs.items() if not inp.marker and len(set(inp.examples)) > 1]
+        ignored = [n for n in chosen if "{{params." + n not in sent]
+        if ignored:
+            raise InferError(
+                "a choice never reaches the request",
+                [f"{', '.join(ignored)}: the page may apply it with scripts, so the action couldn't"],
+            )
     confidence = round(max(0.0, 1.0 - ctx.penalty), 2)
     if confidence < MIN_CONFIDENCE:
         raise InferError(f"too unsure to write a card (confidence {confidence})", ctx.reasons)
@@ -439,9 +502,23 @@ def _groups(ctx: _Ctx) -> dict[tuple[str, str, str], dict[str, Exchange]]:
             elif not _carries_any(held, run) and _carries_any(ex, run):
                 # The same page blank first, then with the input (a GET form): the second is the action.
                 group[run.run_id] = ex
+            elif _carries_any(ex, run) and _shows(ctx, ex, run) > _shows(ctx, held, run):
+                # Several requests to one path, told apart by a query parameter (Remote OK: the page, then
+                # ?action=get_jobs with the results): the one holding what the page showed.
+                group[run.run_id] = ex
             elif held.status and 300 <= held.status < 400 and ex.redirected_from == held.id:
                 group[run.run_id] = ex  # redirected to the same place (LinkedIn's 307): use the target
     return groups
+
+
+def _shows(ctx: _Ctx, ex: Exchange, run: Run) -> float:
+    """Share of what the page showed (``run.visible``) that ``ex``'s response holds."""
+    if not run.visible:
+        return 0.0
+    if content_kind(ex) == "html":
+        selector = ctx.flow.results_selector if isinstance(ctx.flow.results_selector, str) else None
+        return _html_score(ex.body, selector, run.visible) if selector else 0.0
+    return _output_score(_doc(ex.body), run.visible)
 
 
 def _carries_any(ex: Exchange, run: Run) -> bool:
@@ -510,12 +587,44 @@ def candidates(flow: Flow, runs: list[Run], limit: int = 3) -> list[tuple[str, s
         return []
 
 
+def clear_winner(flow: Flow, runs: list[Run]) -> bool:
+    """Whether scoring alone settles which request the results come from: the best holds what the page
+    showed in every real run and no other holds half as much. Then the blocking test (a browser replay per
+    candidate) would only confirm it, and its requests are spared."""
+    runs = [r for r in runs if r.error is None] or runs
+    real = [r for r in runs if r.kind == "real" and r.visible]
+    hosts = {
+        urlsplit(render(s.url, flow.example_values(), url=True)).hostname or ""
+        for s in flow.steps
+        if isinstance(s, Goto)
+    }
+    ctx = _Ctx(flow, runs, hosts | {flow.domain})
+    try:
+        ranked = _ranked(ctx, _groups(ctx))
+    except InferError:
+        return False
+    if not real or not ranked:
+        return False
+    best = ranked[0][0][0]
+    second = ranked[1][0][0] if len(ranked) > 1 else 0.0
+    return best >= OUTPUT_MATCH * len(real) and second < best / 2
+
+
 def request_sig(method: str, url: str, values: Iterable[str]) -> tuple[str, str, str]:
     """A live request's (method, host, path shape), as candidates() names them."""
     parts = urlsplit(url)
     vals = [v for v in values if v]
-    segs = ["*" if any(v in unquote(s) for v in vals) else s for s in parts.path.split("/")]
+    segs = ["*" if any(has_value(unquote(s), v) for v in vals) else s for s in parts.path.split("/")]
     return method, parts.hostname or "", "/".join(segs)
+
+
+def _same_page(url: str, final_url: str) -> bool:
+    a, b = urlsplit(url), urlsplit(final_url)
+    return bool(final_url) and (a.netloc, a.path.rstrip("/"), a.query) == (
+        b.netloc,
+        b.path.rstrip("/"),
+        b.query,
+    )
 
 
 def _ranked(
@@ -572,6 +681,11 @@ def _ranked(
         ok = sum(1 for ex in exs if ex.status and 200 <= ex.status < 300)
         if flow.inputs and not marker_hits and not real_hits and not out:
             continue
+        # Last on a tie: the page the run ended on, where the results were read (Remote OK's job page, not
+        # the home page it was opened from).
+        landed = sum(
+            1 for r in ctx.runs if r.run_id in by_run and _same_page(by_run[r.run_id].url, r.final_url)
+        )
         score = (
             round(out, 2),
             marker_hits + real_hits,
@@ -580,6 +694,7 @@ def _ranked(
             post,
             ok,
             json_resp,
+            landed,
         )
         scored.append((score, sig, by_run))
     if not scored:
@@ -594,15 +709,89 @@ def _ranked(
 # ---------- output ----------
 
 
+MIN_SERVED = 3  # results the HTML must hold for its first page to count on its own
+
+# Structured data (schema.org JSON-LD) a page carries about itself. The site's own blocks (its name, its
+# search box, breadcrumbs, a list of links) aren't the thing the page is about.
+LD_BLOCK = re.compile(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', re.S | re.I)
+SITE_TYPES = {
+    "WebSite",
+    "WebPage",
+    "Organization",
+    "BreadcrumbList",
+    "SearchAction",
+    "ItemList",
+    "SiteNavigationElement",
+}
+MIN_THING_FIELDS = 3
+MAX_DETAILS_SHOWN = 3  # more results shown than this is a list, unless the item holds most
+
+
+def ld_expr(type_name: str) -> str:
+    """A regex for the JSON-LD block about a ``type_name`` (its JSON as group 1)."""
+    t = re.escape(type_name)
+    return (
+        r'(?s)<script[^>]+type="application/ld\+json"[^>]*>\s*(\{(?:(?!</script>).)*?"@type"\s*:\s*"'
+        + t
+        + r'"(?:(?!</script>).)*?)\s*</script>'
+    )
+
+
+def _things(body: str | None) -> list[tuple[str, dict[str, Any]]]:
+    """The page's own structured-data items: (type, item) for each JSON-LD object that isn't the site's."""
+    out = []
+    for raw in LD_BLOCK.findall(body or ""):
+        try:
+            doc = json.loads(raw)
+        except ValueError:
+            continue
+        for item in doc if isinstance(doc, list) else [doc]:
+            kind = item.get("@type") if isinstance(item, dict) else None
+            if isinstance(kind, str) and kind not in SITE_TYPES and len(item) >= MIN_THING_FIELDS:
+                out.append((kind, item))
+    return out
+
+
+def _shows_a_list(ctx: _Ctx) -> bool:
+    return any(len(r.visible) > MAX_DETAILS_SHOWN for r in ctx.runs if r.kind == "real")
+
+
+def _structured_thing(ctx: _Ctx, main: dict[str, Exchange]) -> tuple[str, dict[str, Any]] | None:
+    """The one thing a detail page is about, as its structured data: in every real run's page exactly one
+    item of the same type (a Person, a Movie, a Product), and it holds the name the page showed when the page
+    showed one. A list page (several items, or none) is read from its HTML instead."""
+    real = [r for r in ctx.runs if r.kind == "real" and r.run_id in main]
+    if not real:
+        return None
+    found = [_things(main[r.run_id].body) for r in real]
+    if any(len(f) != 1 for f in found) or len({f[0][0] for f in found}) != 1:
+        return None
+    kind, item = found[0][0]
+    for r, f in zip(real, found, strict=True):
+        if not r.visible:
+            continue
+        held = json.dumps(f[0][1], ensure_ascii=False).casefold()
+        share = sum(1 for v in r.visible if v.casefold()[:40] in held) / len(r.visible)
+        # A few details of one thing, or most of what the page showed. A list the item only names a few of
+        # (a film's cast page: ten actors, the Movie block lists some) is read from the HTML.
+        if share == 0 or (len(r.visible) > MAX_DETAILS_SHOWN and share < OUTPUT_MATCH):
+            return None
+    return kind, item
+
+
 def _html_score(body: str | None, selector: str, visible: list[str]) -> float:
-    """Share of the visible results that ``selector`` finds in an HTML response."""
+    """Share of the visible results that ``selector`` finds in an HTML response. When the HTML holds fewer
+    results than the page showed (at least ``MIN_SERVED``), it's scored against the first that many shown:
+    the server sent the first page and the page's scripts added more as it scrolled (Remote OK, TMDB's
+    forums), and those first results are the action's."""
     if not body or not visible:
         return 0.0
     try:
         texts = [i["text"] for i in css_items(body, selector)]
     except Exception:
         return 0.0
-    return sum(1 for vis in visible if any(visible_match(t, vis) for t in texts)) / len(visible)
+    shown = visible[: len(texts)] if MIN_SERVED <= len(texts) < len(visible) else visible
+    return sum(1 for vis in shown if any(visible_match(t, vis) for t in texts)) / len(shown)
 
 
 def _html_output(ctx: _Ctx, main: dict[str, Exchange]) -> tuple[str, list[dict[str, Any]]]:
@@ -610,6 +799,11 @@ def _html_output(ctx: _Ctx, main: dict[str, Exchange]) -> tuple[str, list[dict[s
     from the live page; a site's scripts can restructure the page after it loads, so when that selector
     finds too little in the HTML, one is built from the HTML itself (the same rules)."""
     real = [r for r in ctx.runs if r.kind == "real" and r.visible]
+    if not real:  # nothing to check a selector against: it could match anything (a cookie banner's divs)
+        raise InferError(
+            "the page renders its results on the server, but the replay saw no results on it",
+            ["the replay may have stopped on a cookie banner or a sign-in page"],
+        )
     selector = ctx.flow.results_selector if isinstance(ctx.flow.results_selector, str) else None
     misses = selector is None or any(
         _html_score(main[r.run_id].body, selector, r.visible) < OUTPUT_MATCH for r in real
@@ -942,7 +1136,7 @@ def _template_value(
     replacements: list[tuple[str, str]] = []
     for name in ctx.flow.inputs:
         needles = [runs[rid].values.get(name, "") for rid in rids]
-        if all(n and n in v for n, v in zip(needles, vals, strict=True)):
+        if all(has_value(v, n) for n, v in zip(needles, vals, strict=True)):
             filt = _filter_for(where, vals[0], needles[0])
             replacements.append((name, filt))
     if replacements:
@@ -963,6 +1157,10 @@ def _template_value(
             linked = _ids_from_page(ctx, vals[0], rids, order, by_run)
             if linked is not None:
                 return linked
+        elif _same_inputs(ctx, rids, runs):
+            shown = _shown_on_input_page(ctx, vals[0], rids, order, by_run)
+            if shown is not None:
+                return shown
         return vals[0].replace(base, "{{base_url}}") if base in vals[0] else vals[0]
     # 3. changes per run (or is a session value): find where it comes from
     if (where in ("query", "form") and str(key).lower() in CACHE_BUSTER_KEYS) or all(
@@ -994,6 +1192,49 @@ def _ids_from_page(
     if found:
         ctx.reasons.append(f"ids in {value[:60]!r} are read from the page the inputs opened")
     return out if found else None
+
+
+def _same_inputs(ctx: _Ctx, rids: list[str], runs: dict[str, Run]) -> bool:
+    """Every run that sent the request had the same inputs: a value that depends on them looks constant."""
+    seen = {tuple(runs[rid].values.get(name, "") for name in ctx.flow.inputs) for rid in rids}
+    return bool(ctx.flow.inputs) and len(seen) == 1
+
+
+WORDISH = re.compile(r"[^\W\d_][\w .'-]{2,60}")  # a tag, a category, a name: not a flag, a number or code
+
+
+def _shown_on_input_page(
+    ctx: _Ctx, value: str, rids: list[str], order: list[Run], by_run: dict[str, Exchange]
+) -> str | None:
+    """A read's fixed value that the page the inputs opened shows as text (Remote OK's related jobs: the
+    job's own tags, tags=golang): every run opened the same job, so it never changed, but another job has
+    other tags. It is read from that page instead. Only words a person sees on the page, not the page's
+    script constants (action=get_jobs) or flags (true, 0)."""
+    if not WORDISH.fullmatch(value) or value.lower() in {"true", "false", "null", "none", "undefined"}:
+        return None
+    run0 = next(r for r in order if r.run_id == rids[0])
+    inputs = [v for v in run0.values.values() if v]
+    shown = False
+    for ex in run0.exchanges:
+        if (
+            ex.id >= by_run[rids[0]].id
+            or content_kind(ex) != "html"
+            or not any(carries(ex, v) for v in inputs)
+        ):
+            continue
+        tree = parse_html(ex.body or "")
+        for junk in tree.css("script, style, noscript"):
+            junk.decompose()
+        text = " ".join((tree.body.text(separator=" ") if tree.body else "").split()).lower()
+        if re.search(rf"(?<!\w){re.escape(value.lower())}(?!\w)", text):
+            shown = True
+            break
+    if not shown:
+        return None
+    source = _find_source(ctx, {rid: value for rid in rids}, order, by_run, from_input_pages=True)
+    if source is not None:
+        ctx.reasons.append(f"{value[:40]!r} is read from the page the inputs opened (it shows it)")
+    return source
 
 
 def _looks_like_time(v: str) -> bool:
@@ -1034,10 +1275,15 @@ def _find_source(
             return "{{steps." + sid + "." + key + filt + "}}"
         if ctx.flow.auth_provider:
             return "{{session.cookies." + name + filt + "}}"
-        raise InferError(
-            f"the request needs cookie {name!r}, which no request in the flow sets",
-            ["it's probably a login cookie: set auth_provider in the flow"],
+        # No response sets it: the page's scripts did (a consent banner's id, analytics, an A/B bucket).
+        # Like any value whose source can't be found, it's left out; the replay check decides whether the
+        # request works without it (a real login cookie fails there, and the map with it).
+        ctx.doubt(
+            f"cookie {name!r} is set by the page's scripts, not by any request: sent without it "
+            "(if it's a login cookie, set auth_provider in the flow)",
+            0.1,
         )
+        return None
     # an earlier response
     first_rid = next(iter(values))
     main_first = by_run[first_rid]
@@ -1188,7 +1434,7 @@ def _params(ctx: _Ctx, page_param: str | None) -> dict[str, dict[str, Any]]:
             out[name] = {
                 "type": "enum",
                 "required": True,
-                "values": list(dict.fromkeys(inp.examples)),
+                "values": list(dict.fromkeys([*inp.examples, *(inp.choices or [])])),
                 "example": inp.examples[0],
             }
         elif all(e.lstrip("-").isdigit() for e in inp.examples):

@@ -45,21 +45,75 @@ def describe_site(card: Card) -> dict[str, Any]:
     }
 
 
-def _score(card: Card, action: Action, query_words: set[str]) -> int:
-    name_words = _words(action.name.replace("_", " "))
+# Words that say nothing about which action is meant.
+STOP = frozenset(
+    _WORD.findall(
+        "a an the of on in at to for from by with and or my me i you it its is are be this that these "
+        "those what which who how do does show give get find all some any about"
+    )
+)
+
+
+def _action_words(card: Card, action: Action) -> tuple[set[str], set[str]]:
+    """An action's name words, and every other word that describes it: its description, its params and
+    their descriptions, and the names of the fields it returns (``birth_date`` for "birthday")."""
+    name = _words(action.name.replace("_", " "))
+    text = _words(action.description) | _words(" ".join(action.params).replace("_", " "))
+    for spec in action.params.values():
+        text |= _words(spec.description or "")
+    text |= _words(" ".join(action.output.fields).replace("_", " "))
+    return name, text - STOP
+
+
+def _matches(word: str, words: set[str]) -> bool:
+    return word in words or any(
+        len(w) > 3 and len(word) > 3 and (w.startswith(word) or word.startswith(w)) for w in words
+    )  # plural/singular and partial words ("orders" ~ "order", "birthday" ~ "birth")
+
+
+def _score(card: Card, action: Action, query_words: set[str], weight: Mapping[str, float]) -> float:
+    """A rare word counts more than one most actions share ("movie" on a film site)."""
+    name_words, text_words = _action_words(card, action)
     site_words = _words(card.domain)
-    text_words = _words(action.description) | _words(" ".join(action.params))
-    score = 0
+    score = 0.0
     for word in query_words:
-        if word in name_words:
-            score += 3
+        w = weight.get(word, 1.0)
+        if _matches(word, name_words):
+            score += 3 * w
         elif word in site_words:
             score += 2
-        elif word in text_words:
-            score += 1
-        elif any(w.startswith(word) or word.startswith(w) for w in name_words | text_words if len(w) > 3):
-            score += 1  # plural/singular and partial words ("orders" ~ "order")
+        elif _matches(word, text_words):
+            score += w
     return score
+
+
+def _weights(pool: list[StoredCard], query_words: set[str]) -> dict[str, float]:
+    """1 + log(actions / actions the word matches), per query word: rare words weigh more."""
+    import math
+
+    actions = [(s.card, a) for s in pool for a in s.card.actions]
+    out = {}
+    for word in query_words:
+        hits = sum(1 for card, a in actions if any(_matches(word, ws) for ws in _action_words(card, a)))
+        out[word] = 1.0 + math.log((len(actions) + 1) / (hits + 1))
+    return out
+
+
+def ranked(pool: list[StoredCard], query: str) -> list[tuple[float, Card, Action]]:
+    """Every action in ``pool`` with its word score, best first (unmatched ones last, by name)."""
+    query_words = _words(query) - STOP
+    weight = _weights(pool, query_words)
+    scored = [(_score(s.card, a, query_words, weight), s.card, a) for s in pool for a in s.card.actions]
+    scored.sort(key=lambda t: (-t[0], t[1].domain, t[2].name))
+    return scored
+
+
+def search_pool(cards: Mapping[str, StoredCard], site: str | None) -> list[StoredCard]:
+    """The cards a search looks in: the one site's, or all of them."""
+    if site is not None:
+        key = site_key(site, cards)
+        return [cards[key]] if key in cards else []
+    return [s for _, s in sorted(cards.items())]
 
 
 def site_key(site: str, cards: Mapping[str, StoredCard]) -> str:
@@ -101,24 +155,22 @@ def find_actions(
         return {"error": f"unknown site {site!r}; known sites: {known}"}
     if not query and site is None:
         return {"sites": [describe_site(s.card) for _, s in sorted(cards.items())]}
-    pool = [cards[site]] if site is not None else [s for _, s in sorted(cards.items())]
+    pool = search_pool(cards, site)
     if not query:
         return {"actions": [describe_action(s.card, a) for s in pool for a in s.card.actions]}
-    query_words = _words(query)
-    scored = [
-        (score, s.card.domain, a.name, s.card, a)
-        for s in pool
-        for a in s.card.actions
-        if (score := _score(s.card, a, query_words)) > 0
-    ]
-    scored.sort(key=lambda t: (-t[0], t[1], t[2]))
-    found = [describe_action(card, action) for _, _, _, card, action in scored[:MAX_RESULTS]]
+    found = [describe_action(card, action) for score, card, action in ranked(pool, query) if score > 0]
+    found = found[:MAX_RESULTS]
     out: dict[str, Any] = {"actions": found}
     if not found:
-        out["hint"] = "nothing matched; call find_actions with no arguments to see the available sites"
-        if can_map:
-            out["hint"] += (
-                ". If the site you need isn't set up, call request_map(site=...) to set it up instead of "
-                "using a browser"
-            )
+        out["hint"] = no_match_hint(can_map)
     return out
+
+
+def no_match_hint(can_map: bool) -> str:
+    hint = "nothing matched; call find_actions with no arguments to see the available sites"
+    if can_map:
+        hint += (
+            ". If the site you need isn't set up, call request_map(site=...) to set it up instead of "
+            "using a browser"
+        )
+    return hint

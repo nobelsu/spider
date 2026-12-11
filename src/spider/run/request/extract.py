@@ -100,16 +100,92 @@ class ResponseView:
         return self._json
 
 
-def css_items(html: str, selector: str) -> list[dict[str, Any]]:
-    """Each element ``selector`` matches in ``html``: its text (whitespace collapsed) and its link (its own
-    href, else the first link inside it, else null)."""
+_ROWS = re.compile(r"<t[rd][\s>]", re.I)
+_TABLE = re.compile(r"<table[\s>]", re.I)
+
+
+def parse_html(html: str) -> Any:
+    """``html`` parsed. A fragment of table rows with no table around it (Remote OK's results, loaded as
+    bare ``<tr>`` rows; many "load more" answers) is parsed inside a table, where a parser keeps them: on
+    their own, a parser drops rows and cells that aren't in a table."""
     from selectolax.lexbor import LexborHTMLParser
 
+    if _ROWS.search(html[:20_000]) and not _TABLE.search(html):
+        html = f"<table>{html}</table>"
+    return LexborHTMLParser(html)
+
+
+def node_text(node: Any) -> str:
+    """What an element shows, as a screen reader would name it (whitespace collapsed): its text, else its
+    aria-label, its title, or the alt of its first image. A result can be an empty div whose aria-label holds
+    it all (Google Flights) or a poster link named only by its image (TMDB's people and films).
+    capture.py's NAME_JS reads the live page the same way."""
+    text = node.text(separator=" ") or ""
+    if not text.strip():
+        img = node if node.tag == "img" else node.css_first("img[alt]")
+        text = (
+            node.attributes.get("aria-label")
+            or node.attributes.get("title")
+            or (img.attributes.get("alt") if img is not None else None)
+            or ""
+        )
+    return " ".join(text.split())
+
+
+def _labelled_row(node: Any) -> Any:
+    """A detail's value in a labelled row ("karma:" | "1234") as its row, so it's read with its label; any
+    other element as it is (the same rule as the recorder's, agent.py PICK_SELECTOR)."""
+    row = node
+    while row is not None and row.tag != "tr":
+        row = row.parent
+    if row is None:
+        return node
+    cells = [c for c in row.iter() if c.tag in ("td", "th")]
+    if len(cells) < 2:
+        return node
+    inside_first = False
+    n: Any = node
+    while n is not None and n is not row:
+        if n.mem_id == cells[0].mem_id:
+            inside_first = True
+        n = n.parent
+    return row if not inside_first and node_text(cells[0]).endswith(":") else node
+
+
+def _holding(matches: list[Any]) -> dict[int, int]:
+    """How many of ``matches`` each element holds (itself included), by ``mem_id``: one walk up from each
+    match, so a page of thousands of matches costs thousands of steps, not millions."""
+    held: dict[int, int] = {}
+    for node in matches:
+        while node is not None:
+            held[node.mem_id] = held.get(node.mem_id, 0) + 1
+            node = node.parent
+    return held
+
+
+def _card(node: Any, held: dict[int, int]) -> Any:
+    """The largest element around ``node`` that holds no other match: its whole result card."""
+    card = node
+    while card.parent is not None and card.parent.tag not in ("body", "html"):
+        if held.get(card.parent.mem_id, 0) != 1:
+            break
+        card = card.parent
+    return card
+
+
+def css_items(html: str, selector: str) -> list[dict[str, Any]]:
+    """Each element ``selector`` matches in ``html``: its text (``node_text``), its link (its own href, else
+    the first link inside it, else null) and its card's text (CARD_SPEC "css": the largest element around it
+    that holds no other match, so a result carries the details around its title)."""
+    matches = list(parse_html(html).css(selector))
+    held = _holding(matches) if len(matches) > 1 else {}
     out: list[dict[str, Any]] = []
-    for node in LexborHTMLParser(html).css(selector):
+    for node in matches:
         link = node if node.tag == "a" else node.css_first("a[href]")
         href = link.attributes.get("href") if link is not None else None
-        out.append({"text": " ".join((node.text(separator=" ") or "").split()), "href": href})
+        text = node_text(node)
+        card = _card(node, held) if len(matches) > 1 else node
+        out.append({"text": text, "href": href, "card": node_text(card) if card is not node else text})
     return out
 
 
@@ -122,9 +198,8 @@ def html_selector(html: str, texts: list[str], need: float = 0.7) -> str | None:
     or starts with, each; lifted to its link), covering at least ``need`` of them with the fewest matches.
     The same rules the recorder uses in the browser, applied to the HTML a plain request gets: a site's
     scripts can restructure the page after it loads, so a selector from the live page may miss here."""
-    from selectolax.lexbor import LexborHTMLParser
 
-    doc = LexborHTMLParser(html)
+    doc = parse_html(html)
     for junk in doc.css("script, style, noscript, template"):
         junk.decompose()
     if doc.body is None:
@@ -141,20 +216,20 @@ def html_selector(html: str, texts: list[str], need: float = 0.7) -> str | None:
             continue
         best = None
         for n in nodes:
-            if norm(n.text()) == want:
+            if node_text(n) == want:
                 best = n  # the deepest one
         if best is None and len(want) >= 4:
             for n in nodes:
-                if norm(n.text()).startswith(want):
+                if node_text(n).startswith(want):
                     best = n
         if best is None:
             continue
         link: Any = best
         while link is not None and link.tag != "a":
             link = link.parent
-        if link is not None and link.attributes.get("href") and norm(link.text()).startswith(want):
+        if link is not None and link.attributes.get("href") and node_text(link).startswith(want):
             best = link
-        found.append(best)
+        found.append(_labelled_row(best))
     if not found:
         return None
 

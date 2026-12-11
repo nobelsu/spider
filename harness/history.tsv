@@ -1,0 +1,96 @@
+time	commit	site	actions	compound	search_top1	search_top3	minutes	note
+2026-11-12 21:10	70b8003	ycombinator.com	0/1	0/0	0/0	0/0	0.9	
+2026-11-12 22:12	3f812e9	google.com	0/16	1/4	2/12	2/12	48.4	batch 1 first try
+2026-11-12 22:22	8d1f67a	ycombinator.com	3/13	2/3	3/11	3/11	9.1	batch 1 first try
+2026-11-12 22:24	8d1f67a	openlibrary.org	0/27	1/5	2/12	2/12	2.5	batch 1 first try
+2026-11-12 23:02	6c6fa53	google.com	0/16	2/4	2/12	2/12	37.4	batch 1 first try
+2026-11-12 23:12	6c6fa53	remoteok.com	1/9	4/5	3/10	3/10	9.6	batch 1 first try
+2026-11-13 00:11	6c6fa53	themoviedb.org	2/38	4/5	0/11	0/11	59.3	batch 1 first try
+2026-11-13 00:25	4c8dc0a	ycombinator.com	8/13	2/3	5/11	6/11	10.5	fix 1: typed text params
+2026-11-13 01:16	2b4fa0e+	themoviedb.org	25/38	2/5	7/11	7/11	45.5	fixes 1-2
+2026-11-13 02:38	2802bf9	google.com	0/16	0/4	2/12	2/12	35.7	fixes 1-3, caching, sonnet labels	149	7.74
+2026-11-13 02:50	2802bf9	remoteok.com	1/9	2/5	3/10	3/10	12.6	fixes 1-3, caching, sonnet labels	68	2.79
+2026-11-13 03:53	16c9add	themoviedb.org	15/38	0/5	0/11	1/11	49.0	fixes 1-3, caching, sonnet labels	119	2.84
+2026-11-13 04:04	80712d2	ycombinator.com	8/13	1/3	4/11	6/11	9.0	recorder on sonnet-5-5 (A/B vs opus 8/13)	73	0.77
+2026-11-13 04:05	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.8	sonnet recorder repeat 1	5	0.02
+2026-11-13 04:05	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	sonnet recorder repeat 2	5	0.01
+2026-11-13 04:06	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	opus recorder repeat 1	4	0.04
+2026-11-13 04:07	80712d2	ycombinator.com	0/1	0/0	0/0	0/0	0.6	opus recorder repeat 2	4	0.01
+2026-11-13 05:28	4ee1a4d	google.com	0/15	0/4	2/11	2/11	18.6	fixes 1-6, sonnet recorder	312	7.40
+2026-11-13 05:36	4ee1a4d	remoteok.com	3/9	2/5	4/10	4/10	8.4	fixes 1-6, sonnet recorder	72	1.62
+2026-11-13 06:20	a8028d5	themoviedb.org	27/38	1/5	5/11	5/11	44.4	fixes 1-6, sonnet recorder	190	2.39
+2026-11-13 06:22	f465383	ycombinator.com	1/2	0/0	0/0	0/0	1.2	check fix 9	9	0.07
+2026-11-13 06:26	f465383	themoviedb.org	2/3	0/0	0/0	0/0	3.6	check fixes 7-9	22	0.58
+2026-11-13 06:34	d0af37e	themoviedb.org	2/2	0/0	0/0	0/0	2.6	check fix 10	10	0.15
+2026-11-13 06:37	d0af37e	themoviedb.org	0/2	0/0	0/0	0/0	2.8	paging evidence	9	0.15
+2026-11-13 06:48	1e8066e	remoteok.com	2/9	3/5	4/10	4/10	6.9	fixes 1-11	65	1.48
+2026-11-13 06:54	1e8066e	ycombinator.com	2/13	0/3	2/11	3/11	5.9	fixes 1-11	59	0.55
+2026-11-13 06:55	1e8066e	remoteok.com	0/1	0/0	0/0	0/0	0.9	with fix 11	7	0.14
+2026-11-13 06:56	1e8066e	remoteok.com	0/1	0/0	0/0	0/0	0.6	without fix 11	4	0.03
+2026-11-13 06:57	1e8066e+	remoteok.com	0/1	0/0	0/0	0/0	0.9	without fix 11	4	0.03
+2026-11-13 06:59	3a553fb	remoteok.com	0/1	0/0	0/0	0/0	0.7	evidence	3	0.07
+2026-11-13 07:05	7dad711	remoteok.com	0/3	0/0	0/0	0/0	2.0	check fix 12	14	0.30
+2026-11-13 07:13	40f78e6	remoteok.com	2/4	0/0	0/0	0/0	3.3	check fixes 12-13	21	0.50
+2026-11-13 08:23	b2a513b	themoviedb.org	27/34	0/5	6/11	8/11	38.2	fixes 1-13	168	1.73
+2026-11-13 08:55	ade0658	remoteok.com	4/9	1/5	3/10	3/10	6.7	fixes 1-14	64	1.28
+2026-11-13 09:00	4131bb8	remoteok.com	0/2	0/0	0/0	0/0	1.7	check fix 15	7	0.17
+2026-11-13 09:06	4131bb8	ycombinator.com	2/13	0/3	2/11	2/11	6.0	fixes 1-15	58	0.54
+2026-11-13 09:41	f7ae7ba	openlibrary.org	0/3	0/5	2/12	2/12	22.3	first full run, fixes 1-15 (not a clean first try)	22	0.10
+2026-11-13 10:36	3897bc8	remoteok.com	0/3	0/0	0/0	0/0	2.4	front door	14	0.29
+2026-11-13 16:04	0229d05	openlibrary.org	13/22	0/5	4/12	6/12	21.6	fixes 1-15, fewer requests, front door	90	0.79
+2026-11-13 16:22	0229d05	ycombinator.com	8/13	3/3	4/11	6/11	17.9	fixes 1-15, fewer requests, front door	85	1.01
+2026-11-13 16:40	0229d05	remoteok.com	3/9	1/5	3/10	3/10	18.0	fixes 1-15, fewer requests, front door	75	1.95
+2026-11-14 01:22	8a886d9	openlibrary.org	0/3	0/0	0/0	0/0	2.0	check fixes	13	0.15
+2026-11-14 01:23	8a886d9	remoteok.com	1/2	0/0	0/0	0/0	1.2	check fixes	8	0.18
+2026-11-14 02:32	d2a0295	openlibrary.org	2/2	0/0	0/0	0/0	0.5	check privacy fix	4	0.02
+2026-11-14 03:13	d2a0295	themoviedb.org	29/38	1/5	6/11	7/11	41.8	all fixes, timeouts	227	2.44
+2026-11-14 03:50	762bc9d	themoviedb.org	4/5	0/0	0/0	0/0	5.1	paging checks fixed	30	0.35
+2026-11-14 04:30	41052e3	remoteok.com	3/9	2/5	5/10	5/10	7.7	every fix	71	1.35
+2026-11-14 04:36	b796165	remoteok.com	0/1	0/0	0/0	0/0	1.1	check dropdown choices	6	0.10
+2026-11-14 04:38	b796165+	remoteok.com	0/1	0/0	0/0	0/0	1.1	check enum words	6	0.03
+2026-11-14 05:21	74da560	themoviedb.org	3/3	0/0	0/0	0/0	2.8	check shown results	17	0.14
+2026-11-14 05:59	db852b4	themoviedb.org	0/2	0/0	0/0	0/0	1.8	check wander rule	12	0.27
+2026-11-14 06:32	af82e23	themoviedb.org	1/1	0/0	0/0	0/0	1.0	genre page	5	0.05
+2026-11-14 07:06	af82e23	themoviedb.org	36/36	1/5	6/11	7/11	34.0	full run, 36 actions	218	2.22
+2026-11-14 07:35	c4d453b	themoviedb.org	4/4	0/0	0/0	0/0	3.3	structured data	20	0.23
+2026-11-14 09:12	4a3a7ab	remoteok.com	4/9	1/5	5/10	5/10	8.7	fixes through d90e44f	71	1.64
+2026-11-14 09:22	4a3a7ab	openlibrary.org	14/20	0/5	9/12	9/12	19.1	fixes through d90e44f	78	0.61
+2026-11-14 09:52	7aff202	themoviedb.org	33/36	2/5	5/11	6/11	43.3	fixes through d90e44f	214	2.14
+2026-11-14 09:56	7aff202	themoviedb.org	3/3	0/0	0/0	0/0	3.6	check 7aff202	18	0.22
+2026-11-14 10:40	646872d	themoviedb.org	2/2	0/0	0/0	0/0	2.4	check card field	11	0.12
+2026-11-14 11:20	646872d	remoteok.com	4/9	3/5	4/10	4/10	7.8	card field, search ranking	66	1.33
+2026-11-14 11:40	646872d	themoviedb.org	23/25	0/5	5/11	5/11	27.9	card field, structured data, search ranking	159	1.44
+2026-11-14 13:02	8024d5e	openlibrary.org	17/26	5/5	8/12	9/12	9.7	every fix through 646872d	90	0.90
+2026-11-14 13:35	bd8b6c6	openlibrary.org	3/3	0/0	0/0	0/0	0.9	check fixed checks	8	0.06
+2026-11-14 20:00	1e734a5	openlibrary.org	15/18	0/5	10/12	11/12	18.4	re-rank + pacing	86	0.52
+2026-11-14 20:02	1e734a5	ycombinator.com	0/2	0/0	0/0	0/0	1.5	check harness reconnect	12	0.15
+2026-11-14 20:14	236ba0b	ycombinator.com	6/6	0/0	0/0	0/0	10.3	rest of HN after the crash	31	0.26
+2026-11-14 20:39	18aee74	ycombinator.com	13/13	2/3	9/11	9/11	25.3	re-rank, pacing, reconnect	105	1.41
+2026-11-14 20:41	18aee74	ycombinator.com	0/0	3/3	9/11	9/11	1.3	compound and search again	136	1.67
+2026-11-14 20:44	18aee74+	ycombinator.com	0/0	3/3	11/11	11/11	1.7	none-fits search	172	2.24
+2026-11-14 20:46	48bcd1b	themoviedb.org	0/0	0/0	8/11	8/11	0.4	search on kept cards	170	1.45
+2026-11-14 20:47	48bcd1b	remoteok.com	0/0	0/0	6/10	6/10	0.4	search on kept cards	76	1.33
+2026-11-14 20:47	48bcd1b	openlibrary.org	0/0	0/0	10/12	11/12	0.4	search on kept cards	98	0.53
+2026-11-14 20:48	48bcd1b	themoviedb.org	0/0	0/0	8/11	8/11	0.5	search on kept cards	181	1.45
+2026-11-14 20:48	48bcd1b	remoteok.com	0/0	0/0	6/10	6/10	0.4	search on kept cards	86	1.33
+2026-11-14 20:49	48bcd1b	openlibrary.org	0/0	0/0	11/12	12/12	0.4	search on kept cards	110	0.53
+2026-11-14 20:49	48bcd1b+	themoviedb.org	0/0	0/0	9/11	9/11	0.4	re-rank prompt	192	1.46
+2026-11-14 20:50	48bcd1b+	remoteok.com	0/0	0/0	6/10	6/10	0.4	re-rank prompt	96	1.33
+2026-11-14 20:50	48bcd1b+	openlibrary.org	0/0	0/0	11/12	11/12	0.4	re-rank prompt	122	0.53
+2026-11-14 20:51	48bcd1b+	ycombinator.com	0/0	0/0	11/11	11/11	0.4	re-rank prompt	183	2.24
+2026-11-15 00:31	31fb89c	remoteok.com	4/9	3/5	6/10	6/10	9.3	re-rank, pacing, tie fix	86	1.45
+2026-11-15 01:12	31fb89c	remoteok.com	1/2	0/0	0/0	0/0	2.7	detail actions by job id	8	0.08
+2026-11-15 01:18	31fb89c+	themoviedb.org	35/36	4/5	10/11	10/11	56.2	re-rank, pacing, tie fix	233	2.21
+2026-11-15 01:20	31fb89c+	remoteok.com	1/1	0/0	0/0	0/0	0.9	tags read from the job page	4	0.04
+2026-11-15 01:30	0cc3080+	themoviedb.org	3/3	0/0	0/0	0/0	5.1	list pages read from HTML first	17	0.21
+2026-11-15 01:34	2a8b14e	remoteok.com	0/3	0/0	0/0	0/0	3.0	re-record the last three	17	0.38
+2026-11-15 01:41	2a8b14e+	remoteok.com	1/1	0/0	0/0	0/0	1.2	input case	5	0.07
+2026-11-15 02:29	918fea2	remoteok.com	7/9	4/5	7/10	7/10	8.7	fixes through fdb2361	79	1.02
+2026-11-15 03:16	918fea2	themoviedb.org	36/36	4/5	10/11	10/11	56.1	fixes through fdb2361	232	2.23
+2026-11-15 03:18	918fea2+	remoteok.com	0/0	0/0	8/10	8/10	0.4	no-ids answer	89	1.02
+2026-11-15 03:19	918fea2+	themoviedb.org	0/0	0/0	10/11	10/11	0.5	no-ids answer	243	2.23
+2026-11-15 03:19	918fea2+	openlibrary.org	0/0	0/0	11/12	11/12	0.4	no-ids answer	134	0.54
+2026-11-15 03:20	918fea2+	ycombinator.com	0/0	0/0	11/11	11/11	0.4	no-ids answer	194	2.24
+2026-11-15 03:38	a4dc5ff	openlibrary.org	7/10	0/5	6/12	6/12	17.4	fixes through 9564eef	72	0.42
+2026-11-15 06:40	cf4fb44	openlibrary.org	0/0	5/5	6/12	6/12	1.5	compound on kept cards	111	0.82
+2026-11-15 08:53	be8cb5b	openlibrary.org	1/4	0/5	3/12	3/12	13.7	second run today	58	0.25

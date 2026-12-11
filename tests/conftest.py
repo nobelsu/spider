@@ -69,3 +69,18 @@ def fixture_card(site_url: str) -> dict[str, Any]:
 
 def hits(site_url: str) -> dict[str, int]:
     return httpx.get(f"{site_url}/_admin/hits").json()
+
+
+@pytest.fixture(autouse=True)
+def _no_search_reranking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Search re-ranking calls Claude when a key is set; tests pass a fake client instead."""
+    monkeypatch.setenv("SEARCH_RERANK", "0")
+
+
+@pytest.fixture(autouse=True)
+def _no_pacing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test sites answer at once; the pacer's own tests set their gap."""
+    from spider.run.pacing import PACER
+
+    monkeypatch.setenv("SITE_GAP_S", "0")
+    PACER._sites.clear()

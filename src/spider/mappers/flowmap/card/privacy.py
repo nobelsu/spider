@@ -3,7 +3,8 @@
 Every action keeps examples (the values it was mapped with) that are replayed to check it still works, and a
 card is shared by everyone. So before a card is saved, each new action's example values are checked:
 
-1. rules: an email address or a phone number is always personal;
+1. rules: an email address or a phone number is always personal; a date, a time, a number or a yes/no is
+   never personal on its own (a travel date or a page size identifies nobody), so it isn't sent to Claude;
 2. Claude (low effort, when an API key is set): for each value, in the context of the action, is it about a
    private individual (their profile id, username, name, order number...)? If so, a public replacement: a
    well-known company, a public figure's page, a common search term.
@@ -23,7 +24,6 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import os
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -31,15 +31,21 @@ from urllib.parse import quote, unquote, urlsplit
 
 from spider.card import validate_card
 from spider.jobs.heal import example_passes
-from spider.mappers.flowmap.infer.label import DEFAULT_MODEL, FALLBACK_BETA, FALLBACK_MODELS
+from spider.mappers.flowmap.infer.label import FALLBACK_BETA, FALLBACK_MODELS, claude_client, model_for
 from spider.mappers.flowmap.record.agent import _get, _has_credentials, _tool
 from spider.run.executor import Executor
 
 log = logging.getLogger(__name__)
 
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", re.I)
-PHONE = re.compile(r"^\+?[\d\s().-]{8,}$")
+# A phone number is written as one: a leading + or 0, or digits split by spaces, dashes, dots or brackets. A
+# bare run of digits is an id (a 13-digit ISBN, an 8-digit post id), not a phone number.
+PHONE = re.compile(r"^(?=.*[+\s().-]|0)\+?[\d\s().-]{8,}$")
 NAME = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$")
+TIME = re.compile(r"^\d{1,2}:\d{2}(:\d{2})?$")
+NUMBER = re.compile(r"^-?\d{1,6}(\.\d+)?$")  # longer digit runs can be account or member numbers
+FLAGS = {"true", "false", "yes", "no", "on", "off"}
 
 CHECK_TOOL = _tool(
     "check_examples",
@@ -92,7 +98,10 @@ it, and its examples are replayed now and then to check the action still works.
 
 Example values: say whether each identifies or is about a private individual: a person's profile id or
 username, their name, email, phone, address, an order or account number. Public things are fine: companies,
-organisations, products, places, topics, search terms, and the public pages of well-known public figures.
+organisations, products, places, topics, search terms, dates, prices, settings, and the public pages of
+well-known public figures; so are the ids of public things (a book's ISBN, a post's, film's or product's
+number, a public list's id). A value only counts as personal if it would point to a particular private
+person.
 For each personal value give a replacement of the same kind and format that is public, so the action still
 works with it: for a person's profile id, the profile id of a very well-known public figure on that site; for
 a person's name in a search, a common topic.
@@ -116,8 +125,17 @@ class PrivacyReport:
 
 
 def by_rule(value: str) -> bool:
-    """Personal whatever the context: an email address or a phone number."""
+    """Personal whatever the context: an email address or a phone number (not a date such as 2026-12-04,
+    which has a phone number's characters)."""
+    if never_personal(value):
+        return False
     return bool(EMAIL.search(value) or PHONE.match(value.strip()))
+
+
+def never_personal(value: str) -> bool:
+    """Identifies nobody on its own, whatever the context: a date, a time, a short number or a yes/no."""
+    v = value.strip()
+    return bool(DATE.match(v) or TIME.match(v) or NUMBER.match(v) or v.lower() in FLAGS)
 
 
 async def public_examples(
@@ -135,8 +153,13 @@ async def public_examples(
     if use_llm is None:
         use_llm = client is not None or _has_credentials()
     for action in [a for a in card["actions"] if a["name"] in names and a.get("examples")]:
-        values = {k: str(v) for ex in action["examples"] for k, v in ex["params"].items() if v is not None}
-        fixed = literals(action)
+        values = {
+            k: str(v)
+            for ex in action["examples"]
+            for k, v in ex["params"].items()
+            if v is not None and not never_personal(str(v))
+        }
+        fixed = [v for v in literals(action) if not never_personal(v)]
         personal = {k: "" for k, v in values.items() if by_rule(v)}
         own: dict[str, tuple[str, str]] = {
             v: ("", "") for v in fixed if by_rule(v)
@@ -150,8 +173,14 @@ async def public_examples(
                 log.warning("checking %s for personal data failed: %s", action["name"], type(e).__name__)
         if not personal and not own:
             continue
-        if any(not v for v in personal.values()) or any(not p or not r for p, r in own.values()):
-            report.dropped[action["name"]] = "it would hold personal data, with no public stand-in"
+        stuck = sorted(k for k, v in personal.items() if not v) + sorted(
+            p or "a fixed value" for p, r in own.values() if not p or not r
+        )
+        if stuck:
+            report.dropped[action["name"]] = (
+                f"it would hold personal data ({', '.join(stuck)}), with no public stand-in"
+            )
+            log.info("%s: not saved: personal data with no public stand-in in %s", action["name"], stuck)
             continue
         changed = templated(action, own)
         min_items = action["examples"][0].get("min_items", 1)
@@ -258,10 +287,8 @@ async def _ask(
     client: Any, card: dict[str, Any], action: dict[str, Any], values: dict[str, str], fixed: list[str]
 ) -> tuple[dict[str, str], dict[str, tuple[str, str]]]:
     if client is None:
-        import anthropic
-
-        client = anthropic.AsyncAnthropic()
-    model = os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL
+        client = claude_client()
+    model = model_for("privacy")
     content = (
         f"Site: {card['domain']}\nAction: {action['name']}: {action.get('description', '')}\n"
         f"Example values:\n{json.dumps(values, indent=1)}\n"

@@ -1,0 +1,583 @@
+{
+ "site": "google.com",
+ "url": "https://www.google.com/travel/flights",
+ "kind": "hard",
+ "actions": [
+  {
+   "name": "search_flights",
+   "url": "https://www.google.com/travel/flights",
+   "task": "Search flights between two places for given dates (round trip, or one way when return_date is empty), with passenger count and cabin class. Each result shows the airline(s), departure and arrival times, total duration, number of stops with layover airports, emissions estimate, and price.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "return_date": "2027-09-17",
+    "passengers": 1,
+    "cabin": "Economy"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "San Francisco",
+      "destination": "Tokyo",
+      "depart_date": "2027-10-05",
+      "return_date": "2027-10-15",
+      "passengers": 2,
+      "cabin": "Economy"
+     },
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "origin": "Chicago",
+      "destination": "Miami",
+      "depart_date": "2027-11-02",
+      "passengers": 1,
+      "cabin": "Business",
+      "return_date": "2027-09-17"
+     },
+     "contains": [
+      "MIA"
+     ],
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "search_multi_city",
+   "url": "https://www.google.com/travel/flights",
+   "task": "Search a multi-city itinerary made of several legs, each with an origin, destination and date. Results list combined options for the first leg with airline, times, stops and total price.",
+   "map_inputs": {
+    "origin_1": "Boston",
+    "destination_1": "Paris",
+    "date_1": "2027-09-12",
+    "origin_2": "Rome",
+    "destination_2": "Boston",
+    "date_2": "2027-09-22"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin_1": "Los Angeles",
+      "destination_1": "Sydney",
+      "date_1": "2027-12-01",
+      "origin_2": "Auckland",
+      "destination_2": "Los Angeles",
+      "date_2": "2027-12-15"
+     },
+     "min_items": 2
+    },
+    {
+     "inputs": {
+      "origin_1": "London",
+      "destination_1": "Madrid",
+      "date_1": "2027-10-03",
+      "origin_2": "Barcelona",
+      "destination_2": "London",
+      "date_2": "2027-10-08"
+     },
+     "contains": [
+      "MAD"
+     ],
+     "min_items": 2
+    }
+   ]
+  },
+  {
+   "name": "filter_flight_results",
+   "task": "Narrow the flight results of a search by stops, airlines/alliances, bags, max price, departure/arrival time windows, max duration, and connecting airports. Results show only the matching flights with airline, times, stops and price.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "return_date": "2027-09-17",
+    "stops": "Nonstop only",
+    "airlines": "British Airways",
+    "depart_time_range": "06:00-12:00",
+    "max_duration_hours": "6",
+    "max_price": "200"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "San Francisco",
+      "destination": "Tokyo",
+      "depart_date": "2027-10-05",
+      "return_date": "2027-10-15",
+      "stops": "Nonstop only",
+      "airlines": "United",
+      "depart_time_range": "06:00-12:00",
+      "max_duration_hours": "6",
+      "max_price": "200"
+     },
+     "contains": [
+      "United",
+      "Nonstop"
+     ]
+    },
+    {
+     "inputs": {
+      "origin": "Chicago",
+      "destination": "Miami",
+      "depart_date": "2027-11-02",
+      "stops": "1 stop or fewer",
+      "max_price": "200",
+      "max_duration_hours": "6",
+      "return_date": "2027-09-17",
+      "airlines": "British Airways",
+      "depart_time_range": "06:00-12:00"
+     },
+     "contains": [
+      "MIA"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sort_flight_results",
+   "task": "Re-order flight search results by Top flights, Price, Departure time, Arrival time, Duration, or Emissions. Results show the same flights in the chosen order.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "return_date": "2027-09-17",
+    "sort_by": "Price"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "Seattle",
+      "destination": "Denver",
+      "depart_date": "2027-10-20",
+      "sort_by": "Duration",
+      "return_date": "2027-09-17"
+     },
+     "contains": [
+      "DEN"
+     ],
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "origin": "Paris",
+      "destination": "Berlin",
+      "depart_date": "2027-11-14",
+      "return_date": "2027-11-17",
+      "sort_by": "Departure time"
+     },
+     "contains": [
+      "BER"
+     ],
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "show_more_flights",
+   "task": "Expand the results list beyond the top flights to page through all other flights for the search. Each extra row shows airline, times, duration, stops and price.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "return_date": "2027-09-17"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "Atlanta",
+      "destination": "Cancun",
+      "depart_date": "2027-12-20",
+      "return_date": "2027-12-27"
+     },
+     "contains": [
+      "CUN"
+     ],
+     "min_items": 5
+    },
+    {
+     "inputs": {
+      "origin": "Toronto",
+      "destination": "Vancouver",
+      "depart_date": "2027-10-10",
+      "return_date": "2027-09-17"
+     },
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "view_flight_details",
+   "task": "Open one flight from a search's results to see its full itinerary: each segment's flight number, aircraft, departure/arrival airports and times, layover durations, legroom, amenities (Wi‑Fi, power), and emissions.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "return_date": "2027-09-17",
+    "result_index": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "San Francisco",
+      "destination": "Tokyo",
+      "depart_date": "2027-10-05",
+      "return_date": "2027-10-15",
+      "result_index": 1
+     }
+    },
+    {
+     "inputs": {
+      "origin": "Chicago",
+      "destination": "Miami",
+      "depart_date": "2027-11-02",
+      "result_index": 2,
+      "return_date": "2027-09-17"
+     }
+    }
+   ]
+  },
+  {
+   "name": "view_return_flights",
+   "task": "After choosing a departing flight on a round trip, list the return flights available to pair with it, each with airline, times, stops and the round-trip total price.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "return_date": "2027-09-17",
+    "departing_result_index": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "Boston",
+      "destination": "Dublin",
+      "depart_date": "2027-09-25",
+      "return_date": "2027-10-02",
+      "departing_result_index": 1
+     },
+     "contains": [
+      "DUB"
+     ],
+     "min_items": 2
+    },
+    {
+     "inputs": {
+      "origin": "Los Angeles",
+      "destination": "Honolulu",
+      "depart_date": "2027-11-08",
+      "return_date": "2027-11-15",
+      "departing_result_index": 2
+     },
+     "min_items": 2
+    }
+   ]
+  },
+  {
+   "name": "view_booking_options",
+   "task": "For a selected itinerary, list where it can be booked: each airline or online travel agency with its price, fare type (e.g. Basic Economy, Main Cabin) and baggage notes.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "result_index": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "Chicago",
+      "destination": "Miami",
+      "depart_date": "2027-11-02",
+      "result_index": 1
+     }
+    },
+    {
+     "inputs": {
+      "origin": "Seattle",
+      "destination": "Denver",
+      "depart_date": "2027-10-20",
+      "result_index": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "view_price_insights",
+   "task": "Show price insights for a route and dates: whether current prices are low/typical/high, the typical price range, and the price history graph.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "return_date": "2027-09-17"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "San Francisco",
+      "destination": "Tokyo",
+      "depart_date": "2027-10-05",
+      "return_date": "2027-10-15"
+     }
+    },
+    {
+     "inputs": {
+      "origin": "Atlanta",
+      "destination": "Cancun",
+      "depart_date": "2027-12-20",
+      "return_date": "2027-12-27"
+     }
+    }
+   ]
+  },
+  {
+   "name": "view_date_grid",
+   "task": "Show the date grid / price graph for a route: the cheapest price for each combination of nearby departure and return dates, to find cheaper days to fly.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "depart_date": "2027-09-10",
+    "return_date": "2027-09-17"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "Boston",
+      "destination": "Dublin",
+      "depart_date": "2027-09-25",
+      "return_date": "2027-10-02"
+     },
+     "min_items": 7
+    },
+    {
+     "inputs": {
+      "origin": "Los Angeles",
+      "destination": "Honolulu",
+      "depart_date": "2027-11-08",
+      "return_date": "2027-11-15"
+     },
+     "min_items": 7
+    }
+   ]
+  },
+  {
+   "name": "view_calendar_prices",
+   "task": "Open the departure date calendar for a route to see the lowest price shown on each day of the month(s).",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London",
+    "month": "2027-09",
+    "trip_type": "Round trip"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "Chicago",
+      "destination": "Miami",
+      "month": "2027-11",
+      "trip_type": "One way"
+     }
+    },
+    {
+     "inputs": {
+      "origin": "Paris",
+      "destination": "Berlin",
+      "month": "2027-10",
+      "trip_type": "Round trip"
+     }
+    }
+   ]
+  },
+  {
+   "name": "explore_destinations",
+   "url": "https://www.google.com/travel/explore",
+   "task": "Explore destinations from an origin on a map, optionally for flexible dates (weekend, 1 week, 2 weeks in a given month), with max price, stops and interest filters. Each result shows the destination city, cheapest price, dates, flight duration and stops.",
+   "map_inputs": {
+    "origin": "New York",
+    "when": "1 week in January",
+    "stops": "Any",
+    "max_price": "150",
+    "interest": "Beaches"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "London",
+      "when": "Weekend in November",
+      "max_price": "150",
+      "stops": "Nonstop",
+      "interest": "Beaches"
+     },
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "origin": "Los Angeles",
+      "when": "2 weeks in December",
+      "stops": "Any",
+      "interest": "Beaches",
+      "max_price": "150"
+     },
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "view_destination_details",
+   "url": "https://www.google.com/travel/explore",
+   "task": "Open one destination from explore results to see its cheapest flights, dates, airlines, duration, and hotel price estimate.",
+   "map_inputs": {
+    "origin": "New York",
+    "when": "1 week in January",
+    "destination": "Lisbon"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "London",
+      "when": "Weekend in November",
+      "destination": "Amsterdam"
+     },
+     "contains": [
+      "Amsterdam"
+     ]
+    },
+    {
+     "inputs": {
+      "origin": "Los Angeles",
+      "when": "2 weeks in December",
+      "destination": "Cancun"
+     }
+    }
+   ]
+  },
+  {
+   "name": "view_cheap_flights_from_city",
+   "url": "https://www.google.com/travel/flights",
+   "task": "View Google Flights' popular/cheap flight suggestions from an origin city (the 'Find cheap flights from X' section), each with destination, dates, price and duration.",
+   "map_inputs": {
+    "origin": "New York"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "Chicago"
+     },
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "origin": "London"
+     },
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "view_route_info",
+   "task": "Open the airline-route info page for a route (e.g. 'Flights from New York to London') showing the airlines flying it, nonstop availability, typical durations, cheapest month, and popular airports.",
+   "map_inputs": {
+    "origin": "New York",
+    "destination": "London"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "origin": "Los Angeles",
+      "destination": "Tokyo"
+     },
+     "contains": [
+      "Tokyo"
+     ]
+    },
+    {
+     "inputs": {
+      "origin": "Chicago",
+      "destination": "Miami"
+     },
+     "contains": [
+      "Miami"
+     ]
+    }
+   ]
+  }
+ ],
+ "compound": [
+  {
+   "task": "Search round-trip flights from San Francisco to Tokyo for Oct 5–15, filter to nonstop only, and open the first flight's details to give the flight number and arrival airport.",
+   "expect": [
+    "(?i)nonstop",
+    "(?i)(NRT|HND|Narita|Haneda)",
+    "[A-Z0-9]{2}\\s?\\d{1,4}"
+   ]
+  },
+  {
+   "task": "Find one-way flights from Chicago to Miami on Nov 2, sort by price, open the cheapest, and list where it can be booked.",
+   "expect": [
+    "(?i)(ORD|MDW)",
+    "(?i)MIA",
+    "\\$\\d+"
+   ]
+  },
+  {
+   "task": "Explore destinations from London for a weekend in November under £150 nonstop, pick Amsterdam, and report the cheapest dates and airline.",
+   "expect": [
+    "(?i)Amsterdam",
+    "(?i)AMS",
+    "£\\d+"
+   ]
+  },
+  {
+   "task": "Search New York to London Sep 10–17, check price insights, then use the date grid to find a cheaper date pair.",
+   "expect": [
+    "(?i)(low|typical|high)",
+    "(?i)(LHR|LGW|London)",
+    "\\$\\d+"
+   ]
+  }
+ ],
+ "search": [
+  {
+   "query": "cheap flights nyc to london next month",
+   "expect": "search_flights"
+  },
+  {
+   "query": "only nonstop flights on united",
+   "expect": "filter_flight_results"
+  },
+  {
+   "query": "order flights by shortest duration",
+   "expect": "sort_flight_results"
+  },
+  {
+   "query": "what plane and legroom is on this flight",
+   "expect": "view_flight_details"
+  },
+  {
+   "query": "which days are cheapest to fly",
+   "expect": "view_date_grid"
+  },
+  {
+   "query": "where can I go from LA for under $300",
+   "expect": "explore_destinations"
+  },
+  {
+   "query": "fly into paris and out of rome",
+   "expect": "search_multi_city"
+  },
+  {
+   "query": "are prices low right now for this route",
+   "expect": "view_price_insights"
+  },
+  {
+   "query": "which sites sell this ticket",
+   "expect": "view_booking_options"
+  },
+  {
+   "query": "check in online and pick my seat",
+   "expect": null
+  },
+  {
+   "query": "rent a car at the airport",
+   "expect": null
+  }
+ ]
+}

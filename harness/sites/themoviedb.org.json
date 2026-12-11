@@ -1,0 +1,923 @@
+{
+ "site": "themoviedb.org",
+ "url": "https://www.themoviedb.org/",
+ "kind": "list-to-detail",
+ "actions": [
+  {
+   "name": "search_all",
+   "task": "Search the whole site (movies, TV shows, people, collections, keywords, companies) by text. Each result shows the title or name, poster or photo, release or air date, and a short overview.",
+   "url": "https://www.themoviedb.org/search",
+   "map_inputs": {
+    "query": "Fight Club"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "query": "Breaking Bad"
+     },
+     "contains": [
+      "Breaking Bad"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "query": "Inception"
+     },
+     "contains": [
+      "Inception"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_movies",
+   "task": "Search movies only by title, with paging. Each result shows the movie title, poster, release date and overview.",
+   "url": "https://www.themoviedb.org/search/movie",
+   "map_inputs": {
+    "query": "The Matrix",
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "query": "Inception",
+      "page": "1"
+     },
+     "contains": [
+      "Inception"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "query": "Jurassic Park",
+      "page": "1"
+     },
+     "contains": [
+      "Jurassic Park"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_tv_shows",
+   "task": "Search TV shows only by title, with paging. Each result shows the show name, poster, first air date and overview.",
+   "url": "https://www.themoviedb.org/search/tv",
+   "map_inputs": {
+    "query": "Breaking Bad",
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "query": "Game of Thrones",
+      "page": "1"
+     },
+     "contains": [
+      "Game of Thrones"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "query": "The Office",
+      "page": "1"
+     },
+     "contains": [
+      "The Office"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_people",
+   "task": "Search people (actors, directors, crew) by name. Each result shows the name, photo, department and known-for titles.",
+   "url": "https://www.themoviedb.org/search/person",
+   "map_inputs": {
+    "query": "Tom Hanks",
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "query": "Brad Pitt",
+      "page": "1"
+     },
+     "contains": [
+      "Brad Pitt"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "query": "Meryl Streep",
+      "page": "1"
+     },
+     "contains": [
+      "Meryl Streep"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_collections",
+   "task": "Search movie collections (franchises) by name. Each result shows collection name, poster and overview.",
+   "url": "https://www.themoviedb.org/search/collection",
+   "map_inputs": {
+    "query": "Harry Potter"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "query": "Star Wars"
+     },
+     "contains": [
+      "Star Wars"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "query": "James Bond"
+     },
+     "contains": [
+      "James Bond"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_keywords",
+   "task": "Search keywords (tags) by text. Each result is a keyword name linking to the movies tagged with it.",
+   "url": "https://www.themoviedb.org/search/keyword",
+   "map_inputs": {
+    "query": "time travel"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "query": "superhero"
+     },
+     "contains": [
+      "superhero"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "query": "heist"
+     },
+     "contains": [
+      "heist"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "search_companies",
+   "task": "Search production companies by name. Each result shows company name and logo.",
+   "url": "https://www.themoviedb.org/search/company",
+   "map_inputs": {
+    "query": "Pixar"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "query": "Warner Bros"
+     },
+     "contains": [
+      "Warner Bros"
+     ],
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "query": "A24"
+     },
+     "contains": [
+      "A24"
+     ],
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "list_now_playing_movies",
+   "task": "List movies now playing in theaters, paged. Each card shows title, poster, release date and user score.",
+   "url": "https://www.themoviedb.org/movie/now-playing",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "page": "3"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "list_upcoming_movies",
+   "task": "List upcoming movie releases, paged. Each card shows title, poster and release date.",
+   "url": "https://www.themoviedb.org/movie/upcoming",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "1"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "list_top_rated_movies",
+   "task": "List highest rated movies, paged. Each card shows title, poster, release date and user score.",
+   "url": "https://www.themoviedb.org/movie/top-rated",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "page": "5"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "list_tv_airing_today",
+   "task": "List TV shows with an episode airing today, paged. Each card shows name, poster, first air date and score.",
+   "url": "https://www.themoviedb.org/tv/airing-today",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "1"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "list_tv_on_the_air",
+   "task": "List TV shows currently airing (next 7 days), paged.",
+   "url": "https://www.themoviedb.org/tv/on-the-air",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "page": "3"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "list_top_rated_tv",
+   "task": "List highest rated TV shows, paged. Each card shows name, poster, first air date and score.",
+   "url": "https://www.themoviedb.org/tv/top-rated",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "page": "4"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "list_popular_people",
+   "task": "List popular people, paged. Each card shows name, photo and known-for titles.",
+   "url": "https://www.themoviedb.org/person",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "page": "3"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "get_movie_details",
+   "task": "Open a movie page by TMDB id: title, year, certification, runtime, genres, user score, tagline, overview, director/writers, top billed cast, status, budget, revenue, keywords, recommendations.",
+   "url": "https://www.themoviedb.org/movie",
+   "map_inputs": {
+    "movie_id": "550"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "movie_id": "603"
+     }
+    },
+    {
+     "inputs": {
+      "movie_id": "27205"
+     }
+    }
+   ]
+  },
+  {
+   "name": "get_movie_cast_crew",
+   "task": "Full cast and crew list for a movie. Each entry shows person name, character or job, and department.",
+   "url": "https://www.themoviedb.org/movie",
+   "map_inputs": {
+    "movie_id": "550"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "movie_id": "603"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "movie_id": "27205"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "get_movie_reviews",
+   "task": "User reviews of a movie. Each review shows author, rating, date and text.",
+   "url": "https://www.themoviedb.org/movie",
+   "map_inputs": {
+    "movie_id": "550"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "movie_id": "603"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "movie_id": "27205"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "get_movie_videos",
+   "task": "Trailers, teasers and clips for a movie. Each shows video name, type and site.",
+   "url": "https://www.themoviedb.org/movie",
+   "map_inputs": {
+    "movie_id": "550"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "movie_id": "603"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "movie_id": "27205"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "get_movie_release_dates",
+   "task": "Release dates per country for a movie, with certification and release type.",
+   "url": "https://www.themoviedb.org/movie",
+   "map_inputs": {
+    "movie_id": "550"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "movie_id": "603"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "movie_id": "27205"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "get_movie_watch_providers",
+   "task": "Where to watch a movie (stream, rent, buy) in a given country, from JustWatch data.",
+   "url": "https://www.themoviedb.org/movie",
+   "map_inputs": {
+    "movie_id": "550",
+    "country": "US"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "movie_id": "603",
+      "country": "US"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "movie_id": "27205",
+      "country": "GB"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "get_tv_details",
+   "task": "Open a TV show page by id: name, years, genres, score, overview, creators, top cast, current season, status, network, type, keywords.",
+   "url": "https://www.themoviedb.org/tv",
+   "map_inputs": {
+    "tv_id": "1396"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "tv_id": "1399"
+     }
+    },
+    {
+     "inputs": {
+      "tv_id": "2316"
+     }
+    }
+   ]
+  },
+  {
+   "name": "list_tv_seasons",
+   "task": "All seasons of a TV show. Each shows season name, year, episode count and overview.",
+   "url": "https://www.themoviedb.org/tv",
+   "map_inputs": {
+    "tv_id": "1396"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "tv_id": "1399"
+     },
+     "min_items": 8
+    },
+    {
+     "inputs": {
+      "tv_id": "2316"
+     },
+     "min_items": 9
+    }
+   ]
+  },
+  {
+   "name": "get_tv_season_episodes",
+   "task": "Episodes of a given TV season. Each shows episode number, title, air date, runtime, score and overview.",
+   "url": "https://www.themoviedb.org/tv",
+   "map_inputs": {
+    "tv_id": "1396",
+    "season_number": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "tv_id": "1399",
+      "season_number": "1"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "tv_id": "1396",
+      "season_number": "5"
+     },
+     "min_items": 16
+    }
+   ]
+  },
+  {
+   "name": "get_tv_episode_details",
+   "task": "Detail of one TV episode: title, air date, overview, director, writer, guest stars.",
+   "url": "https://www.themoviedb.org/tv",
+   "map_inputs": {
+    "tv_id": "1396",
+    "season_number": "1",
+    "episode_number": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "tv_id": "1399",
+      "season_number": "1",
+      "episode_number": "1"
+     }
+    },
+    {
+     "inputs": {
+      "tv_id": "1396",
+      "season_number": "5",
+      "episode_number": "16"
+     }
+    }
+   ]
+  },
+  {
+   "name": "get_tv_cast_crew",
+   "task": "Full series cast and crew for a TV show, with characters, episode counts and jobs.",
+   "url": "https://www.themoviedb.org/tv",
+   "map_inputs": {
+    "tv_id": "1396"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "tv_id": "1399"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "tv_id": "2316"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "get_person_details",
+   "task": "Person page by id: name, biography, known for department, birthday, place of birth, gender, known-for titles and acting/crew credits by year.",
+   "url": "https://www.themoviedb.org/person",
+   "map_inputs": {
+    "person_id": "31"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "person_id": "287"
+     }
+    },
+    {
+     "inputs": {
+      "person_id": "5064"
+     }
+    }
+   ]
+  },
+  {
+   "name": "get_collection_details",
+   "task": "Collection (franchise) page: overview and list of its movies with release dates and posters.",
+   "url": "https://www.themoviedb.org/collection",
+   "map_inputs": {
+    "collection_id": "1241"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "collection_id": "10"
+     },
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "collection_id": "86311"
+     },
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "list_keyword_movies",
+   "task": "Movies tagged with a keyword, paged. Each shows title, poster, release date and overview.",
+   "url": "https://www.themoviedb.org/keyword",
+   "map_inputs": {
+    "keyword_id": "4379",
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "keyword_id": "9715",
+      "page": "1"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "keyword_id": "10051",
+      "page": "1"
+     },
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "list_genre_movies",
+   "task": "Movies in a genre, paged. Each shows title, poster, release date and overview.",
+   "url": "https://www.themoviedb.org/genre",
+   "map_inputs": {
+    "genre_id": "28",
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "genre_id": "35",
+      "page": "1"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "genre_id": "27",
+      "page": "2"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "get_company_details",
+   "task": "Production company page: name, headquarters, homepage, and its movies.",
+   "url": "https://www.themoviedb.org/company",
+   "map_inputs": {
+    "company_id": "3"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "company_id": "41077"
+     }
+    },
+    {
+     "inputs": {
+      "company_id": "174"
+     }
+    }
+   ]
+  },
+  {
+   "name": "list_popular_awards",
+   "task": "Popular awards ceremonies (Oscars, Golden Globes, etc). Each shows the award name and logo.",
+   "url": "https://www.themoviedb.org/award",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "1"
+     },
+     "min_items": 5
+    },
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "list_upcoming_awards",
+   "task": "Upcoming award ceremonies with dates.",
+   "url": "https://www.themoviedb.org/award/upcoming",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "1"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "list_discussions",
+   "task": "Recent community discussions on movies and TV, with subject, item, status, replies and last reply.",
+   "url": "https://www.themoviedb.org/discuss",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "2"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "page": "3"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "list_movie_discussions",
+   "task": "Discussions about a specific movie: subject, status, replies, last reply.",
+   "url": "https://www.themoviedb.org/movie",
+   "map_inputs": {
+    "movie_id": "550"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "movie_id": "603"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "movie_id": "27205"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "view_leaderboard",
+   "task": "Contributor leaderboard: top editors all time and this week, with edit counts.",
+   "url": "https://www.themoviedb.org/leaderboard",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "1"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "browse_support_forums",
+   "task": "Support forum topics list with subject, replies and last post.",
+   "url": "https://www.themoviedb.org/talk",
+   "map_inputs": {
+    "page": "1"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": "1"
+     },
+     "min_items": 10
+    }
+   ]
+  }
+ ],
+ "compound": [
+  {
+   "task": "Search movies for 'Fight Club', open the 1999 film's details, and report its director and release year.",
+   "expect": [
+    "David Fincher",
+    "1999"
+   ]
+  },
+  {
+   "task": "Search TV shows for 'Breaking Bad', open the show, list its seasons, and give the title of the final episode of season 5.",
+   "expect": [
+    "Felina",
+    "Vince Gilligan|5 Seasons|Season 5"
+   ]
+  },
+  {
+   "task": "Search people for 'Tom Hanks', open his profile, and state his birthplace and birth year.",
+   "expect": [
+    "Concord, California",
+    "1956"
+   ]
+  },
+  {
+   "task": "Search movies for 'The Matrix', open the 1999 movie, then open its full cast and name the actor who plays Neo.",
+   "expect": [
+    "Keanu Reeves",
+    "Neo"
+   ]
+  },
+  {
+   "task": "Search collections for 'Harry Potter', open the collection, and name the first film in it.",
+   "expect": [
+    "Philosopher's Stone|Sorcerer's Stone",
+    "2001"
+   ]
+  }
+ ],
+ "search": [
+  {
+   "query": "find a film by its title",
+   "expect": "search_movies"
+  },
+  {
+   "query": "who played in Inception full cast list",
+   "expect": "get_movie_cast_crew"
+  },
+  {
+   "query": "best rated movies of all time",
+   "expect": "list_top_rated_movies"
+  },
+  {
+   "query": "what TV shows have new episodes today",
+   "expect": "list_tv_airing_today"
+  },
+  {
+   "query": "episode list for season 2 of a series",
+   "expect": "get_tv_season_episodes"
+  },
+  {
+   "query": "actor biography and birthday",
+   "expect": "get_person_details"
+  },
+  {
+   "query": "movies coming out soon in cinemas",
+   "expect": "list_upcoming_movies"
+  },
+  {
+   "query": "where can I stream this movie",
+   "expect": "get_movie_watch_providers"
+  },
+  {
+   "query": "all films in the Star Wars franchise",
+   "expect": "get_collection_details"
+  },
+  {
+   "query": "buy cinema tickets for tonight's showing",
+   "expect": null
+  },
+  {
+   "query": "download the full movie in HD",
+   "expect": null
+  }
+ ]
+}

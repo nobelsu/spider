@@ -27,9 +27,64 @@ from spider.mappers.flowmap.record.flows import Flow
 log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "claude-opus-5-5"
+# The model for each Claude step: the agent steps that drive a browser or plan a site need the strongest
+# model; labelling an inferred action and checking examples for personal data are short structured answers
+# that a cheaper model gives as well. ANTHROPIC_MODEL_<STEP> (e.g. ANTHROPIC_MODEL_LABEL) picks one step's
+# model, ANTHROPIC_MODEL every step's.
+STEP_MODELS = {
+    "record": DEFAULT_MODEL,
+    "explore": DEFAULT_MODEL,
+    "label": "claude-sonnet-5-5",
+    "privacy": "claude-sonnet-5-5",
+    "frontdoor": "claude-sonnet-5-5",
+}
 # Models that take server-side refusal fallbacks (fallbacks: "default").
 FALLBACK_MODELS = {"claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+CALL_TIMEOUT_S = 180  # one Claude call; a stuck one would otherwise hold a map job for an hour
+
+
+def claude_client() -> Any:
+    """The Claude client every flowmap step uses: a call that hangs fails in minutes, retried twice."""
+    import anthropic
+
+    return anthropic.AsyncAnthropic(timeout=CALL_TIMEOUT_S, max_retries=2)
+
+
+def model_for(step: str) -> str:
+    """The model for one Claude step (``STEP_MODELS``), unless the environment names another."""
+    return (
+        os.environ.get(f"ANTHROPIC_MODEL_{step.upper()}")
+        or os.environ.get("ANTHROPIC_MODEL")
+        or STEP_MODELS.get(step, DEFAULT_MODEL)
+    )
+
+
+def cached(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``messages`` with a cache breakpoint on the last block of the last message, so the next call reuses
+    everything up to here (prompt caching). The stored conversation is not changed."""
+    if not messages:
+        return messages
+    last = dict(messages[-1])
+    content = last["content"]
+    blocks = [{"type": "text", "text": content}] if isinstance(content, str) else [dict(b) for b in content]
+    if blocks:
+        blocks[-1]["cache_control"] = {"type": "ephemeral"}
+    last["content"] = blocks
+    return [*messages[:-1], last]
+
+
+def cached_system(text: str) -> list[dict[str, Any]]:
+    return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
+
+
+def cached_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``tools`` with a cache breakpoint after the last one (tools come first in the cached prefix)."""
+    return [*tools[:-1], {**tools[-1], "cache_control": {"type": "ephemeral"}}] if tools else tools
+
+
 FIELD_NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 MAX_FIELDS = 12
 MAX_DESCRIPTION = 400
@@ -241,12 +296,10 @@ async def label(
         use_llm = client is not None or _has_credentials()
     if not use_llm:
         return rule_labels(inferred, flow)
-    model = os.environ.get("ANTHROPIC_MODEL") or DEFAULT_MODEL
+    model = model_for("label")
     try:
         if client is None:
-            import anthropic
-
-            client = anthropic.AsyncAnthropic()
+            client = claude_client()
         kwargs: dict[str, Any] = {
             "model": model,
             "max_tokens": 8000,

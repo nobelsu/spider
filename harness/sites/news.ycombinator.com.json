@@ -1,0 +1,372 @@
+{
+ "site": "ycombinator.com",
+ "url": "https://news.ycombinator.com/",
+ "kind": "server-rendered",
+ "actions": [
+  {
+   "name": "list_front_page",
+   "task": "List the ranked front page stories, with an optional page number. Each result shows rank, title, link, domain, points, submitter, age and comment count.",
+   "url": "https://news.ycombinator.com/news",
+   "map_inputs": {
+    "page": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": 2
+     },
+     "min_items": 20
+    },
+    {
+     "inputs": {
+      "page": 3
+     },
+     "min_items": 20
+    }
+   ]
+  },
+  {
+   "name": "list_newest_stories",
+   "task": "List the newest submissions in time order, with an optional page number. Each result shows title, domain, submitter, age and comments.",
+   "url": "https://news.ycombinator.com/newest",
+   "map_inputs": {
+    "page": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": 2
+     },
+     "min_items": 20
+    },
+    {
+     "inputs": {
+      "page": 1
+     },
+     "min_items": 20
+    }
+   ]
+  },
+  {
+   "name": "list_past_front_page",
+   "task": "Show the front page as it was on a past date (YYYY-MM-DD). Each result shows title, points, submitter and comments.",
+   "url": "https://news.ycombinator.com/front",
+   "map_inputs": {
+    "day": "2026-11-11"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "day": "2025-01-15"
+     },
+     "min_items": 20
+    },
+    {
+     "inputs": {
+      "day": "2024-06-01"
+     },
+     "min_items": 20
+    }
+   ]
+  },
+  {
+   "name": "list_newest_comments",
+   "task": "List the newest comments across the site. Each result shows the author, age, parent story and comment text.",
+   "url": "https://news.ycombinator.com/newcomments",
+   "map_inputs": {
+    "page": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": 2
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "page": 1
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "list_ask_hn",
+   "task": "List Ask HN posts, with an optional page number. Each result shows the title, points, submitter, age and comments.",
+   "url": "https://news.ycombinator.com/ask",
+   "map_inputs": {
+    "page": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": 1
+     },
+     "min_items": 10,
+     "contains": [
+      "Ask HN"
+     ]
+    }
+   ],
+   "note": "2026-11-14: /ask had 27 posts and no page 2 (ask?p=2 is empty), so checks use page 1"
+  },
+  {
+   "name": "list_show_hn",
+   "task": "List Show HN posts, with an optional page number. Each result shows the title, link, points, submitter and comments.",
+   "url": "https://news.ycombinator.com/show",
+   "map_inputs": {
+    "page": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": 2
+     },
+     "min_items": 10,
+     "contains": [
+      "Show HN"
+     ]
+    },
+    {
+     "inputs": {
+      "page": 1
+     },
+     "min_items": 10,
+     "contains": [
+      "Show HN"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "list_jobs",
+   "task": "List job postings from YC companies. Each result shows the job title, company link and age.",
+   "url": "https://news.ycombinator.com/jobs",
+   "map_inputs": {},
+   "checks": [
+    {
+     "inputs": {},
+     "min_items": 10,
+     "contains": [
+      "YC"
+     ]
+    }
+   ],
+   "note": "2026-11-14: jobs pages by a cursor (jobs?next=<id>&n=31); ?p=2 is page 1 again, so no page input"
+  },
+  {
+   "name": "list_best_stories",
+   "task": "List the highest-voted recent stories. Each result shows the title, points, submitter and comments.",
+   "url": "https://news.ycombinator.com/best",
+   "map_inputs": {
+    "page": 1
+   },
+   "checks": [
+    {
+     "inputs": {
+      "page": 1
+     },
+     "min_items": 20
+    },
+    {
+     "inputs": {
+      "page": 2
+     },
+     "min_items": 20
+    }
+   ]
+  },
+  {
+   "name": "list_stories_from_site",
+   "task": "List all stories submitted from a given domain. Each result shows the title, points, submitter, age and comments.",
+   "url": "https://news.ycombinator.com/from",
+   "map_inputs": {
+    "site": "apnews.com"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "site": "rust-lang.org"
+     },
+     "min_items": 10,
+     "contains": [
+      "Rust"
+     ]
+    },
+    {
+     "inputs": {
+      "site": "chipsandcheese.com"
+     },
+     "min_items": 5
+    }
+   ]
+  },
+  {
+   "name": "get_item",
+   "task": "Open a story or comment by id and view its details plus the threaded comments. Shows the title, link, points, submitter, age, text and each comment's author, age and text.",
+   "url": "https://news.ycombinator.com/item",
+   "map_inputs": {
+    "id": "50472038"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "id": "50471668"
+     }
+    },
+    {
+     "inputs": {
+      "id": "50470488"
+     }
+    }
+   ]
+  },
+  {
+   "name": "get_user_profile",
+   "task": "View a user's public profile, which shows their username, creation date, karma and about text.",
+   "url": "https://news.ycombinator.com/user",
+   "map_inputs": {
+    "id": "PaulHoule"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "id": "gumby"
+     },
+     "contains": [
+      "gumby",
+      "karma"
+     ]
+    },
+    {
+     "inputs": {
+      "id": "jefftk"
+     },
+     "contains": [
+      "jefftk",
+      "karma"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "list_user_submissions",
+   "task": "List the stories a user has submitted. Each result shows the title, points, age and comments.",
+   "url": "https://news.ycombinator.com/submitted",
+   "map_inputs": {
+    "id": "PaulHoule"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "id": "gumby"
+     },
+     "min_items": 10
+    },
+    {
+     "inputs": {
+      "id": "adamnemecek"
+     },
+     "min_items": 10
+    }
+   ]
+  },
+  {
+   "name": "list_user_comments",
+   "task": "List the comments a user has posted. Each result shows the comment text, parent story and age.",
+   "url": "https://news.ycombinator.com/threads",
+   "map_inputs": {
+    "id": "PaulHoule"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "id": "gumby"
+     },
+     "min_items": 5,
+     "contains": [
+      "gumby"
+     ]
+    },
+    {
+     "inputs": {
+      "id": "pron"
+     },
+     "min_items": 5,
+     "contains": [
+      "pron"
+     ]
+    }
+   ]
+  }
+ ],
+ "compound": [
+  {
+   "task": "On Hacker News, open the profile of user pg and tell me when the account was created and its karma.",
+   "expect": [
+    "(?i)karma",
+    "(?i)2006|oct"
+   ]
+  },
+  {
+   "task": "On Hacker News, list the stories submitted from rust-lang.org, open the discussion of the first one, and give its title and how many comments it has.",
+   "expect": [
+    "(?i)rust",
+    "(?i)comment"
+   ]
+  },
+  {
+   "task": "On Hacker News, find the newest Ask HN post, open it, and tell me who posted it and its title.",
+   "expect": [
+    "(?i)ask hn"
+   ]
+  }
+ ],
+ "search": [
+  {
+   "query": "what's on hacker news right now",
+   "expect": "list_front_page"
+  },
+  {
+   "query": "latest submissions just posted",
+   "expect": "list_newest_stories"
+  },
+  {
+   "query": "HN front page from last week on a certain date",
+   "expect": "list_past_front_page"
+  },
+  {
+   "query": "show me Ask HN questions",
+   "expect": "list_ask_hn"
+  },
+  {
+   "query": "projects people are showing off",
+   "expect": "list_show_hn"
+  },
+  {
+   "query": "startup job openings at YC companies",
+   "expect": "list_jobs"
+  },
+  {
+   "query": "read the comment thread on a story",
+   "expect": "get_item"
+  },
+  {
+   "query": "how much karma does this user have",
+   "expect": "get_user_profile"
+  },
+  {
+   "query": "all articles submitted from nature.com",
+   "expect": "list_stories_from_site"
+  },
+  {
+   "query": "buy a hacker news t-shirt",
+   "expect": null
+  },
+  {
+   "query": "translate a story into Spanish",
+   "expect": null
+  }
+ ]
+}

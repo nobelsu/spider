@@ -1,0 +1,319 @@
+{
+ "site": "remoteok.com",
+ "url": "https://remoteok.com/",
+ "kind": "filters-and-paging",
+ "actions": [
+  {
+   "name": "search_jobs",
+   "task": "Search remote job listings by keyword (role, skill or tag). Each result shows job title, company, tags, location or region, salary range if given, and how long ago it was posted.",
+   "url": "https://remoteok.com/",
+   "map_inputs": {
+    "query": "python"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "query": "react"
+     },
+     "contains": [
+      "React"
+     ],
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "query": "marketing"
+     },
+     "contains": [
+      "Marketing"
+     ],
+     "min_items": 3
+    }
+   ]
+  },
+  {
+   "name": "browse_jobs_by_category",
+   "task": "Open a tag or category job list (e.g. remote-dev-jobs, remote-design-jobs). Each result shows title, company, tags, location and salary.",
+   "url": "https://remoteok.com/remote-dev-jobs",
+   "map_inputs": {
+    "category": "dev"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "category": "design"
+     },
+     "contains": [
+      "Design"
+     ],
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "category": "customer-support"
+     },
+     "contains": [
+      "Support"
+     ],
+     "min_items": 2
+    }
+   ]
+  },
+  {
+   "name": "filter_jobs_by_location",
+   "task": "Narrow job listings to a region or country where applicants may live (e.g. Worldwide, Europe, USA). Each result shows title, company and the allowed locations.",
+   "url": "https://remoteok.com/",
+   "map_inputs": {
+    "location": "Europe",
+    "query": "dev"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "location": "Worldwide",
+      "query": "engineer"
+     },
+     "contains": [
+      "Worldwide"
+     ],
+     "min_items": 2
+    },
+    {
+     "inputs": {
+      "location": "United States",
+      "query": "sales"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "filter_jobs_by_salary",
+   "task": "Show only jobs whose salary is at least a minimum yearly amount in USD. Each result shows title, company and salary range.",
+   "url": "https://remoteok.com/",
+   "map_inputs": {
+    "min_salary": "100000",
+    "query": "engineer"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "min_salary": "150000",
+      "query": "developer"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "min_salary": "60000",
+      "query": "design"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "sort_jobs",
+   "task": "Sort a job list by latest, highest paid, most viewed or most applied. Each result shows title, company, salary and posting age.",
+   "url": "https://remoteok.com/",
+   "map_inputs": {
+    "sort": "highest paid",
+    "query": "python"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "sort": "latest",
+      "query": "javascript"
+     },
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "sort": "most viewed",
+      "query": "marketing"
+     },
+     "min_items": 2
+    }
+   ]
+  },
+  {
+   "name": "load_more_jobs",
+   "task": "Scroll / load the next page of results in a job list. Each new result shows title, company, tags and posting age.",
+   "url": "https://remoteok.com/remote-dev-jobs",
+   "map_inputs": {
+    "category": "dev",
+    "page": "2"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "category": "design",
+      "page": "2"
+     },
+     "min_items": 3
+    },
+    {
+     "inputs": {
+      "category": "marketing",
+      "page": "3"
+     },
+     "min_items": 1
+    }
+   ]
+  },
+  {
+   "name": "view_job_details",
+   "task": "Open one job listing by its id (the number at the end of a job's url). Shows the full job description, company, tags, location and timezone rules, salary, benefits, posting date and the apply link.",
+   "url": "https://remoteok.com/remote-jobs/1137796",
+   "map_inputs": {
+    "job_id": "1137796"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "job_id": "1137793"
+     },
+     "contains": [
+      "Supabase"
+     ]
+    },
+    {
+     "inputs": {
+      "job_id": "1137714"
+     },
+     "contains": [
+      "Addepto"
+     ]
+    }
+   ],
+   "note": "2026-11-15: takes the job id search_jobs returns (as TMDB's details take movie_id); by title it was a search and a click"
+  },
+  {
+   "name": "view_company_jobs",
+   "task": "Open a company's page listing its remote jobs. Each result shows job title, tags, location and posting age.",
+   "url": "https://remoteok.com/",
+   "map_inputs": {
+    "company": "GitLab"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "company": "Automattic"
+     },
+     "contains": [
+      "Automattic"
+     ]
+    },
+    {
+     "inputs": {
+      "company": "Toptal"
+     },
+     "contains": [
+      "Toptal"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "view_related_jobs",
+   "task": "From a job's detail page (by its id, the number at the end of a job's url), list the similar jobs shown alongside it. Each shows title, company and tags.",
+   "url": "https://remoteok.com/remote-jobs/1137713",
+   "map_inputs": {
+    "job_id": "1137713"
+   },
+   "checks": [
+    {
+     "inputs": {
+      "job_id": "1137793"
+     },
+     "min_items": 1
+    },
+    {
+     "inputs": {
+      "job_id": "1137714"
+     },
+     "min_items": 1
+    }
+   ],
+   "note": "2026-11-15: by job id, like view_job_details"
+  }
+ ],
+ "compound": [
+  {
+   "task": "Search for remote Python jobs, pick the first result, and open its details to report the company and salary.",
+   "expect": [
+    "(?i)python",
+    "(?i)company|\\$"
+   ]
+  },
+  {
+   "task": "List remote design jobs open to Europe, open one, and say which timezones or locations it accepts.",
+   "expect": [
+    "(?i)design",
+    "(?i)europe|worldwide|timezone"
+   ]
+  },
+  {
+   "task": "Find engineering jobs paying at least $150,000 sorted by highest paid, open the top one, and give its salary range.",
+   "expect": [
+    "\\$\\s?1[5-9]\\d|\\$\\s?[2-9]\\d\\d",
+    "(?i)engineer"
+   ]
+  },
+  {
+   "task": "Open GitLab's company page, pick one of its jobs and list its tags.",
+   "expect": [
+    "(?i)gitlab"
+   ]
+  },
+  {
+   "task": "Open a backend engineer job and list two similar jobs shown with it.",
+   "expect": [
+    "(?i)backend|engineer"
+   ]
+  }
+ ],
+ "search": [
+  {
+   "query": "remote rust developer jobs",
+   "expect": "search_jobs"
+  },
+  {
+   "query": "jobs I can do from Europe",
+   "expect": "filter_jobs_by_location"
+  },
+  {
+   "query": "only show roles paying over 120k",
+   "expect": "filter_jobs_by_salary"
+  },
+  {
+   "query": "sort by highest paying",
+   "expect": "sort_jobs"
+  },
+  {
+   "query": "see more results / next page",
+   "expect": "load_more_jobs"
+  },
+  {
+   "query": "full description of this job posting",
+   "expect": "view_job_details"
+  },
+  {
+   "query": "all openings at Automattic",
+   "expect": "view_company_jobs"
+  },
+  {
+   "query": "browse customer support category",
+   "expect": "browse_jobs_by_category"
+  },
+  {
+   "query": "log into my account settings",
+   "expect": null
+  },
+  {
+   "query": "book a flight to Lisbon",
+   "expect": null
+  }
+ ]
+}

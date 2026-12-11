@@ -55,9 +55,9 @@ from spider.signin.flow import ConnectionManager
 from spider.signin.neko.manager import NekoConfig, NekoManager
 from spider.signin.proxy import ProxyConfig
 from spider.store.cards import Registry, StoredCard
-from spider.store.catalog import find_actions
 from spider.store.jobs import JobStore
 from spider.store.oauth import OAuthStore
+from spider.store.rerank import find_actions as reranked_find_actions
 from spider.store.sessions import ChainedSessionStore, DevEnvSessionStore, EncryptedSessionStore, SessionStore
 from spider.store.users import ENV_KEY_USER, UserStore
 from spider.web.design import PRODUCT_NAME
@@ -165,18 +165,18 @@ class Gateway:
         if params.name in (REQUEST_MAP_TOOL.name, MAP_STATUS_TOOL.name) and self.maps is not None:
             return await self._map_tool(params.name, dict(params.arguments or {}), caller(ctx))
         if params.name == FIND_ACTIONS_TOOL.name:
-            return self._find_actions(dict(params.arguments or {}))
+            return await self._find_actions(dict(params.arguments or {}))
         if params.name == RUN_ACTION_TOOL.name:
             return await self._run_action(dict(params.arguments or {}), caller(ctx))
         return _error_result(f"unknown tool {params.name!r}")
 
-    def _find_actions(self, args: dict[str, Any]) -> types.CallToolResult:
+    async def _find_actions(self, args: dict[str, Any]) -> types.CallToolResult:
         query, site = args.get("query"), args.get("site")
         if (query is not None and not isinstance(query, str)) or (
             site is not None and not isinstance(site, str)
         ):
             return _error_result("query and site must be strings")
-        out = find_actions(
+        out = await reranked_find_actions(
             self.registry.active_cards(), query or None, site or None, can_map=self.maps is not None
         )
         if "error" in out:

@@ -12,6 +12,7 @@ import pytest
 from spider.card.validate import validate_card
 from spider.mappers.flowmap.infer.actions import (
     InferError,
+    clear_winner,
     infer,
     registrable,
     same_site,
@@ -309,6 +310,19 @@ def test_two_equal_candidates_fail_loudly() -> None:
         infer(flow(), runs_with(make))
 
 
+def test_on_a_tie_the_page_the_run_ended_on_wins() -> None:
+    """Remote OK: the home page and the job page opened from it both held the job; the run ended on the
+    job page."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/api/a?q=" + quote(v), body=results(names(v, kind)))
+        b.add(SITE + "/api/b?q=" + quote(v), body=results(names(v, kind)))
+        b.run.final_url = SITE + "/api/b/?q=" + quote(v)  # a trailing slash is the same page
+
+    out = infer(flow(), runs_with(make))
+    assert out.steps[-1]["request"]["url"] == "{{base_url}}/api/b"
+
+
 # ---------- values that change per run ----------
 
 
@@ -345,9 +359,11 @@ def test_login_cookie_uses_the_session() -> None:
 
     inf = infer(flow(auth_provider="main"), runs_with(make))
     assert search_step(inf)["request"]["headers"]["x-token"] == "{{session.cookies.li_at}}"
-    with pytest.raises(InferError, match="needs cookie 'li_at'") as e:
-        infer(flow(), runs_with(make))
-    assert "auth_provider" in e.value.reasons[0]
+    # Without auth_provider a cookie no request sets is a script's (TMDB's consent id _OT_sm): it's left out,
+    # with a doubt, and the replay check decides whether the request works without it.
+    out = infer(flow(), runs_with(make))
+    assert "x-token" not in search_step(out)["request"].get("headers", {})
+    assert any("li_at" in r and "auth_provider" in r for r in out.reasons)
 
 
 def test_two_step_token_dependency() -> None:
@@ -596,6 +612,235 @@ def test_a_selector_from_the_live_page_is_rebuilt_for_the_html() -> None:
     assert any("rebuilt" in r for r in out.reasons)
 
 
+def test_a_page_where_the_replay_saw_no_results_is_not_mapped() -> None:
+    """Google Flights met by a fresh browser: a cookie banner's page, whose empty divs a selector can match.
+    With no results seen on the page there is nothing to check the selector against, so nothing is saved."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.run.visible = []
+        rows = "".join('<div class="r"></div>' for _ in range(5))
+        b.add(
+            SITE + "/search?q=" + quote(v), rtype="document", ctype="text/html", body=f"<main>{rows}</main>"
+        )
+
+    with pytest.raises(InferError, match="saw no results"):
+        infer(flow(), runs_with(make))
+
+
+def test_a_cookie_consent_request_loses_a_tie() -> None:
+    """TMDB: the consent manager's files (/privacy/<id>/consent/<id>.json) were taken for the action. A
+    consent manager's request is background, like a tracking ping: the site's own request wins a tie."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        body = results(names(v, kind))
+        b.add(
+            SITE + "/privacy/ef7c82da/consent/secret_ac73c28e/secret_ac73c28e.json?q=" + quote(v), body=body
+        )
+        b.add(SITE + "/api/search?q=" + quote(v), body=body)
+
+    assert "/api/search" in search_step(infer(flow(), runs_with(make)))["request"]["url"]
+
+
+def test_html_holding_the_first_page_of_a_longer_list_is_enough() -> None:
+    """Remote OK and TMDB's forums: the server sends the first results, the page's scripts add more as it
+    scrolls, so the page showed twice what the HTML holds. Those first results are the action's."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        shown = [f"{v.title()} job {n}" for n in range(8)] if kind == "real" else []
+        b.run.visible = shown
+        rows = "".join(f'<li class="r"><a href="/j/{n}">{t}</a></li>' for n, t in enumerate(shown[:4]))
+        b.add(SITE + "/search?q=" + quote(v), rtype="document", ctype="text/html", body=f"<ul>{rows}</ul>")
+
+    out = infer(flow(results_selector="li.r a"), runs_with(make))
+    assert out.steps[-1]["extract"]["items"]["type"] == "css"
+
+
+def test_of_two_requests_to_one_path_the_one_holding_the_results_is_used() -> None:
+    """Remote OK: the page /?search=x (no results in it), then /?search=x&action=get_jobs answering the
+    results as bare rows. Both carry the input and share a path; the one holding the results is the action."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/?search=" + quote(v), rtype="document", ctype="text/html", body="<main>loading</main>")
+        rows = "".join(
+            f'<tr><td class="r"><a href="/j/{n}">{t}</a></td></tr>' for n, t in enumerate(names(v, kind))
+        )
+        b.add(SITE + "/?search=" + quote(v) + "&action=get_jobs", ctype="text/html", body=rows)
+
+    out = infer(flow(results_selector="td.r a"), runs_with(make))
+    assert out.steps[-1]["request"]["query"].get("action") == "get_jobs"
+
+
+def test_a_read_whose_request_uses_none_of_its_inputs_is_not_mapped() -> None:
+    """TMDB's popular movies: the results came from /movie, a page opened before the inputs, so the card's
+    sort and genre changed nothing ("different inputs gave the same results"). Such a card isn't saved."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/api/popular", body=results(names("popular", "real") if kind == "real" else []))
+
+    def make_real_names(b: Builder, v: str, i: int, kind: str) -> None:
+        make(b, v, i, kind)
+        b.run.visible = names("popular", "real") if kind == "real" else []
+
+    with pytest.raises(InferError, match="doesn't use the inputs"):
+        infer(flow(), runs_with(make_real_names))
+
+
+def test_a_clear_winner_needs_no_blocking_test() -> None:
+    """Fewer requests to the site: when one request holds all the results and no other half as much, the
+    blocking test (a browser replay per candidate) is skipped; when two hold them, it still runs."""
+
+    def one(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/api/search?q=" + quote(v), body=results(names(v, kind)))
+        b.add(SITE + "/api/config", body={"theme": "dark"})
+
+    def two(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/api/search?q=" + quote(v), body=results(names(v, kind)))
+        b.add(SITE + "/api/also?q=" + quote(v), body=results(names(v, kind)))
+
+    assert clear_winner(flow(), runs_with(one))
+    assert not clear_winner(flow(), runs_with(two))
+
+
+def test_a_choice_that_never_reaches_the_request_is_not_mapped() -> None:
+    """Remote OK's sort: chosen from a dropdown with two values, but the request is the same for both (the
+    page sorts with scripts), so the card's sort would change nothing."""
+    sorts = ["newest", "oldest"]
+    runs = []
+    for i in range(2):
+        b = Builder("marker", i, {"query": M[i], "sort": sorts[i]}, {"query": M[i]})
+        b.add(SITE + "/api/search?q=" + quote(M[i]), body=results([]))
+        runs.append(b.run)
+    for i in range(2):
+        b = Builder("real", i, {"query": REAL[i], "sort": sorts[i]})
+        b.run.visible = names(REAL[i], "real")
+        b.add(SITE + "/api/search?q=" + quote(REAL[i]), body=results(names(REAL[i], "real")))
+        runs.append(b.run)
+    choosing = flow(
+        inputs={"query": Input(examples=REAL), "sort": Input(marker=False, examples=sorts)},
+        steps=[
+            Goto(url=SITE + "/"),
+            Fill(target="#q", value="{{query}}"),
+            Select(target="#sort", value="{{sort}}"),
+            Press(target="#q", key="Enter"),
+        ],
+    )
+    with pytest.raises(InferError, match="choice never reaches"):
+        infer(choosing, runs)
+
+
+def _person_page(name: str, born: str, extra: str = "") -> str:
+    ld = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            "name": name,
+            "birthDate": born,
+            "jobTitle": "Actor",
+            "description": f"{name} is an actor.",
+        }
+    )
+    site = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": "Films", "url": SITE})
+    return (
+        f'<html><head><script type="application/ld+json">{ld}</script>'
+        f'<script type="application/ld+json">{site}</script></head>'
+        f'<body><h1 class="r">{name}</h1><p>Born {born}</p>{extra}<a href="/x">Home</a></body></html>'
+    )
+
+
+def test_a_detail_page_is_read_from_its_structured_data() -> None:
+    """TMDB's person page read every link on it; the page's schema.org Person holds the details (birth date,
+    job, description), so a page about one thing is read from that, every field of it."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        name = v.title()
+        b.run.visible = [name] if kind == "real" else []
+        b.add(
+            SITE + "/person/" + quote(v),
+            rtype="document",
+            ctype="text/html",
+            body=_person_page(name, f"19{50 + i}-07-09"),
+        )
+
+    out = infer(flow(results_selector="h1.r"), runs_with(make))
+    step = out.steps[-1]
+    assert step["extract"]["items"]["type"] == "regex" and step["extract"]["items"]["parse"] == "json"
+    assert {"$.name", "$.birthDate", "$.jobTitle"} <= set(out.output["fields"].values())
+    import re as _re
+
+    body = _person_page("Tom Hanks", "1956-07-09")
+    grabbed = json.loads(_re.search(step["extract"]["items"]["expr"], body).group(1))
+    assert grabbed["birthDate"] == "1956-07-09"  # the Person block, not the WebSite one
+
+
+def test_a_list_page_whose_structured_data_names_a_few_of_its_results_is_read_from_its_html() -> None:
+    """TMDB's cast page: ten actors listed, and the film's Movie block naming a few of them. It's a list."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        cast = [f"{v.title()} Actor {n}" for n in range(10)] if kind == "real" else []
+        b.run.visible = cast
+        ld = json.dumps(
+            {
+                "@type": "Movie",
+                "name": "Film",
+                "datePublished": "1999",
+                "actor": [{"name": a} for a in cast[:2]],
+            }
+        )
+        rows = "".join(f'<li class="r"><a href="/p/{n}">{a}</a></li>' for n, a in enumerate(cast))
+        head = f'<head><script type="application/ld+json">{ld}</script></head>'
+        body = f"<html>{head}<body><ul>{rows}</ul></body></html>"
+        b.add(SITE + "/movie/" + quote(v) + "/cast", rtype="document", ctype="text/html", body=body)
+
+    out = infer(flow(results_selector="li.r a"), runs_with(make))
+    assert out.steps[-1]["extract"]["items"]["type"] == "css"
+
+
+def test_a_list_page_whose_structured_data_names_all_its_results_is_still_read_from_its_html() -> None:
+    """TMDB's cast page again: this time the Movie block named every actor, so the page was read as one
+    Movie (1 row, the roles lost). A page showing a list is read from its HTML rows when they hold it; the
+    structured data is the fallback when they don't."""
+
+    def make(b: Builder, v: str, i: int, kind: str, rows: bool = True) -> None:
+        cast = [f"{v.title()} Actor {n}" for n in range(10)] if kind == "real" else []
+        b.run.visible = cast
+        ld = json.dumps(
+            {"@type": "Movie", "name": "Film", "datePublished": "1999", "actor": [{"name": a} for a in cast]}
+        )
+        items = "".join(
+            f'<li class="r"><a href="/p/{n}">{a}</a> as Role {n}</li>' for n, a in enumerate(cast)
+        )
+        head = f'<head><script type="application/ld+json">{ld}</script></head>'
+        body = f"<html>{head}<body><ul>{items if rows else ''}</ul></body></html>"
+        b.add(SITE + "/movie/" + quote(v) + "/cast", rtype="document", ctype="text/html", body=body)
+
+    out = infer(flow(results_selector="li.r a"), runs_with(make))
+    assert out.steps[-1]["extract"]["items"]["type"] == "css"
+    no_rows = infer(flow(results_selector="li.r a"), runs_with(lambda *a: make(*a, rows=False)))
+    assert no_rows.steps[-1]["extract"]["items"]["parse"] == "json"
+
+
+def test_a_list_page_with_several_things_is_read_from_its_html() -> None:
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        shown = names(v, kind)
+        b.run.visible = shown
+        lds = "".join(
+            '<script type="application/ld+json">'
+            + json.dumps({"@type": "Product", "name": n, "sku": n, "brand": "B"})
+            + "</script>"
+            for n in shown
+        )
+        rows = "".join(f'<li class="r"><a href="/p/{n}">{n}</a></li>' for n in shown)
+        b.add(
+            SITE + "/search?q=" + quote(v),
+            rtype="document",
+            ctype="text/html",
+            body=f"<html><head>{lds}</head><body><ul>{rows}</ul></body></html>",
+        )
+
+    out = infer(flow(results_selector="li.r a"), runs_with(make))
+    assert out.steps[-1]["extract"]["items"]["type"] == "css"
+
+
 def test_a_held_back_tie_goes_against_background_chatter() -> None:
     """LinkedIn's follow: the live-update subscription and a beacon with a random-token path are held back
     too (they're after the click); the follow itself wins the tie, and a write's stand-in response isn't
@@ -686,3 +931,48 @@ def test_a_streamed_answer_is_read_with_resolve_rows() -> None:
     assert any("stream" in r for r in out.reasons)
     got = run_extract(Extract.model_validate(items), ResponseView(stream(["Desk lamp", "Mug"]), {}, {}))
     assert [g["name"] for g in got] == ["Desk lamp", "Mug"]
+
+
+def _same_item_runs(page: str) -> list[Run]:
+    """Two real runs that opened the same item (one example), its page first, then the request for
+    the results."""
+    out = []
+    for i in range(2):
+        b = Builder("real", i, {"query": "lamp"})
+        b.run.visible = ["Lamp one", "Lamp two", "Lamp three"]
+        b.add(SITE + "/item?q=lamp", step=1, rtype="document", ctype="text/html", body=page)
+        b.add(
+            SITE + "/api/related?q=lamp&tags=golang&action=get_jobs",
+            body=results(["Lamp one", "Lamp two", "Lamp three"]),
+        )
+        out.append(b.run)
+    return out
+
+
+def test_a_value_the_inputs_page_shows_is_read_from_it_when_every_run_had_the_same_inputs() -> None:
+    """Remote OK's related jobs: every run opened job 1137713, so its tags (golang) looked fixed; another
+    job has other tags. A word the item's page shows is read from that page; script constants aren't."""
+    page = (
+        "<html><body><h1>Lamp</h1><a class=tag href='/t/golang'>golang</a>"
+        "<script>load({action: 'get_jobs'})</script></body></html>"
+    )
+    out = infer(flow(), _same_item_runs(page))
+    query = out.steps[-1]["request"]["query"]
+    assert query["tags"].startswith("{{steps.") and query["action"] == "get_jobs"
+    assert out.steps[0]["request"]["url"].endswith("/item")
+    # Not shown on the page (only in a script): it stays fixed.
+    hidden = "<html><body><h1>Lamp</h1><script>var tags = 'golang'</script></body></html>"
+    assert infer(flow(), _same_item_runs(hidden)).steps[-1]["request"]["query"]["tags"] == "golang"
+
+
+def test_an_input_whose_case_the_page_changed_is_still_the_input() -> None:
+    """Remote OK's company page asks for its jobs with company=Gitlab when "GitLab" was typed: matched
+    without case, the request carries the input, sent as typed (the site ignores case)."""
+
+    def make(b: Builder, v: str, i: int, kind: str) -> None:
+        b.add(SITE + "/", rtype="document", ctype="text/html", body="<html><body>jobs</body></html>", step=1)
+        b.add(SITE + "/?company=" + quote(v.capitalize()) + "&action=get_jobs", body=results(names(v, kind)))
+
+    out = infer(flow(), runs_with(make))
+    query = out.steps[-1]["request"]["query"]
+    assert query["company"] == "{{params.query}}" and query["action"] == "get_jobs"

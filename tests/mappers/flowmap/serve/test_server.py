@@ -342,6 +342,56 @@ async def test_explore_crawls_to_the_pages_results_link_to(bookshop: str, tmp_pa
         state.close()
 
 
+async def test_explore_starts_nothing_new_after_its_time_budget(
+    bookshop: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """request_map promises an explore of up to ten minutes (python.org's ran past thirty): once the budget
+    is spent no new page or task starts, and what was mapped is kept."""
+    pytest.importorskip("playwright.async_api")
+    from spider.mappers.flowmap.serve import explore
+
+    def start(messages: list[dict[str, Any]]) -> dict[str, Any]:
+        task = {
+            "action": "search_by_author",
+            "kind": "read",
+            "task": 'Search the books by the author "Author D"',
+            "start_url": bookshop + "/authors",
+            "inputs": [{"name": "author", "value": "Author D"}],
+        }
+        return {"name": "propose_tasks", "input": {"tasks": [task]}}
+
+    finish = done_with_headings(3)
+
+    def done_late(messages: list[dict[str, Any]]) -> dict[str, Any]:
+        monkeypatch.setattr(explore, "BUDGET_S", 0.0)  # the time runs out while this task is mapped
+        return finish(messages)
+
+    client = FakeClient(
+        [
+            start,
+            {"name": "fill", "input": {"element": role("textbox", "Search by author"), "text": "Author D"}},
+            {"name": "press", "input": {"key": "Enter"}},
+            done_late,
+        ]
+    )
+    executor = Executor(InMemorySessionStore(), Confirmer("s"))
+    registry, state = Registry(tmp_path / "rt.db"), JobStore(tmp_path / "rt.db")
+    mapper = BookshopMapper(
+        executor, tmp_path / "flows", channel="chromium", pause_s=0, client=client, use_llm=False
+    )
+    maps = MapManager(registry, state, executor, mapper, config=MapConfig(allow_local=True))
+    try:
+        job = await maps.request("alice", bookshop + "/authors")
+        await maps.drain()
+        out = await maps.status(job["job_id"], "alice")
+        assert out is not None and out["status"] == "succeeded", out
+        assert [e["action"] for e in out["result"]["report"]["explored"]] == ["search_by_author"]
+        assert not client.script  # the book page its results link to was never looked at
+    finally:
+        registry.close()
+        state.close()
+
+
 async def test_the_blocking_test_keeps_the_request_whose_absence_empties_the_page(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -527,3 +577,48 @@ async def test_a_named_action_that_is_never_mapped_or_reads_like_a_change(tmp_pa
     assert NEVER.search("delete my account") and NEVER.search("pay invoice")
     assert changes("send a connect request") and changes("follow a company")
     assert not changes("search people")
+    # What a read's results show is data, wherever a change word sits (TMDB's reads were held as writes).
+    assert changes("add to cart") and changes("to post a reply") and changes("Subscribe to the newsletter")
+    for read in (
+        "Where to watch a movie (stream, rent, buy) in a given country",
+        "Detail of one TV episode: title, air date, overview, director, writer, guest stars.",
+        "Recent community discussions on movies and TV, with subject, item, status, replies and last reply.",
+        "list movie discussions",
+        "get order",
+    ):
+        assert not changes(read), read
+
+
+async def test_explore_records_at_most_its_share_of_tasks_with_the_browser(
+    bookshop: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The recording agent takes a minute or more a task, and most of an explore's time went to recordings
+    that ended as duplicates: past ``MAX_RECORDINGS`` a task the free doors can't map is left unmapped."""
+    pytest.importorskip("playwright.async_api")
+    from spider.mappers.flowmap.serve import explore
+
+    monkeypatch.setattr(explore, "MAX_RECORDINGS", 0)
+    task = {
+        "action": "search_by_author",
+        "kind": "read",
+        "task": 'Search the books by the author "Author D"',
+        "start_url": bookshop + "/authors",
+        "inputs": [{"name": "author", "value": "Author D"}],
+    }
+    client = FakeClient([{"name": "propose_tasks", "input": {"tasks": [task]}}])
+    executor = Executor(InMemorySessionStore(), Confirmer("s"))
+    registry, state = Registry(tmp_path / "rt.db"), JobStore(tmp_path / "rt.db")
+    mapper = BookshopMapper(
+        executor, tmp_path / "flows", channel="chromium", pause_s=0, client=client, use_llm=False
+    )
+    maps = MapManager(registry, state, executor, mapper, config=MapConfig(allow_local=True))
+    try:
+        job = await maps.request("alice", bookshop + "/authors")
+        await maps.drain()
+        out = await maps.status(job["job_id"], "alice")
+        assert out is not None and out["status"] == "failed", out
+        assert "search_by_author: explore's 0 browser recordings are used up" in out["result"]["error"]
+        assert not client.script
+    finally:
+        registry.close()
+        state.close()

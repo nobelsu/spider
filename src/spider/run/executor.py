@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import secrets
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -17,6 +19,7 @@ from spider.card.model import Action, Card, ConnectProvider, Expect, Request, St
 from spider.card.params import CONFIRMATION_ARG, coerce_params, confirmation_summary, format_field_errors
 from spider.card.placeholders import parse_step_ref
 from spider.run.confirm import Confirmer, canonical_params
+from spider.run.pacing import PACER, bot_check, site_of
 from spider.run.redact import redact_headers, scrub
 from spider.run.request.extract import ExtractError, ResponseView, jsonpath_all, project, run_extract
 from spider.run.request.signals import content_type_ok, match_signal
@@ -40,7 +43,7 @@ from spider.run.tiers.http import (
     TransportTimeout,
     default_tiers,
 )
-from spider.signin.identity import BrowserIdentity
+from spider.signin.identity import PUBLIC_IDENTITY, BrowserIdentity
 from spider.signin.proxy import ProxyConfig, ProxySpec
 from spider.store.cards import StoredCard
 from spider.store.sessions import Cookies, SessionStore
@@ -123,6 +126,19 @@ class _Run:
         return self.deadline - time.monotonic()
 
 
+MAX_ANSWERS = 2_000  # cached results kept (the oldest go first)
+
+
+def answer_ttl_s() -> float:
+    """Answer reuse (CARD_SPEC "Caching") is off unless SPIDER_ANSWER_TTL_S is set above 0: a cached answer
+    can be stale (a price, a news list), so a server turns it on knowingly. Then a read's result is reused
+    for its card's ``cache_ttl_s``, or this long when the card sets none."""
+    try:
+        return max(0.0, float(os.environ.get("SPIDER_ANSWER_TTL_S", "0")))
+    except ValueError:
+        return 0.0
+
+
 class Executor:
     def __init__(
         self,
@@ -139,6 +155,8 @@ class Executor:
         self.tiers: dict[str, TierClient] = tiers or default_tiers()
         self.healing: HealingHooks = healing or NoHealing()
         self.action_cap_s = action_cap_s
+        # CARD_SPEC "Caching": (domain, map version, action, canonical params, sign-in) -> (when, result)
+        self._answers: OrderedDict[tuple[Any, ...], tuple[float, Envelope]] = OrderedDict()
 
     async def run(
         self, stored: StoredCard, action_name: str, args: dict[str, Any], user: str = "default"
@@ -146,10 +164,45 @@ class Executor:
         action = stored.card.action(action_name)
         if action is None:
             raise KeyError(f"{stored.domain} has no action {action_name!r}")
-        # TODO(cache): look up (domain, action, canonical_params, session_id) for SUCCESS/EMPTY reads.
         # TODO(rate-limit): per-(domain, session) bucket; every outgoing request counts.
+        key, ttl = self._answer_key(stored, action, args, user)
+        if key is not None:
+            hit = self._answers.get(key)
+            if hit is not None and time.monotonic() - hit[0] <= ttl:
+                self._answers.move_to_end(key)
+                env = hit[1].model_copy(deep=True)
+                env.meta.cached, env.meta.ms = True, 0
+                env.meta.run_id = "r_" + secrets.token_hex(6)
+                log.info("%s %s.%s -> %s (cached)", env.meta.run_id, stored.domain, action_name, env.status)
+                return env
         env, _ = await self._execute(stored.card, action, stored.version, args, user, primary=True)
+        if key is not None and env.status in (R.SUCCESS, R.EMPTY):
+            self._answers[key] = (time.monotonic(), env.model_copy(deep=True))
+            self._answers.move_to_end(key)
+            while len(self._answers) > MAX_ANSWERS:
+                self._answers.popitem(last=False)
         return env
+
+    def _answer_key(
+        self, stored: StoredCard, action: Action, args: dict[str, Any], user: str
+    ) -> tuple[tuple[Any, ...] | None, float]:
+        """The cache key of a read worth caching (CARD_SPEC "Caching"), else None. One person's signed-in
+        result is never another's: the key holds the user and sign-in whenever the action has one."""
+        if action.kind == "write" or action.requires_confirmation:
+            return None, 0.0
+        server = answer_ttl_s()
+        if server <= 0:  # the server hasn't turned answer reuse on: every call goes to the site
+            return None, 0.0
+        own = action.effective_cache_ttl_s(stored.card.defaults)
+        ttl = float(own) if own is not None else server
+        if ttl <= 0:
+            return None, 0.0
+        params, errors = coerce_params(action.params, args)
+        if errors:
+            return None, 0.0
+        auth = action.effective_auth_provider(stored.card.defaults)
+        session = (user, auth) if auth is not None else None
+        return (stored.domain, stored.version, action.name, canonical_params(params), session), ttl
 
     async def run_internal(
         self, card: Card, version: int, action_name: str, args: dict[str, Any], user: str = "default"
@@ -243,7 +296,7 @@ class Executor:
             except TemplateError:
                 return R.ERROR, {}
             try:
-                resp = await session.send(built, DEFAULT_TIMEOUT_MS / 1000)
+                resp = await paced_send(session, built, DEFAULT_TIMEOUT_MS / 1000, card)
             except TransportError as e:
                 # A site that has ended a session often bounces every request in a loop (LinkedIn: /feed/ to
                 # /feed/, clearing its login cookie each time): on the sign-in check that means signed out.
@@ -381,7 +434,8 @@ class Executor:
             conf = self.confirmer.issue(user, card.domain, action.name, params, summary)
             return envelope(R.NEEDS_CONFIRMATION, confirmation=conf), None
 
-        identity = self.identity_for(user, card.domain, auth) if auth is not None else None
+        # A sign-in presents its browser; with none, spider names itself (signin/identity.py).
+        identity = self.identity_for(user, card.domain, auth) if auth is not None else PUBLIC_IDENTITY
         proxy = self.proxy_for(user, card.domain, auth, card.base_url) if auth is not None else None
         session = self.tiers[tier_used[0]].open(
             card.base_url, cookies, ProfileKey(user, card.domain, auth), identity, proxy
@@ -539,7 +593,7 @@ class Executor:
                 problem, sent = "the action's 30 s budget is used up", False
             else:
                 try:
-                    resp = await run.session.send(built, budget)
+                    resp = await paced_send(run.session, built, budget, run.card)
                 except TransportTimeout as e:
                     problem = f"timeout on {where}: {e}"
                 except TransportError as e:
@@ -693,7 +747,7 @@ class Executor:
         if budget <= 0:
             return "no time left in the action's 30 s budget"
         try:
-            resp = await run.session.send(built, budget)
+            resp = await paced_send(run.session, built, budget, run.card)
         except (TransportTimeout, TransportError) as e:
             return f"{where}: {e}"
         if resp.status not in v.expect.status:
@@ -723,6 +777,23 @@ def _missing_paths(paths: list[str], text: str) -> list[str]:
     except ExtractError:
         return list(paths)
     return [p for p in paths if not jsonpath_all(p, data)]
+
+
+async def paced_send(session: Any, built: BuiltRequest, timeout_s: float, card: Card) -> HttpResponse:
+    """Send in the site's turn (run/pacing.py) and tell the pacer how the site answered. A site held for
+    longer than the time left is a timeout now, not a request that would push it further."""
+    pause = PACER.delay(built.url)
+    if pause >= timeout_s:
+        raise TransportTimeout(
+            f"{site_of(built.url)} pushed back; the next request is allowed in {pause:.0f}s"
+        )
+    started = time.monotonic()
+    await PACER.wait(built.url)
+    resp: HttpResponse = await session.send(built, max(0.001, timeout_s - (time.monotonic() - started)))
+    blocked = match_signal(card.blocked_signals, resp) is not None
+    blocked = blocked or bot_check(resp.final_url or "")  # redirected to a bot check on the same site
+    PACER.report(built.url, resp.status, resp.headers.get("retry-after"), blocked=blocked)
+    return resp
 
 
 def _retry_after(value: str | None) -> int | None:

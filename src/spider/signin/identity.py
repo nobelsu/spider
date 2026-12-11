@@ -2,8 +2,9 @@
  A site that ties a login to a device sees the login browser (Chromium in Neko) and then our server's
 requests. So the login browser's identity is saved with the sign-in, and every tier presents it: its
 user-agent, its client hints (`sec-ch-ua*`, which Chrome sends next to the user-agent) and its language.
-Requests without a saved identity (public sites, older sign-ins) use DEFAULT_IDENTITY, a Chrome matching the
-impersonate tier's newest fingerprint.
+Signed-in requests without a saved identity (older sign-ins) use DEFAULT_IDENTITY, a Chrome matching the
+impersonate tier's newest fingerprint. Requests with no sign-in at all present PUBLIC_IDENTITY: spider says
+plainly who it is, since there is no person's browser to stand in for (it never passes itself off as one).
 """
 
 from __future__ import annotations
@@ -176,4 +177,30 @@ DEFAULT_IDENTITY = BrowserIdentity(
     platform="Windows",
     brand="Google Chrome",
     accept_language="en-US,en;q=0.9",
+)
+
+
+# Who spider is, said plainly. Some sites (Wikipedia) refuse a client that doesn't name itself, and treat one
+# claiming to be a browser it isn't as a bot to slow down.
+SPIDER_USER_AGENT = "spider/0.1 (maps websites into actions an AI agent can call)"
+
+
+@dataclass(frozen=True)
+class PublicIdentity(BrowserIdentity):
+    """No sign-in: spider's own name and a language, no browser client hints."""
+
+    def headers(self) -> dict[str, str]:
+        return {"user-agent": self.user_agent, "accept-language": self.accept_language}
+
+    def cdp_override(self) -> dict[str, Any]:
+        langs = ",".join(part.split(";", 1)[0].strip() for part in self.accept_language.split(","))
+        return {"userAgent": self.user_agent, "acceptLanguage": langs}
+
+
+PUBLIC_IDENTITY = PublicIdentity(
+    user_agent=SPIDER_USER_AGENT,
+    full_version=DEFAULT_IDENTITY.full_version,  # only picks the impersonate tier's connection settings
+    platform=DEFAULT_IDENTITY.platform,
+    brand=None,
+    accept_language=DEFAULT_IDENTITY.accept_language,
 )

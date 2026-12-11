@@ -37,6 +37,8 @@ from spider.store.jobs import JobStore, MapJob
 log = logging.getLogger(__name__)
 
 ACTION_NAME = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
+# An input becomes a param; a one-letter name is common (Open Library's and many search pages' q).
+INPUT_NAME = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
 MAX_TASK = 500
 MAX_INPUTS = 8
 MAX_WAIT_S = 45.0
@@ -182,7 +184,7 @@ class MapManager:
             }
         values: dict[str, str] = {}
         for name, value in (inputs or {}).items():
-            if not ACTION_NAME.match(name) or isinstance(value, (dict, list)) or value is None:
+            if not INPUT_NAME.match(name) or isinstance(value, (dict, list)) or value is None:
                 return {"error": 'inputs must map snake_case names to the values to use, e.g. {"query": "x"}'}
             values[name] = str(value).lower() if isinstance(value, bool) else str(value)
             if re.match(r"\s*https?://", values[name]):

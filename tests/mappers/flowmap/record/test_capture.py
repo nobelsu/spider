@@ -204,3 +204,28 @@ async def test_blocking_the_search_request_empties_the_page(bookshop: str) -> No
     flow = search_flow(bookshop)
     assert await visible_without(flow, lambda m, u: "/api/search" in u, timeout_ms=3_000) == []
     assert await visible_without(flow, lambda m, u: "/api/suggest" in u, timeout_ms=3_000)
+
+
+@pytest.mark.browser
+async def test_only_shown_results_are_read() -> None:
+    """TMDB's search keeps every tab's results in the page, the hidden ones first: the replay waited for
+    the first match to show, saw nothing, and the map failed with "the replay saw no results"."""
+    pytest.importorskip("playwright.async_api")
+    from playwright.async_api import async_playwright
+
+    from spider.mappers.flowmap.record.capture import _visible
+    from spider.mappers.flowmap.record.flows import Flow, Goto
+
+    html = (
+        "<div style='display:none'><h2 class='r'>Hidden film</h2><h2 class='r'>Another hidden</h2></div>"
+        "<div><h2 class='r'>Star Wars Collection</h2><h2 class='r'>Star Trek Collection</h2></div>"
+    )
+    flow = Flow(domain="x.test", action="a", steps=[Goto(url="about:blank")], results_selector="h2.r")
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        try:
+            page = await browser.new_page()
+            await page.set_content(html)
+            assert await _visible(page, flow, 2000) == ["Star Wars Collection", "Star Trek Collection"]
+        finally:
+            await browser.close()
