@@ -3,7 +3,9 @@
 Word matching can't tell that "find a film by its title" means `search_movies` or "all films in the Star Wars
 franchise" means `get_collection_details`. So when a query comes in, the catalog's word ranking picks the
 candidates (every action, for a small catalog), and Claude Haiku orders them by what the query means, or says
-none fits. Any failure (no API key, an error, a slow answer) keeps the word ranking: search never breaks.
+none fits. A search on one site whose whole catalog fits in one answer isn't re-ranked: the agent gets every
+action and judges them itself (asking Haiku cost 1 to 3 s a search, on a site with one or two actions).
+Any failure (no API key, an error, a slow answer) keeps the word ranking: search never breaks.
 Answers are cached per query and catalog.
 """
 
@@ -122,6 +124,8 @@ async def find_actions(
     if not query or "actions" not in out or not (client is not None or enabled()):
         return out
     pool = catalog.search_pool(cards, site)
+    if catalog.whole_site(pool, site):  # the agent sees every action of the site: nothing to pick for it
+        return out
     by_id = {
         f"{card.domain}/{action.name}": (card, action) for _, card, action in catalog.ranked(pool, query)
     }

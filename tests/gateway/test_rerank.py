@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import dataclasses
 from typing import Any
 
 import pytest
@@ -123,3 +124,32 @@ async def test_off_without_a_key_or_when_turned_off(
     assert not rerank.enabled()
     out = await find_actions(cards, "search people", None)  # no client, turned off: words only
     assert out["actions"][0]["action"] == "search_people"
+
+
+async def test_one_small_site_is_listed_whole_without_asking(cards: dict[str, StoredCard]) -> None:
+    """Naming a site whose catalog fits in one answer gives every action (best words first) and asks no second
+    model: the agent can judge three actions itself, and asking took 1 to 3 s a search."""
+    claude = Claude([f"{DOMAIN}/search_people"])
+    out = await find_actions(cards, "every film in a franchise", DOMAIN, client=claude, can_map=True)
+    assert claude.calls == []
+    assert {a["action"] for a in out["actions"]} == {
+        "search_movies",
+        "get_collection_details",
+        "search_people",
+    }
+    assert "request_map" in out["note"]
+    out = await find_actions(cards, "search people", DOMAIN, client=claude)
+    assert out["actions"][0]["action"] == "search_people" and "request_map" not in out["note"]
+
+
+async def test_a_big_site_is_still_re_ranked(cards: dict[str, StoredCard]) -> None:
+    card = cards[DOMAIN].card
+    extra = [card.actions[0].model_copy(update={"name": f"filler_{i}"}) for i in range(10)]
+    big = {
+        DOMAIN: dataclasses.replace(
+            cards[DOMAIN], card=card.model_copy(update={"actions": [*card.actions, *extra]})
+        )
+    }
+    claude = Claude([f"{DOMAIN}/get_collection_details"])
+    out = await find_actions(big, "every film in a franchise", DOMAIN, client=claude)
+    assert len(claude.calls) == 1 and out["actions"][0]["action"] == "get_collection_details"

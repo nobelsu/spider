@@ -27,8 +27,11 @@ def main() -> None:
     tasks = {t["id"]: dict(t, track=1) for t in suite.get("track1_tasks", [])}
     tasks |= {t["id"]: dict(t, track=2) for t in suite.get("track2_tasks", [])}
     # a task's shape_variant (the same question with new inputs) is graded on its own checks
-    tasks |= {t["shape_variant"]["id"]: dict(t["shape_variant"], track=1) for t in list(tasks.values())
-              if t.get("shape_variant")}
+    tasks |= {
+        t["shape_variant"]["id"]: dict(t["shape_variant"], track=1)
+        for t in list(tasks.values())
+        if t.get("shape_variant")
+    }
     tally: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
     for path in map(Path, args.rows):
         rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]

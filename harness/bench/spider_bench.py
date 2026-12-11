@@ -77,6 +77,11 @@ ABSTAIN = {
 }
 
 
+# The system prompt and tools are cached across turns, as Atlas's host loop for its Playwright MCP arm does
+# (the tools are the cache's prefix, so the mark on the last tool covers them all).
+SYSTEMS = [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}]
+
+
 def _spec(tool: Any, note: str = "") -> dict[str, Any]:
     return {"name": tool.name, "description": tool.description + note, "input_schema": tool.input_schema}
 
@@ -89,7 +94,7 @@ def tool_specs() -> list[dict[str, Any]]:
         _spec(REQUEST_MAP_TOOL, " (Here it waits until the map is done and returns how it ended.)"),
         _spec(RUN_ACTION_TOOL),
         FINISH,
-        ABSTAIN,
+        {**ABSTAIN, "cache_control": {"type": "ephemeral"}},
     ]
 
 
@@ -183,7 +188,7 @@ async def run_task(t: Any, task: dict[str, Any], usage: Usage, mode: str, arm: s
                 row["status"], row["error"] = "timeout", f"over the {LIMIT_S:.0f} s limit"
                 break
             reply = await client.messages.create(
-                model=MODEL, max_tokens=2048, system=SYSTEM, tools=specs, messages=messages
+                model=MODEL, max_tokens=2048, system=SYSTEMS, tools=specs, messages=messages
             )
             usage.add(reply)
             messages.append({"role": "assistant", "content": reply.content})
