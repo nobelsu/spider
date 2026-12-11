@@ -194,7 +194,12 @@ async def prove(
     user: str,
 ) -> str | None:
     """Why the action isn't proven (None when it is): the inputs give real results, and changing each input
-    on its own changes them (an API that ignores a parameter would otherwise pass on another one's change)."""
+    on its own changes them (an API that ignores a parameter would otherwise pass on another one's change).
+
+    Some inputs only hold together: a crate and one of its versions, an owner and a repository. Changing one
+    of those alone asks for something that doesn't exist (tokio at serde's version), and the API refuses it.
+    A refusal shows the input is read as much as a different result does (an API that ignored it would answer
+    as before), so it counts, as long as the whole second set gives real results of its own."""
     report = validate_card(card)
     if not report.ok or report.card is None:
         return f"the card isn't valid ({'; '.join(report.errors[:2])})"
@@ -208,16 +213,27 @@ async def prove(
             return f"it took {env.meta.ms / 1000:.1f}s (at most {MAX_MS / 1000:.0f}s)"
         return data
 
+    def same(a: list[Any], b: list[Any]) -> bool:
+        return json.dumps(a, sort_keys=True, default=str) == json.dumps(b, sort_keys=True, default=str)
+
     base = await results(inputs)
     if isinstance(base, str):
         return base
+    refused: str | None = None
     for input_name in inputs:
         changed = await results({**inputs, input_name: second[input_name]})
         if isinstance(changed, str):
-            return changed
-        if json.dumps(changed, sort_keys=True, default=str) == json.dumps(base, sort_keys=True, default=str):
+            refused = refused or changed
+        elif same(changed, base):
             return f"changing {input_name} didn't change the results (the API may ignore it)"
-    return None
+    if refused is None:
+        return None
+    if len(inputs) == 1:
+        return refused
+    together = await results(second)  # inputs that only hold together: the second set as a whole
+    if isinstance(together, str):
+        return refused
+    return f"the second inputs gave the same results ({json.dumps(second)})" if same(together, base) else None
 
 
 async def front_door(

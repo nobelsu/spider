@@ -170,3 +170,50 @@ async def test_an_empty_field_brings_in_its_filled_sibling() -> None:
         added = await fill_empty_fields(card, action, {"name": "flask"}, executor(), "u")
     assert added == ["license_expression"]  # a flag (license_x) isn't a value
     assert action["output"]["fields"]["license_expression"] == "$.license_expression"
+
+
+async def test_inputs_that_only_hold_together_are_proven_together() -> None:
+    """crates.io's /api/v1/crates/{name}/{version}: tokio at serde's version 1.0.230 doesn't exist, so
+    changing the name alone is refused. The refusal shows the name is read; the second set as a whole must
+    still work. An input that changes nothing is still caught."""
+    from starlette.applications import Starlette
+    from starlette.responses import JSONResponse
+    from starlette.routing import Route
+
+    from tests.conftest import LiveServer
+
+    versions = {"serde": {"1.0.230": "2025-01-01", "1.0.0": "2017-04-20"}, "tokio": {"1.40.0": "2024-08-30"}}
+
+    async def version(request: Any) -> JSONResponse:
+        name, vers = request.path_params["name"], request.path_params["vers"]
+        if vers not in versions.get(name, {}):
+            return JSONResponse({"errors": [{"detail": "Not Found"}]}, status_code=404)
+        return JSONResponse({"version": {"crate": name, "num": vers, "created_at": versions[name][vers]}})
+
+    async def ignores(request: Any) -> JSONResponse:  # reads the name, never the version
+        name = request.path_params["name"]
+        if name not in versions:
+            return JSONResponse({"errors": []}, status_code=404)
+        return JSONResponse({"version": {"crate": name, "num": "latest", "created_at": "2025-01-01"}})
+
+    routes = [Route("/api/{name}/{vers}", version), Route("/ignores/{name}/{vers}", ignores)]
+    with LiveServer(Starlette(routes=routes)) as server:
+        inputs, second = {"name": "serde", "version": "1.0.230"}, {"name": "tokio", "version": "1.40.0"}
+
+        async def why(path: str, second: dict[str, str]) -> str | None:
+            action = build(
+                "get_crate_version",
+                proposal(
+                    server.url + path + "/{{params.name}}/{{params.version}}",
+                    items_path="$.version",
+                    fields=[{"name": "num", "path": "$.num"}, {"name": "created_at", "path": "$.created_at"}],
+                ),
+                inputs,
+            )
+            assert action is not None
+            card = with_action(None, "127.0.0.1", server.url, action)
+            return await prove(card, "get_crate_version", inputs, second, executor(), "u")
+
+        assert await why("/api", second) is None
+        assert await why("/api", {"name": "tokio", "version": "9.9.9"}) is not None  # the second set fails
+        assert await why("/ignores", second) is not None  # the version changes nothing
