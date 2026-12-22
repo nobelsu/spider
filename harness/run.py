@@ -133,9 +133,12 @@ def _env(work: Path, port: int, key: str) -> dict[str, str]:
 
 
 @asynccontextmanager
-async def gateway(work: Path, fresh: bool = True, load: Path | None = None):
+async def gateway(
+    work: Path, fresh: bool = True, load: Path | None = None, extra: dict[str, str] | None = None
+):
     """A gateway on a free port; yields (mcp url, api key). ``fresh``: an empty work folder (no cards);
-    otherwise the cards the last run mapped are kept. ``load``: a card saved on startup."""
+    otherwise the cards the last run mapped are kept. ``load``: a card saved on startup. ``extra``: more
+    settings for its environment."""
     import httpx
 
     if fresh and work.exists():
@@ -153,7 +156,7 @@ async def gateway(work: Path, fresh: bool = True, load: Path | None = None):
             *(["--load", str(load)] if load else []),
         ],
         cwd=work,
-        env=_env(work, port, key),
+        env=_env(work, port, key) | (extra or {}),
         stdout=log,
         stderr=subprocess.STDOUT,
     )

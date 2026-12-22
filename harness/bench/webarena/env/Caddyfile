@@ -1,0 +1,15 @@
+{
+	auto_https off
+}
+http://wa-shop.test {
+	reverse_proxy shopping:80
+}
+http://wa-admin.test {
+	reverse_proxy shopping_admin:80
+}
+http://wa-gitlab.test {
+	reverse_proxy gitlab:8023
+}
+http://wa-forum.test {
+	reverse_proxy reddit:80
+}
