@@ -19,6 +19,8 @@ address, read its content". So before the front door and the browser:
    order, inside its main content area, read with css: the whole page's facts, row by row;
 4. the proof: the action runs through the executor like any card and must return real content.
 
+Behind a sign-in the same steps run with the requester's sign-in and a few more checks (serve/signedin.py).
+
 Anything else (a form that posts, a script-built page, an input nothing carries) goes on to the front door and
 the recording agent. The same idea, finding a page's structure in code instead of with a model, is what
 makes Atlas's maps take seconds (harness/bench/atlas_ideas.md); this is spider's own version of it.
@@ -34,6 +36,7 @@ from urllib.parse import parse_qsl, unquote, urlencode, urljoin, urlsplit
 from spider.mappers.flowmap.infer.actions import registrable
 from spider.mappers.flowmap.record.agent import template_address
 from spider.mappers.flowmap.serve.frontdoor import FrontDoor, with_action
+from spider.mappers.flowmap.serve.signedin import SignedIn, has_key
 from spider.run.executor import Executor
 from spider.signin.identity import SPIDER_USER_AGENT
 
@@ -76,11 +79,12 @@ STABLE_CLASS = re.compile(r"[a-z][a-z_-]{1,30}")  # generated class names (css-1
 MAX_LOOSE = 20
 
 
-def loose_text(doc: Any, root: str) -> list[str]:
+def loose_text(doc: Any, root: str, *, ids: bool = True) -> list[str]:
     """Selectors for the content text no block holds: TMDB's facts line (``<div class="facts"><span
     class="runtime">2h 16m</span>``), stat bars, badges. Each is the outermost element around such text that
     holds no block and sits in none, named by its tag and its stable classes (or its id), and kept only when
-    it matches nothing else that would repeat a block's text. At most MAX_LOOSE of them."""
+    it matches nothing else that would repeat a block's text. At most MAX_LOOSE of them. ``ids``: False on a
+    signed-in page, where an element's id can be a person's name."""
     top = doc.css_first(root)
     if top is None:
         return []
@@ -105,7 +109,7 @@ def loose_text(doc: Any, root: str) -> list[str]:
 
     def name(node: Any) -> str | None:
         ident = (node.attributes.get("id") or "").strip()
-        if ident and STABLE_CLASS.fullmatch(ident):
+        if ids and ident and STABLE_CLASS.fullmatch(ident):
             return f"{node.tag}#{ident}"
         classes = [c for c in (node.attributes.get("class") or "").split() if STABLE_CLASS.fullmatch(c)]
         return f"{node.tag}." + ".".join(classes[:2]) if classes else None
@@ -344,16 +348,21 @@ async def page_door(
     executor: Executor,
     user: str,
     step: Any = None,
+    signed_in: SignedIn | None = None,
 ) -> FrontDoor | None:
-    """A proven css read of the task's page when its content is in the HTML, or None (try the next way)."""
+    """A proven css read of the task's page when its content is in the HTML, or None (try the next way).
+    ``signed_in``: the page is behind this sign-in."""
     from selectolax.lexbor import LexborHTMLParser
 
     note = step or (lambda line: None)
-    fetched = await _fetch(start_url, text=True)
+    fetch = signed_in.fetch if signed_in is not None else _fetch
+    fetched = await (signed_in.fetch(start_url) if signed_in is not None else _fetch(start_url, text=True))
     if fetched is None:
         return None
     url, html = fetched
-    if html.lstrip()[:1] != "<" and "<html" not in html[:2000].casefold():
+    if signed_in is not None and await signed_in.is_login(url, html):
+        return None
+    if signed_in is None and html.lstrip()[:1] != "<" and "<html" not in html[:2000].casefold():
         door = await _text_door(site, url, html, action, task, inputs, card, executor, user)
         if door is not None:
             note(f"mapped {action} as a read of the text file {urlsplit(url).path}")
@@ -382,7 +391,7 @@ async def page_door(
             searched = href = _form_address(links_doc, url, site, value)
         if href is None:
             continue
-        again = await _fetch(href)
+        again = await fetch(href)
         if again is None:
             return None
         # A search that jumps straight to one match (Wikipedia's exact title) is still a search: the action
@@ -408,12 +417,29 @@ async def page_door(
             )
         else:
             return None  # an input the page doesn't take this way: a search box, a form, a script
-    loose = loose_text(LexborHTMLParser(html), selector)
-    built = build(action, templated, kept, blocks_selector(selector, loose), _describe(task, links_doc, url))
+    if signed_in is not None and has_key(url, inputs):
+        note("the page's address holds a session key: it would only work for this sign-in")
+        return None
+    loose = loose_text(LexborHTMLParser(html), selector, ids=signed_in is None)
+    if signed_in is None:
+        about = _describe(task, links_doc, url)
+    else:  # what a signed-in page says is the user's own: none of it goes in the shared card
+        about = (
+            f"{task.rstrip('.')}. Reads the page's headings, paragraphs, list items and table rows, in order."
+        )
+    built = build(action, templated, kept, blocks_selector(selector, loose), about)
+    if signed_in is not None:
+        built["auth_provider"] = signed_in.provider["id"]
     trial = with_action(card, site, url, built)
+    if signed_in is not None:
+        trial = signed_in.add_to(trial)
     why = await _prove(trial, action, kept, executor, user)
     if why:
         note(f"reading the page with css didn't hold up ({why})")
+        return None
+    missing = await signed_in.shown_in_html(url, selector, html) if signed_in is not None else None
+    if missing:
+        note(f"the page's HTML isn't all it shows ({missing})")
         return None
     note(f"mapped {action} as a read of {urlsplit(url).path or '/'} (its content is in the page's HTML)")
     return FrontDoor(action=built, reasons=[f"the page's content is in its HTML: read with css ({url})"])

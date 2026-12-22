@@ -251,9 +251,9 @@ two items below need checking):
    - These are sandbox test accounts, but the cookie files still fall under the repo rule: never commit them.
    - A map job on a site with no card yet does pick up those cookies, when they are stored under the site's
      registrable domain and the provider name `provider_for` gives it (checked on the bookshop test site).
-   - Signed in, spider maps only with its recording agent: the page door and the front door are skipped
-     (`serve/server.py`, `_map_task`), and one explore makes at most 4 recordings. So maps here cost more and
-     cover less per explore than on public sites.
+   - Signed in, spider maps a page whose content is in its HTML from one request (`serve/signedin.py`, added on
+     22 December), and anything else with its recording agent, at most 4 recordings per explore. The front door
+     (a site's public API) stays off behind a sign-in.
 4. **An adapter, `harness/bench/webarena_bench.py`:**
    - Load the 230 task configs and give the agent the task's `intent` and its start site.
    - Use the same agent loop as `spider_bench.py`: `find_actions`, `request_map`, `run_action`, `finish` and

@@ -63,6 +63,7 @@ from spider.mappers.flowmap.serve.explore import (
 )
 from spider.mappers.flowmap.serve.frontdoor import front_door, with_action
 from spider.mappers.flowmap.serve.pagedoor import page_door
+from spider.mappers.flowmap.serve.signedin import SignedIn
 from spider.run.executor import Executor
 
 log = logging.getLogger(__name__)
@@ -147,6 +148,18 @@ class FlowMapper:
             report["sign_in"] = await self._add_sign_in(card, request, step, lines)
         return MapOutcome(card=card, report=report, log=lines)
 
+    def _signed_in(
+        self, request: MapRequest, setup: BrowserSetup, existing: dict[str, Any] | None
+    ) -> SignedIn | None:
+        """The requester's sign-in, for the page door (None: the site is mapped signed out)."""
+        if not request.sign_in:
+            return None
+        known = (existing or {}).get("connect_providers") or _providers(request) or []
+        provider = next((p for p in known if p["id"] == request.sign_in), None)
+        if provider is None:
+            return None
+        return SignedIn(request.domain, request.user, provider, self._executor_for("http"), setup)
+
     async def _map_task(
         self,
         task: Task,
@@ -161,7 +174,8 @@ class FlowMapper:
         action's report. Raises SignInNeeded or MapError. ``may_record``: asked before the recording agent
         starts (explore's cap); False leaves the task unmapped."""
         t0 = time.monotonic()
-        if not task.write and not request.sign_in:
+        signed_in = self._signed_in(request, setup, existing)
+        if not task.write and (signed_in is not None or not request.sign_in):
             # The page's own HTML first: no model, one request (serve/pagedoor.py).
             page = await page_door(
                 site=request.domain,
@@ -173,9 +187,12 @@ class FlowMapper:
                 executor=self._executor_for("http"),
                 user=request.user,
                 step=step,
+                signed_in=signed_in,
             )
             if page is not None:
                 card = with_action(existing, request.domain, task.url or request.url, page.action)
+                if signed_in is not None:
+                    card = signed_in.add_to(card)
                 return card, {
                     "action": task.action,
                     "kind": "read",
