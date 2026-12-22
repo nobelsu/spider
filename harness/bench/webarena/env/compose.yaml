@@ -1,0 +1,37 @@
+# WebArena's four signed-in sites, each on its own host name through one proxy on port 80.
+# Images: WebArena-Verified's smaller builds (about 57 GB together, linux/amd64). Nothing is kept in volumes,
+# so re-creating the containers is a full reset.
+name: webarena
+
+x-site: &site
+  platform: linux/amd64
+  restart: unless-stopped
+
+services:
+  proxy:
+    image: caddy:2.10-alpine
+    ports: ["127.0.0.1:80:80"] # this machine only: the sandbox accounts are public
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    restart: unless-stopped
+
+  shopping:
+    <<: *site
+    image: am1n3e/webarena-verified-shopping:${WA_TAG:-latest}
+    environment: { WA_ENV_CTRL_EXTERNAL_SITE_URL: "http://wa-shop.test/" }
+
+  shopping_admin:
+    <<: *site
+    image: am1n3e/webarena-verified-shopping_admin:${WA_TAG:-latest}
+    environment: { WA_ENV_CTRL_EXTERNAL_SITE_URL: "http://wa-admin.test/" }
+
+  gitlab:
+    <<: *site
+    image: am1n3e/webarena-verified-gitlab:${WA_TAG:-latest}
+    # no port in the address: its own nginx stays on 8023 behind the proxy
+    environment: { WA_ENV_CTRL_EXTERNAL_SITE_URL: "http://wa-gitlab.test" }
+    shm_size: 2gb
+
+  reddit:
+    <<: *site
+    image: am1n3e/webarena-verified-reddit:${WA_TAG:-latest}
+    environment: { WA_ENV_CTRL_EXTERNAL_SITE_URL: "http://wa-forum.test" }
